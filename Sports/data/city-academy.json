@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T08:28:47.495740+00:00",
+  "generated_at": "2026-11-28T20:36:12.448348+00:00",
   "team": "St. Louis CITY SC Academy",
   "season": "2026–27",
   "prospectsNote": "season totals",
@@ -51,7 +51,7 @@
       "goalsAgainst": 26,
       "played": 13,
       "lastGame": "L 0-1 vs St. Louis Scott Gallagher · Nov 22",
-      "nextGame": "vs Bavarian United SC · Nov 15",
+      "nextGame": null,
       "prospects": [
         {
           "pos": "Oth",
@@ -78,35 +78,35 @@
     },
     "U17": {
       "record": {
-        "wins": 12,
+        "wins": 13,
         "losses": 0,
         "ties": 1,
-        "points": 37
+        "points": 40
       },
-      "goalsFor": 44,
+      "goalsFor": 50,
       "goalsAgainst": 17,
-      "played": 13,
+      "played": 14,
       "lastGame": "W 3-2 vs St. Louis Scott Gallagher · Nov 22",
       "nextGame": null,
       "prospects": [
         {
           "pos": "CM",
           "name": "Moxley Strange",
-          "line": "12 G · 13 apps",
+          "line": "15 G · 14 apps",
           "yellow": 1,
           "red": 0
         },
         {
           "pos": "CF",
-          "name": "Charles Thomson",
-          "line": "6 G · 13 apps",
+          "name": "Vedad Kovac",
+          "line": "8 G · 13 apps",
           "yellow": 0,
           "red": 0
         },
         {
           "pos": "CF",
-          "name": "Vedad Kovac",
-          "line": "6 G · 12 apps",
+          "name": "Charles Thomson",
+          "line": "6 G · 14 apps",
           "yellow": 0,
           "red": 0
         }
