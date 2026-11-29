@@ -1,40 +1,40 @@
 {
-  "generated_at": "2026-11-29T07:58:37.353983+00:00",
+  "generated_at": "2026-11-29T20:56:09.365551+00:00",
   "team": "St. Louis CITY SC Academy",
   "season": "2026–27",
   "prospectsNote": "season totals",
   "teams": {
     "U14": {
       "record": {
-        "wins": 6,
+        "wins": 7,
         "losses": 0,
         "ties": 3,
-        "points": 21
+        "points": 24
       },
-      "goalsFor": 24,
-      "goalsAgainst": 4,
-      "played": 9,
+      "goalsFor": 29,
+      "goalsAgainst": 5,
+      "played": 10,
       "lastGame": "W 1-0 vs St. Louis Scott Gallagher · Nov 22",
-      "nextGame": "vs Bavarian United SC · Nov 15",
+      "nextGame": null,
       "prospects": [
         {
           "pos": "CM",
           "name": "Abhi Nakarmi",
-          "line": "4 G · 9 apps",
+          "line": "5 G · 10 apps",
+          "yellow": 0,
+          "red": 0
+        },
+        {
+          "pos": "CF",
+          "name": "Colin Paradoski",
+          "line": "5 G · 9 apps",
           "yellow": 0,
           "red": 0
         },
         {
           "pos": "WF",
           "name": "Beckett Roseman",
-          "line": "3 G · 9 apps",
-          "yellow": 0,
-          "red": 0
-        },
-        {
-          "pos": "CB",
-          "name": "Chase James",
-          "line": "3 G · 8 apps",
+          "line": "3 G · 10 apps",
           "yellow": 0,
           "red": 0
         }
