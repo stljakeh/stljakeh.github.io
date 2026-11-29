@@ -68,9 +68,13 @@
 .player-name { color: var(--card-ink); }
 .player-val { color: var(--card-ink); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .empty-note { color: var(--card-mute); font-size: 0.8rem; padding: 8px 10px; font-style: italic; }
+.stat-group-note { color: var(--card-mute); font-size: 0.72rem; padding: 8px 10px 0; }
 @media (max-width: 640px) {
-  .player-row { flex-wrap: wrap; }
+  .player-row { flex-wrap: wrap; gap: 2px 8px; }
   .player-val { margin-left: auto; }
+}
+@media (max-width: 400px) {
+  .player-row { font-size: 0.81rem; }
 }
 .error-msg { text-align: center; color: var(--danger); padding: 40px; }
 .loading { text-align: center; color: var(--card-mute); padding: 40px; }
@@ -199,9 +203,10 @@ html[data-theme="dark"] [data-frac="colorado"] { --frac-color: #E08B4C; }
 <script src="js/shared.js"></script>
 <script>
 var TEAMS = [
-  { id: '24',  name: 'St. Louis Cardinals',  sport: 'baseball', league: 'mlb',        color: '#C41E3A' },
-  { id: '19',  name: 'St. Louis Blues',      sport: 'hockey',   league: 'nhl',         color: '#003087' },
-  { id: '21812', name: 'CITY SC',   sport: 'soccer',   league: 'usa.1',      color: '#E80A4D' },
+  { id: '24',     name: 'St. Louis Cardinals',   sport: 'baseball', league: 'mlb',   color: '#C41E3A' },
+  { id: '19',     name: 'St. Louis Blues',       sport: 'hockey',   league: 'nhl',   color: '#003087' },
+  { id: '21812',  name: 'CITY SC',               sport: 'soccer',   league: 'usa.1', color: '#E80A4D' },
+  { id: '112651', name: 'St. Louis Battlehawks', sport: 'football', league: 'ufl',   color: '#00529B' },
 ];
 
 var UFL_FRANCHISES = [
@@ -285,7 +290,7 @@ function espnFetch(url, ms) {
 }
 
 var STATS_TTL = 6 * 3600000;
-function statsCacheKey(id) { return 'stats_cache_v1_' + id; }
+function statsCacheKey(id) { return 'stats_cache_v2_' + id; }
 function readStatsCache(id) { return STL.shared.readCache(statsCacheKey(id)); }
 function writeStatsCache(id, data) { STL.shared.writeCache(statsCacheKey(id), data, STATS_TTL); }
 
@@ -372,6 +377,35 @@ async function loadTeamStats(team) {
       }
       return sout.length ? sout : null;
     } catch (e) { return null; }
+  }
+
+  if (team.sport === 'football') {
+    var bhData = null;
+    try {
+      var apiResp = await STL.shared.fetchWithTimeout('/api/battlehawks-leaders', 8000);
+      if (apiResp && apiResp.ok) bhData = await apiResp.json();
+    } catch (e) {}
+    if (!bhData || !Array.isArray(bhData.leaders)) {
+      try {
+        var jsonResp = await STL.shared.fetchWithTimeout('data/battlehawks-leaders.json', 6000);
+        if (jsonResp && jsonResp.ok) bhData = await jsonResp.json();
+      } catch (e2) {}
+    }
+    if (!bhData || !Array.isArray(bhData.leaders) || !bhData.leaders.length) return null;
+    var yrThrough = bhData.throughSeason || bhData.baselineThroughSeason || 2026;
+    return [
+      {
+        cat: bhData.category || 'Battlehawks QB Leaders (Reg Season)',
+        note: 'Through ' + yrThrough + ' Regular Season \u00B7 Auto-updates live',
+        items: bhData.leaders.map(function(qb) {
+          var yds = Number(qb.yards || 0).toLocaleString('en-US');
+          return {
+            name: qb.name,
+            val: (qb.gp || 0) + ' GP ' + yds + ' Yds \u2014 ' + (qb.td || 0) + ' TD ' + (qb.int || 0) + ' INT'
+          };
+        })
+      }
+    ];
   }
 
 async function loadHockeyLeaders(team) {
@@ -932,6 +966,9 @@ async function loadStats() {
           '<span class="player-name">' + escHtml(safe(p.name)) + '</span>' +
           '<span class="player-val">' + escHtml(safe(String(p.val))) + '</span>' +
         '</div>';
+      }
+      if (group.note) {
+        groupHtml += '<div class="stat-group-note">' + escHtml(group.note) + '</div>';
       }
       groupHtml += '</div>';
     }

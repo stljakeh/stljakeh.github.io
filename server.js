@@ -13,10 +13,15 @@ const COACHES_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'coaches.json')
 const COACHES_CACHE_TTL_MS = 10 * 60 * 1000;
 let coachesCache = { at: 0, payload: null };
 
+const BATTLEHAWKS_LEADERS_PATH = path.join(__dirname, 'Sports', 'data', 'battlehawks-leaders.json');
+const BATTLEHAWKS_CACHE_TTL_MS = 10 * 60 * 1000;
+let battlehawksCache = { at: 0, payload: null };
+
 function normalizeName(name) {
   return String(name || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019']/g, "'")
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -390,6 +395,167 @@ app.get('/api/coaches', async (req, res) => {
       return res.json({ ...fallback, checked_at: new Date().toISOString(), fallback: true });
     } catch {
       return res.status(500).json({ error: 'Unable to load coaches data' });
+    }
+  }
+});
+
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&rsquo;|&#8217;/g, '’')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"');
+}
+
+function parseIntStat(val) {
+  const s = String(val || '').replace(/,/g, '').trim();
+  if (!s || s === '-' || s === '—') return 0;
+  const n = parseInt(s, 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+async function fetchBattlehawksSeasonPassing(seasonYear) {
+  const url = `https://www.foxsports.com/ufl/st-louis-battlehawks-team-stats?category=passing&sort=p_yds&season=${seasonYear}&seasonType=reg&sortOrder=desc`;
+  const resp = await fetch(url, {
+    signal: AbortSignal.timeout(7000),
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; stljakeh-sports-ledger/1.0)'
+    }
+  });
+  if (!resp.ok) return [];
+  const html = await resp.text();
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const heading = decodeHtmlEntities((h1Match ? h1Match[1] : '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  if (!heading.includes(String(seasonYear)) || !/PASSING/i.test(heading)) {
+    return [];
+  }
+
+  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((m) =>
+    [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) =>
+      decodeHtmlEntities(c[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+    )
+  );
+  if (rows.length < 2) return [];
+
+  const headerIdx = rows.findIndex((r) => r.includes('PLAYERS') && r.includes('PYDS'));
+  if (headerIdx === -1) return [];
+  const headers = rows[headerIdx];
+  const col = (name) => headers.indexOf(name);
+  const iPlayer = col('PLAYERS');
+  const iGp = col('GP');
+  const iPatt = col('PATT');
+  const iPyds = col('PYDS');
+  const iPtd = col('PTD');
+  const iInt = col('INT');
+  if (iPlayer === -1 || iPyds === -1) return [];
+
+  // Rows from Fox Sports may include a leading rank cell (`1`, `Luis Perez QB`, ...)
+  const out = [];
+  for (let r = headerIdx + 1; r < rows.length; r++) {
+    const cells = rows[r];
+    if (!cells || cells.length < headers.length) continue;
+    const offset = /^\d+$/.test(cells[0]) && cells.length > headers.length ? 1 : (cells[0] && /^\d+$/.test(cells[0]) ? 1 : 0);
+    const rawPlayer = cells[iPlayer + offset] || cells[iPlayer] || '';
+    const posMatch = rawPlayer.match(/\s+(QB|RB|WR|TE|FB|K|P|DB|LB|DL|OL)$/i);
+    const pos = posMatch ? posMatch[1].toUpperCase() : '';
+    const name = rawPlayer.replace(/\s+(QB|RB|WR|TE|FB|K|P|DB|LB|DL|OL)$/i, '').trim();
+    if (!name) continue;
+    const gp = iGp !== -1 ? parseIntStat(cells[iGp + offset] ?? cells[iGp]) : 0;
+    const patt = iPatt !== -1 ? parseIntStat(cells[iPatt + offset] ?? cells[iPatt]) : 0;
+    const yards = parseIntStat(cells[iPyds + offset] ?? cells[iPyds]);
+    const td = iPtd !== -1 ? parseIntStat(cells[iPtd + offset] ?? cells[iPtd]) : 0;
+    const ints = iInt !== -1 ? parseIntStat(cells[iInt + offset] ?? cells[iInt]) : 0;
+    if (yards === 0 && patt === 0 && td === 0 && ints === 0) continue;
+    out.push({ name, pos, gp, patt, yards, td, int: ints });
+  }
+  return out;
+}
+
+async function buildLiveBattlehawksLeaders() {
+  const base = JSON.parse(fs.readFileSync(BATTLEHAWKS_LEADERS_PATH, 'utf8'));
+  const baseSeason = Number(base.baselineThroughSeason) || 2026;
+  const maxYear = Math.max(baseSeason + 1, new Date().getFullYear());
+
+  const byKey = new Map();
+  for (const qb of base.leaders || []) {
+    byKey.set(normalizeName(qb.name), {
+      name: qb.name,
+      yards: Number(qb.yards) || 0,
+      gp: Number(qb.gp) || 0,
+      td: Number(qb.td) || 0,
+      int: Number(qb.int) || 0
+    });
+  }
+
+  const yearsToCheck = [];
+  for (let y = baseSeason + 1; y <= maxYear; y++) {
+    yearsToCheck.push(y);
+  }
+
+  const seasonResults = await Promise.allSettled(
+    yearsToCheck.map(async (yr) => ({ yr, rows: await fetchBattlehawksSeasonPassing(yr) }))
+  );
+
+  const liveSeasonsMerged = [];
+  for (const res of seasonResults) {
+    if (res.status !== 'fulfilled' || !res.value.rows.length) continue;
+    const { yr, rows } = res.value;
+    let mergedAny = false;
+    for (const row of rows) {
+      const key = normalizeName(row.name);
+      const existing = byKey.get(key);
+      if (row.pos && row.pos !== 'QB' && !existing) continue;
+      mergedAny = true;
+      if (existing) {
+        existing.yards += row.yards;
+        existing.gp += row.gp;
+        existing.td += row.td;
+        existing.int += row.int;
+      } else {
+        byKey.set(key, {
+          name: row.name,
+          yards: row.yards,
+          gp: row.gp,
+          td: row.td,
+          int: row.int
+        });
+      }
+    }
+    if (mergedAny) liveSeasonsMerged.push(yr);
+  }
+
+  const leaders = Array.from(byKey.values()).sort(
+    (a, b) => b.yards - a.yards || b.td - a.td || a.gp - b.gp
+  );
+
+  return {
+    team: base.team || 'St. Louis Battlehawks',
+    category: base.category || 'Battlehawks QB Leaders (Reg Season)',
+    baselineThroughSeason: baseSeason,
+    throughSeason: liveSeasonsMerged.length ? Math.max(...liveSeasonsMerged) : baseSeason,
+    liveSeasonsMerged,
+    checked_at: new Date().toISOString(),
+    leaders
+  };
+}
+
+app.get('/api/battlehawks-leaders', async (req, res) => {
+  const forceRefresh = req.query.refresh === '1';
+  const now = Date.now();
+  if (!forceRefresh && battlehawksCache.payload && now - battlehawksCache.at < BATTLEHAWKS_CACHE_TTL_MS) {
+    return res.json(battlehawksCache.payload);
+  }
+  try {
+    const payload = await buildLiveBattlehawksLeaders();
+    battlehawksCache = { at: Date.now(), payload };
+    return res.json(payload);
+  } catch (err) {
+    try {
+      const fallback = JSON.parse(fs.readFileSync(BATTLEHAWKS_LEADERS_PATH, 'utf8'));
+      return res.json({ ...fallback, checked_at: new Date().toISOString(), fallback: true });
+    } catch {
+      return res.status(500).json({ error: 'Unable to load Battlehawks leaders' });
     }
   }
 });

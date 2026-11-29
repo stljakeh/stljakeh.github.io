@@ -1,0 +1,64 @@
+{
+  "team": "St. Louis Battlehawks",
+  "category": "Battlehawks QB Leaders (Reg Season)",
+  "baselineThroughSeason": 2026,
+  "generated_at": "2026-11-29T23:30:00Z",
+  "leaders": [
+    {
+      "name": "AJ McCarron",
+      "yards": 3732,
+      "gp": 17,
+      "td": 39,
+      "int": 10
+    },
+    {
+      "name": "Jordan Ta’amu",
+      "yards": 1050,
+      "gp": 5,
+      "td": 5,
+      "int": 2
+    },
+    {
+      "name": "Luis Perez",
+      "yards": 1023,
+      "gp": 4,
+      "td": 4,
+      "int": 6
+    },
+    {
+      "name": "Manny Wilkins",
+      "yards": 803,
+      "gp": 6,
+      "td": 2,
+      "int": 6
+    },
+    {
+      "name": "Harrison Frost",
+      "yards": 719,
+      "gp": 4,
+      "td": 7,
+      "int": 6
+    },
+    {
+      "name": "Max Duggan",
+      "yards": 696,
+      "gp": 7,
+      "td": 4,
+      "int": 5
+    },
+    {
+      "name": "Brandon Silvers",
+      "yards": 665,
+      "gp": 6,
+      "td": 3,
+      "int": 3
+    },
+    {
+      "name": "Nick Tiano",
+      "yards": 199,
+      "gp": 2,
+      "td": 1,
+      "int": 2
+    }
+  ]
+}
