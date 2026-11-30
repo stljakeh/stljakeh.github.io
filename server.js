@@ -13,6 +13,30 @@ const app = express();
 app.use(express.json({ limit: '16kb' }));
 const PORT = Number(process.env.PORT) || 3000;
 
+const PUSH_ALLOWED_ORIGINS = new Set([
+  'https://stljakeh.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  ...String(process.env.PUSH_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+]);
+
+app.use('/api/push', (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && PUSH_ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  next();
+});
+
 const COACHES_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'coaches.json');
 const COACHES_CACHE_TTL_MS = 10 * 60 * 1000;
 let coachesCache = { at: 0, payload: null };

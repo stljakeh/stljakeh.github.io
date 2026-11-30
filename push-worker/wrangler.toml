@@ -1,0 +1,17 @@
+name = "stl-push-relay"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+[vars]
+ALLOWED_ORIGINS = "https://stljakeh.github.io"
+SITE_ORIGIN = "https://stljakeh.github.io"
+VAPID_SUBJECT = "mailto:alerts@stlsportsledger.local"
+
+# Create your KV namespace (`npx wrangler kv namespace create PUSH_KV`)
+# and paste its id below before running `npx wrangler deploy`:
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

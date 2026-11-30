@@ -1,6 +1,7 @@
 /* Client Web Push & iOS Home Screen PWA manager for STL Sports Ledger */
 (function() {
   var PREFS_KEY = 'stl-push-prefs-v1';
+  var RELAY_KEY = 'stl-push-api-base-v1';
   var DEFAULT_PREFS = {
     teams: ['cardinals', 'blues', 'city-sc', 'battlehawks'],
     gameStart: true,
@@ -18,8 +19,10 @@
 
   var deferredInstallPrompt = null;
   var cachedVapidKey = null;
+  var cachedKeyRelayBase = '';
   var persistentVapid = true;
   var swRegPromise = null;
+  var showRelayEditor = false;
 
   function isStandalone() {
     return (
@@ -91,18 +94,68 @@
     return swRegPromise;
   }
 
+  function normalizeRelayBase(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    try {
+      var u = new URL(s);
+      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'))) {
+        return '';
+      }
+      var cleanPath = u.pathname.replace(/\/api\/push.*$/i, '').replace(/\/+$/, '');
+      return u.origin + cleanPath;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function getConfiguredRelayBase() {
+    var cfg = (window.STL && window.STL.config && window.STL.config.PUSH_API_BASE) || window.STL_PUSH_API_BASE || '';
+    return normalizeRelayBase(cfg);
+  }
+
+  function getStoredRelayBase() {
+    try {
+      return normalizeRelayBase(localStorage.getItem(RELAY_KEY));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function getRelayBase() {
+    return getStoredRelayBase() || getConfiguredRelayBase();
+  }
+
+  function saveRelayBase(url) {
+    var norm = normalizeRelayBase(url);
+    cachedVapidKey = null;
+    cachedKeyRelayBase = '';
+    try {
+      if (norm) localStorage.setItem(RELAY_KEY, norm);
+      else localStorage.removeItem(RELAY_KEY);
+    } catch (e) {}
+    return norm;
+  }
+
+  function buildApiUrl(path) {
+    var base = getRelayBase();
+    return base ? base + path : path;
+  }
+
   async function pushApiFetch(path, options, retriesLeft) {
     var attempts = typeof retriesLeft === 'number' ? retriesLeft : 2;
-    var opts = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
+    var base = getRelayBase();
+    var targetUrl = buildApiUrl(path);
+    var opts = Object.assign({ credentials: base ? 'omit' : 'same-origin', cache: 'no-store' }, options || {});
     var resp;
     try {
-      resp = await fetch(path, opts);
+      resp = await fetch(targetUrl, opts);
     } catch (netErr) {
       if (attempts > 0) {
         await new Promise(function(r) { setTimeout(r, 700); });
         return pushApiFetch(path, options, attempts - 1);
       }
-      throw new Error('Could not reach the push server. Check your connection and reload.');
+      throw new Error('Could not reach the push relay. Check your connection or relay URL.');
     }
 
     var ct = (resp.headers.get('content-type') || '').toLowerCase();
@@ -118,13 +171,13 @@
     var status = resp.status;
     var ct = (resp.headers.get('content-type') || '').toLowerCase();
     if (status === 404) {
-      return 'Push backend not found (HTTP 404). Open this app from its live server URL rather than static hosting.';
+      return 'Static hosting detected (HTTP 404). Connect your free Push Relay URL below.';
     }
     if (status === 401 || status === 403 || (resp.ok && ct.indexOf('text/html') !== -1)) {
-      return 'Session login is required for push alerts (HTTP ' + status + '). Reload the app in Safari and sign in, then retry.';
+      return 'Push relay blocked or required login (HTTP ' + status + ').';
     }
     if (status === 502 || status === 503 || status === 504) {
-      return 'Server is still waking up (HTTP ' + status + '). Wait a moment and tap Enable again.';
+      return 'Push relay is waking up (HTTP ' + status + '). Wait a moment and tap Enable again.';
     }
     if (ct.indexOf('application/json') !== -1) {
       try {
@@ -136,20 +189,21 @@
   }
 
   async function fetchPublicKey() {
-    if (cachedVapidKey) return cachedVapidKey;
+    var currentBase = getRelayBase();
+    if (cachedVapidKey && cachedKeyRelayBase === currentBase) return cachedVapidKey;
     var resp = await pushApiFetch('/api/push/public-key', { method: 'GET' }, 2);
-    if (resp.status === 404 && window.location.pathname.indexOf('/Sports/') > 0) {
-      resp = await pushApiFetch('../api/push/public-key', { method: 'GET' }, 1);
-    }
     var ct = (resp.headers.get('content-type') || '').toLowerCase();
     if (!resp.ok || ct.indexOf('application/json') === -1) {
-      throw new Error(await describeApiFailure(resp, 'Push service unavailable'));
+      var err = new Error(await describeApiFailure(resp, 'Push service unavailable'));
+      err.httpStatus = resp.status;
+      throw err;
     }
     var data = await resp.json();
     if (!data || !data.publicKey) {
       throw new Error('Server returned an empty VAPID public key.');
     }
     cachedVapidKey = data.publicKey;
+    cachedKeyRelayBase = currentBase;
     persistentVapid = data.persistentVapid !== false;
     return cachedVapidKey;
   }
@@ -197,6 +251,8 @@
       '.stl-push-btn:disabled{opacity:0.55;cursor:wait;}' +
       '.stl-push-msg{margin-top:10px;font-size:0.8rem;line-height:1.45;color:var(--card-mute,#8d6f75);}' +
       '.stl-push-msg.err{color:var(--danger,#b3122e);}' +
+      '.stl-push-input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line,rgba(42,21,27,0.2));background:var(--page,#f4ecdd);color:var(--card-ink,#2a151b);padding:8px 12px;font-family:var(--mono,monospace);font-size:0.78rem;margin:8px 0 4px;}' +
+      '.stl-push-linkbtn{margin-top:10px;background:none;border:none;padding:4px 0;color:var(--card-mute,#8d6f75);font-family:var(--mono,monospace);font-size:0.68rem;letter-spacing:0.8px;text-transform:uppercase;text-decoration:underline;cursor:pointer;}' +
       '.stl-offline-bar{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9997;display:none;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#b45309;color:#fff;font-family:var(--mono,monospace);font-size:0.7rem;letter-spacing:0.6px;box-shadow:0 6px 18px rgba(0,0,0,0.25);}' +
       '.stl-offline-bar.show{display:inline-flex;}';
     document.head.appendChild(style);
@@ -287,9 +343,19 @@
       } catch (e) {}
     }
 
-    // Also prefetch public key when modal opens so tap -> subscribe is smooth
+    var relayBase = getRelayBase();
+    var relayMissing = false;
+    var relayError = '';
     if (pushOk) {
-      fetchPublicKey().catch(function() {});
+      try {
+        await fetchPublicKey();
+      } catch (probeErr) {
+        if (probeErr && probeErr.httpStatus === 404 && !relayBase) {
+          relayMissing = true;
+        } else {
+          relayError = probeErr && probeErr.message ? probeErr.message : '';
+        }
+      }
     }
 
     var statusCls = 'stl-push-status';
@@ -298,6 +364,8 @@
       statusLabel = 'Home Screen Required';
     } else if (!pushOk) {
       statusLabel = ios ? 'Re-add Icon for Push' : 'Unsupported Browser';
+    } else if (relayMissing) {
+      statusLabel = 'Relay Needed';
     } else if (perm === 'denied') {
       statusCls += ' blocked';
       statusLabel = 'Blocked in Settings';
@@ -323,6 +391,18 @@
           (ios
             ? 'This Home Screen icon was saved before the Web App Manifest was added, so iOS disabled Web Push for it. Remove this icon from your Home Screen and re-add it from Safari (<strong>Share &rarr; Add to Home Screen</strong>) on iOS 16.4+ to unlock push notifications.'
             : 'This browser does not support Web Push notifications. Try Safari on iOS 16.4+ (from Home Screen), Chrome, Edge, or Firefox.') +
+        '</div>';
+    } else if (relayMissing || showRelayEditor) {
+      html +=
+        '<div class="stl-push-copy">GitHub Pages only serves static files, so background iPhone notifications need the free companion Push Relay URL (Cloudflare Worker or Node relay).</div>' +
+        '<div class="stl-push-guide">' +
+          '<div class="stl-push-glabel">Push Relay URL (HTTPS)</div>' +
+          '<input type="url" class="stl-push-input" id="stlPushRelayInput" placeholder="https://stl-push-relay.yourname.workers.dev" value="' + (relayBase || '').replace(/"/g, '&quot;') + '">' +
+          '<div class="stl-push-actions">' +
+            '<button type="button" class="stl-push-btn primary" id="stlPushRelaySave">Save &amp; Connect</button>' +
+            (showRelayEditor ? '<button type="button" class="stl-push-btn" id="stlPushRelayCancel">Cancel</button>' : '') +
+            (getStoredRelayBase() ? '<button type="button" class="stl-push-btn" id="stlPushRelayClear">Reset</button>' : '') +
+          '</div>' +
         '</div>';
     } else {
       html +=
@@ -357,7 +437,8 @@
             ? '<button type="button" class="stl-push-btn primary" id="stlPushTestBtn">Send Test Alert</button>' +
               '<button type="button" class="stl-push-btn" id="stlPushDisableBtn">Turn Off</button>'
             : '<button type="button" class="stl-push-btn primary" id="stlPushEnableBtn">Enable Push Notifications</button>') +
-        '</div>';
+        '</div>' +
+        '<div><button type="button" class="stl-push-linkbtn" id="stlPushRelayEditBtn">' + (relayBase ? 'Push relay: ' + relayBase.replace(/^https?:\/\//, '') : 'Set custom push relay URL') + '</button></div>';
     }
 
     if (deferredInstallPrompt && !standalone) {
@@ -370,8 +451,59 @@
     html += '<div class="stl-push-msg" id="stlPushMsg"></div>';
     body.innerHTML = html;
 
-    if (sub && !persistentVapid) {
-      setStatusMessage('Note: Server is using temporary preview VAPID keys; configure VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in environment secrets for permanent subscriptions across restarts.', false);
+    if (relayError) {
+      setStatusMessage(relayError, true);
+    } else if (sub && !persistentVapid) {
+      setStatusMessage('Note: Push server is using temporary preview VAPID keys; set persistent VAPID secrets on your host/worker.', false);
+    }
+
+    var relaySaveBtn = document.getElementById('stlPushRelaySave');
+    if (relaySaveBtn) {
+      relaySaveBtn.addEventListener('click', async function() {
+        var inp = document.getElementById('stlPushRelayInput');
+        var nextUrl = normalizeRelayBase(inp ? inp.value : '');
+        if (!nextUrl) {
+          setStatusMessage('Enter a valid HTTPS URL (for example https://stl-push-relay.yourname.workers.dev).', true);
+          return;
+        }
+        relaySaveBtn.disabled = true;
+        setStatusMessage('Connecting to push relay...');
+        saveRelayBase(nextUrl);
+        try {
+          await fetchPublicKey();
+          showRelayEditor = false;
+          await renderModalBody();
+          setStatusMessage('Connected to push relay! Tap Enable Push Notifications.');
+        } catch (err) {
+          relaySaveBtn.disabled = false;
+          setStatusMessage(err && err.message ? err.message : 'Could not connect to push relay.', true);
+        }
+      });
+    }
+
+    var relayCancelBtn = document.getElementById('stlPushRelayCancel');
+    if (relayCancelBtn) {
+      relayCancelBtn.addEventListener('click', function() {
+        showRelayEditor = false;
+        renderModalBody();
+      });
+    }
+
+    var relayClearBtn = document.getElementById('stlPushRelayClear');
+    if (relayClearBtn) {
+      relayClearBtn.addEventListener('click', function() {
+        saveRelayBase('');
+        showRelayEditor = false;
+        renderModalBody();
+      });
+    }
+
+    var relayEditBtn = document.getElementById('stlPushRelayEditBtn');
+    if (relayEditBtn) {
+      relayEditBtn.addEventListener('click', function() {
+        showRelayEditor = true;
+        renderModalBody();
+      });
     }
 
     var installBtn = document.getElementById('stlPwaInstallBtn');
