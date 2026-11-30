@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-29T20:44:02.350334+00:00",
+  "generated_at": "2026-11-30T08:46:03.805976+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
         "wins": 6,
-        "losses": 7,
+        "losses": 8,
         "otl": 2,
         "sol": 4,
         "points": 18,
-        "streak": "2-0-0-1"
+        "streak": "0-1-0-1"
       },
       "prospects": [
         {
@@ -19,49 +19,49 @@
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "5 G / 6 A / 11 PTS \u00b7 19 GP"
+          "line": "5 G / 6 A / 11 PTS \u00b7 20 GP"
         },
         {
           "name": "Jakub \u0160tancl",
           "pos": "C",
-          "line": "3 G / 5 A / 8 PTS \u00b7 19 GP"
+          "line": "3 G / 5 A / 8 PTS \u00b7 20 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "L 2-3 vs Utica \u00b7 Sat, Nov 28",
-      "nextGame": "@ Hartford \u00b7 Sun, Nov 29 \u00b7 End of 1st",
+      "lastGame": "L 1-5 @ Hartford \u00b7 Sun, Nov 29",
+      "nextGame": "vs Providence \u00b7 Fri, Dec 4 \u00b7 7:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
     "Worcester Railers": {
       "record": {
-        "wins": 8,
+        "wins": 9,
         "losses": 7,
         "otl": 0,
         "sol": 0,
-        "points": 16,
-        "streak": "2-0-0-0"
+        "points": 18,
+        "streak": "3-0-0-0"
       },
       "prospects": [
         {
           "name": "Jordan Kaplan",
           "pos": "F",
-          "line": "4 G / 6 A / 10 PTS \u00b7 15 GP"
+          "line": "4 G / 6 A / 10 PTS \u00b7 16 GP"
         },
         {
           "name": "Sam Stange",
           "pos": "F",
-          "line": "2 G / 6 A / 8 PTS \u00b7 13 GP"
+          "line": "3 G / 6 A / 9 PTS \u00b7 14 GP"
         },
         {
-          "name": "Anthony Repaci",
+          "name": "Declan McDonnell",
           "pos": "F",
-          "line": "2 G / 5 A / 7 PTS \u00b7 9 GP"
+          "line": "5 G / 3 A / 8 PTS \u00b7 16 GP"
         }
       ],
       "standing": "7th North",
-      "lastGame": "W 4-1 @ Tulsa \u00b7 Nov. 28",
-      "nextGame": "@ Tulsa \u00b7 Nov. 29 \u00b7 3:05 pm CST",
+      "lastGame": "W 4-2 @ Tulsa \u00b7 Nov. 29",
+      "nextGame": "@ Maine \u00b7 Dec. 4 \u00b7 6:30 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
