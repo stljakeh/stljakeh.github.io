@@ -644,7 +644,7 @@ function isValidPushEndpoint(endpoint) {
 }
 
 function isValidPushKey(val) {
-  return typeof val === 'string' && /^[A-Za-z0-9_-]{8,256}={0,2}$/.test(val);
+  return typeof val === 'string' && /^[A-Za-z0-9_+/\-]{8,256}={0,2}$/.test(val);
 }
 
 function sanitizePushPrefs(raw) {

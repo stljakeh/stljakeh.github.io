@@ -91,11 +91,64 @@
     return swRegPromise;
   }
 
+  async function pushApiFetch(path, options, retriesLeft) {
+    var attempts = typeof retriesLeft === 'number' ? retriesLeft : 2;
+    var opts = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, options || {});
+    var resp;
+    try {
+      resp = await fetch(path, opts);
+    } catch (netErr) {
+      if (attempts > 0) {
+        await new Promise(function(r) { setTimeout(r, 700); });
+        return pushApiFetch(path, options, attempts - 1);
+      }
+      throw new Error('Could not reach the push server. Check your connection and reload.');
+    }
+
+    var ct = (resp.headers.get('content-type') || '').toLowerCase();
+    var isTransient = resp.status === 502 || resp.status === 503 || resp.status === 504 || (resp.ok && ct.indexOf('text/html') !== -1);
+    if (isTransient && attempts > 0) {
+      await new Promise(function(r) { setTimeout(r, 800); });
+      return pushApiFetch(path, options, attempts - 1);
+    }
+    return resp;
+  }
+
+  async function describeApiFailure(resp, fallbackMsg) {
+    var status = resp.status;
+    var ct = (resp.headers.get('content-type') || '').toLowerCase();
+    if (status === 404) {
+      return 'Push backend not found (HTTP 404). Open this app from its live server URL rather than static hosting.';
+    }
+    if (status === 401 || status === 403 || (resp.ok && ct.indexOf('text/html') !== -1)) {
+      return 'Session login is required for push alerts (HTTP ' + status + '). Reload the app in Safari and sign in, then retry.';
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      return 'Server is still waking up (HTTP ' + status + '). Wait a moment and tap Enable again.';
+    }
+    if (ct.indexOf('application/json') !== -1) {
+      try {
+        var j = await resp.json();
+        if (j && j.error) return j.error + ' (HTTP ' + status + ')';
+      } catch (e) {}
+    }
+    return (fallbackMsg || 'Push service error') + ' (HTTP ' + status + ')';
+  }
+
   async function fetchPublicKey() {
     if (cachedVapidKey) return cachedVapidKey;
-    var resp = await fetch('/api/push/public-key');
-    if (!resp.ok) throw new Error('Push service unavailable');
+    var resp = await pushApiFetch('/api/push/public-key', { method: 'GET' }, 2);
+    if (resp.status === 404 && window.location.pathname.indexOf('/Sports/') > 0) {
+      resp = await pushApiFetch('../api/push/public-key', { method: 'GET' }, 1);
+    }
+    var ct = (resp.headers.get('content-type') || '').toLowerCase();
+    if (!resp.ok || ct.indexOf('application/json') === -1) {
+      throw new Error(await describeApiFailure(resp, 'Push service unavailable'));
+    }
     var data = await resp.json();
+    if (!data || !data.publicKey) {
+      throw new Error('Server returned an empty VAPID public key.');
+    }
     cachedVapidKey = data.publicKey;
     persistentVapid = data.persistentVapid !== false;
     return cachedVapidKey;
@@ -219,12 +272,12 @@
 
     if (sub) {
       try {
-        var stResp = await fetch('/api/push/status', {
+        var stResp = await pushApiFetch('/api/push/status', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ endpoint: sub.endpoint })
-        });
-        if (stResp.ok) {
+        }, 1);
+        if (stResp.ok && (stResp.headers.get('content-type') || '').toLowerCase().indexOf('application/json') !== -1) {
           var stData = await stResp.json();
           if (stData && stData.subscribed && stData.prefs) {
             prefs = stData.prefs;
@@ -337,12 +390,13 @@
         savePrefs(nextPrefs);
         if (sub) {
           try {
-            var r = await fetch('/api/push/subscribe', {
+            var r = await pushApiFetch('/api/push/subscribe', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ subscription: sub.toJSON(), prefs: nextPrefs })
-            });
+            }, 1);
             if (r.ok) setStatusMessage('Preferences saved.');
+            else setStatusMessage(await describeApiFailure(r, 'Could not save preferences'), true);
           } catch (e) {
             setStatusMessage('Could not save preferences.', true);
           }
@@ -367,6 +421,7 @@
           if (!reg || !reg.pushManager) {
             throw new Error('Service worker push manager is unavailable.');
           }
+          setStatusMessage('Connecting to push server...');
           var pubKey = await fetchPublicKey();
           var newSub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
@@ -374,12 +429,14 @@
           });
           var nextPrefs = collectPrefsFromModal();
           savePrefs(nextPrefs);
-          var resp = await fetch('/api/push/subscribe', {
+          var resp = await pushApiFetch('/api/push/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ subscription: newSub.toJSON(), prefs: nextPrefs })
-          });
-          if (!resp.ok) throw new Error('Server rejected push subscription.');
+          }, 1);
+          if (!resp.ok) {
+            throw new Error(await describeApiFailure(resp, 'Server rejected push subscription'));
+          }
           await renderModalBody();
           syncNavButtons();
           setStatusMessage('Push notifications enabled! Tap "Send Test Alert" to verify on your iPhone.');
@@ -397,11 +454,11 @@
         try {
           var endpoint = sub.endpoint;
           await sub.unsubscribe().catch(function() {});
-          await fetch('/api/push/unsubscribe', {
+          await pushApiFetch('/api/push/unsubscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ endpoint: endpoint })
-          }).catch(function() {});
+          }, 1).catch(function() {});
           await renderModalBody();
           syncNavButtons();
           setStatusMessage('Push notifications turned off for this device.');
@@ -418,11 +475,11 @@
         testBtn.disabled = true;
         setStatusMessage('Sending test alert...');
         try {
-          var resp = await fetch('/api/push/test', {
+          var resp = await pushApiFetch('/api/push/test', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ endpoint: sub.endpoint })
-          });
+          }, 1);
           if (resp.status === 410) {
             await sub.unsubscribe().catch(function() {});
             await renderModalBody();
@@ -430,8 +487,7 @@
             return;
           }
           if (!resp.ok) {
-            var errData = await resp.json().catch(function() { return {}; });
-            throw new Error(errData.error || 'Failed to send test alert.');
+            throw new Error(await describeApiFailure(resp, 'Failed to send test alert'));
           }
           setStatusMessage('Test alert sent! Check your iPhone notification banner.');
         } catch (err) {
