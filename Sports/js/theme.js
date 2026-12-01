@@ -94,22 +94,6 @@
     });
   }
 
-  function ensurePwaPush() {
-    if (!document.querySelector('link[rel="manifest"]')) {
-      var m = document.createElement('link');
-      m.rel = 'manifest';
-      m.href = '/manifest.webmanifest';
-      document.head.appendChild(m);
-    }
-    if (!document.querySelector('script[data-stl-push]')) {
-      var s = document.createElement('script');
-      s.src = 'js/push.js';
-      s.defer = true;
-      s.setAttribute('data-stl-push', '1');
-      document.head.appendChild(s);
-    }
-  }
-
   function wire() {
     var btns = document.querySelectorAll('[data-theme-toggle]');
     for (var i = 0; i < btns.length; i++) {
@@ -121,7 +105,6 @@
     }
     syncButtons(window.STL_THEME.get());
     wireNav();
-    ensurePwaPush();
   }
 
   apply(preferred());

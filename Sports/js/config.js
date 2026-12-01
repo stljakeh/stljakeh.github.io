@@ -1,9 +1,6 @@
 window.STL = window.STL || {};
 
 STL.config = {
-  // Optional Push Relay URL when hosted on static GitHub Pages (e.g. 'https://stl-push-relay.yourname.workers.dev').
-  // Leave empty when serving from the included Node server or configuring in the Alerts sheet.
-  PUSH_API_BASE: '',
   // MLS season id is per-season; next year's comes from mlssoccer.com's currentSeasonSportecId.
   MLS_SEASON_ID: 'MLS-SEA-0001KA',
   MLS_COMPETITION_ID: 'MLS-COM-000001',

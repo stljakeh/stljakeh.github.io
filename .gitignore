@@ -11,7 +11,3 @@ SKILL.md
 # XI Builder / FPR plaintext source - NEVER commit (encrypted build output is FPR.html)
 Sports/FPR.src.html
 
-# Local push subscription store and env secrets
-.env
-.push-subscriptions.json
-
