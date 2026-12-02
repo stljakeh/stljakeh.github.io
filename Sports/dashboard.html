@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="STL Ledger">
 <title>St. Louis Sports Dashboard</title>
-<link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<link rel="alternate icon" type="image/x-icon" href="../favicon.ico">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
+<link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/dashboard.css">
@@ -107,6 +107,259 @@
     <button id="shareBtn">Share</button>
     <button id="prefsBtn">Display</button>
     <a href="#" id="footRefresh">refresh now</a>
+  </div>
+
+  <div class="skyline-foot" aria-hidden="true">
+    <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="stlSkyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#19070d"/>
+          <stop offset="58%" stop-color="#2c0b16"/>
+          <stop offset="100%" stop-color="#481424"/>
+        </linearGradient>
+        <radialGradient id="stlCityGlow" cx="0.28" cy="0.82" r="0.38">
+          <stop offset="0%" stop-color="#c41e3a" stop-opacity="0.28"/>
+          <stop offset="55%" stop-color="#8f1227" stop-opacity="0.1"/>
+          <stop offset="100%" stop-color="#2c0b16" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="stlMoonGlow" cx="0.84" cy="0.21" r="0.16">
+          <stop offset="0%" stop-color="#f4ecdd" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#f4ecdd" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="stlBeamL" x1="0.5" y1="1" x2="0.2" y2="0">
+          <stop offset="0%" stop-color="#f7dfa0" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#f7dfa0" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="stlBeamR" x1="0.5" y1="1" x2="0.8" y2="0">
+          <stop offset="0%" stop-color="#f7dfa0" stop-opacity="0.15"/>
+          <stop offset="100%" stop-color="#f7dfa0" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="stlArchFace" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#9ca3af"/>
+          <stop offset="48%" stop-color="#767d8a"/>
+          <stop offset="100%" stop-color="#4b515e"/>
+        </linearGradient>
+        <linearGradient id="stlArchInner" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4d5360"/>
+          <stop offset="100%" stop-color="#2f343f"/>
+        </linearGradient>
+        <linearGradient id="stlRiverGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#132638"/>
+          <stop offset="55%" stop-color="#0d1c2b"/>
+          <stop offset="100%" stop-color="#08121d"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Night sky & atmospheric horizon glow -->
+      <rect width="900" height="256" fill="url(#stlSkyGrad)"/>
+      <rect width="900" height="256" fill="url(#stlCityGlow)"/>
+      <rect width="900" height="256" fill="url(#stlMoonGlow)"/>
+
+      <!-- Subtle stars & crescent moon -->
+      <g fill="#f4ecdd">
+        <circle cx="96" cy="42" r="1.1" opacity="0.45"/>
+        <circle cx="158" cy="26" r="0.9" opacity="0.35"/>
+        <circle cx="212" cy="64" r="1.2" opacity="0.4"/>
+        <circle cx="388" cy="36" r="1" opacity="0.4"/>
+        <circle cx="468" cy="52" r="1.3" opacity="0.55"/>
+        <circle cx="534" cy="29" r="0.9" opacity="0.3"/>
+        <circle cx="602" cy="74" r="1.1" opacity="0.45"/>
+        <circle cx="672" cy="44" r="0.9" opacity="0.35"/>
+        <circle cx="826" cy="40" r="1.2" opacity="0.5"/>
+        <circle cx="862" cy="86" r="0.9" opacity="0.35"/>
+        <path d="M758 49 A13 13 0 1 0 770 69 A10.5 10.5 0 1 1 758 49 Z" opacity="0.88"/>
+      </g>
+
+      <!-- Subtle ballpark night-game floodlight glow on far left -->
+      <polygon points="36,184 6,58 58,58" fill="url(#stlBeamL)"/>
+      <polygon points="92,184 72,62 124,62" fill="url(#stlBeamR)"/>
+      <g fill="#1c0d13">
+        <path d="M18 250 L18 220 Q64 208 110 220 L110 250 Z"/>
+        <rect x="34" y="184" width="3" height="34"/>
+        <rect x="90" y="184" width="3" height="34"/>
+      </g>
+      <g fill="#f7dfa0" opacity="0.9">
+        <rect x="30" y="182" width="11" height="3" rx="1"/>
+        <rect x="86" y="182" width="11" height="3" rx="1"/>
+      </g>
+
+      <!-- Distant downtown skyline layer -->
+      <g fill="#211218">
+        <rect x="0" y="206" width="44" height="44"/>
+        <rect x="108" y="156" width="42" height="94"/>
+        <polygon points="108,156 129,128 150,156"/>
+        <rect x="127" y="120" width="4" height="10"/>
+        <rect x="156" y="192" width="48" height="58"/>
+        <rect x="316" y="176" width="32" height="74"/>
+        <rect x="394" y="186" width="44" height="64"/>
+      </g>
+
+      <!-- Midground downtown towers & warm windows -->
+      <g fill="#2c1d22">
+        <rect x="52" y="166" width="46" height="84"/>
+        <rect x="60" y="158" width="30" height="8"/>
+        <rect x="344" y="142" width="46" height="108"/>
+        <rect x="352" y="128" width="30" height="14"/>
+        <rect x="361" y="116" width="12" height="12"/>
+        <rect x="366" y="100" width="2" height="16"/>
+      </g>
+      <circle cx="367" cy="100" r="1.8" fill="#ff5a76"/>
+
+      <!-- Crisp lit office window grids -->
+      <g fill="#f4d58d" opacity="0.86">
+        <!-- Left tower -->
+        <rect x="59" y="175" width="4" height="3"/><rect x="67" y="175" width="4" height="3"/><rect x="83" y="175" width="4" height="3"/>
+        <rect x="59" y="183" width="4" height="3"/><rect x="75" y="183" width="4" height="3"/><rect x="83" y="183" width="4" height="3"/>
+        <rect x="67" y="191" width="4" height="3"/><rect x="75" y="191" width="4" height="3"/><rect x="89" y="191" width="3" height="3"/>
+        <rect x="59" y="199" width="4" height="3"/><rect x="83" y="199" width="4" height="3"/>
+        <rect x="67" y="207" width="4" height="3"/><rect x="75" y="207" width="4" height="3"/>
+        <rect x="59" y="215" width="4" height="3"/><rect x="67" y="215" width="4" height="3"/><rect x="83" y="215" width="4" height="3"/>
+        <!-- Civil Courts-style crown -->
+        <rect x="116" y="166" width="3" height="3"/><rect x="124" y="166" width="3" height="3"/><rect x="136" y="166" width="3" height="3"/>
+        <rect x="116" y="174" width="3" height="3"/><rect x="132" y="174" width="3" height="3"/>
+        <rect x="124" y="182" width="3" height="3"/><rect x="136" y="182" width="3" height="3"/>
+        <!-- Tall stepped tower -->
+        <rect x="357" y="133" width="4" height="3"/><rect x="365" y="133" width="4" height="3"/>
+        <rect x="351" y="148" width="4" height="3"/><rect x="359" y="148" width="4" height="3"/><rect x="373" y="148" width="4" height="3"/>
+        <rect x="351" y="156" width="4" height="3"/><rect x="367" y="156" width="4" height="3"/><rect x="380" y="156" width="4" height="3"/>
+        <rect x="351" y="164" width="4" height="3"/><rect x="359" y="164" width="4" height="3"/>
+        <rect x="359" y="172" width="4" height="3"/><rect x="367" y="172" width="4" height="3"/><rect x="380" y="172" width="4" height="3"/>
+        <rect x="351" y="180" width="4" height="3"/><rect x="373" y="180" width="4" height="3"/>
+        <rect x="351" y="188" width="4" height="3"/><rect x="359" y="188" width="4" height="3"/><rect x="367" y="188" width="4" height="3"/>
+        <rect x="359" y="196" width="4" height="3"/><rect x="380" y="196" width="4" height="3"/>
+        <!-- Right of tall tower -->
+        <rect x="403" y="194" width="4" height="3"/><rect x="411" y="194" width="4" height="3"/>
+        <rect x="403" y="202" width="4" height="3"/><rect x="419" y="202" width="4" height="3"/>
+        <rect x="411" y="210" width="4" height="3"/><rect x="427" y="210" width="4" height="3"/>
+        <!-- Low left block -->
+        <rect x="10" y="214" width="4" height="3"/><rect x="22" y="214" width="4" height="3"/>
+        <rect x="16" y="222" width="4" height="3"/><rect x="28" y="222" width="4" height="3"/>
+      </g>
+
+      <!-- Gateway Arch (stainless catenary with crisp outer/inner bevel) -->
+      <path d="M174 250 C194 140 232 42 288 42 C344 42 382 140 402 250 L387 250 C370 148 336 53 288 53 C240 53 206 148 189 250 Z" fill="url(#stlArchFace)"/>
+      <path d="M182 250 C201 144 237 48 288 48 C339 48 375 144 394 250 L387 250 C370 148 336 53 288 53 C240 53 206 148 189 250 Z" fill="url(#stlArchInner)"/>
+      <path d="M181.5 250 C200.5 144 236.5 47.5 288 47.5 C339.5 47.5 375.5 144 394.5 250" fill="none" stroke="#c8cdd6" stroke-width="0.9" stroke-opacity="0.45"/>
+
+      <!-- Old Courthouse framed beneath the Arch -->
+      <g>
+        <rect x="242" y="227" width="92" height="23" fill="#3a2c31"/>
+        <rect x="268" y="222" width="40" height="28" fill="#46363c"/>
+        <polygon points="266,223 288,212 310,223" fill="#544248"/>
+        <rect x="275" y="201" width="26" height="14" fill="#4b3a40"/>
+        <path d="M275 201 Q288 175 301 201 Z" fill="#5e656f"/>
+        <rect x="285" y="176" width="6" height="6" fill="#707782"/>
+        <rect x="287.2" y="160" width="1.6" height="16" fill="#8b929d"/>
+        <!-- Courthouse warm portico glow & windows -->
+        <rect x="274" y="225" width="28" height="23" fill="#f5da93" opacity="0.82"/>
+        <g fill="#3a2c31">
+          <rect x="274" y="224" width="3" height="24"/>
+          <rect x="281" y="224" width="3" height="24"/>
+          <rect x="288" y="224" width="3" height="24"/>
+          <rect x="295" y="224" width="3" height="24"/>
+          <rect x="301" y="224" width="3" height="24"/>
+        </g>
+        <g fill="#f5da93" opacity="0.78">
+          <rect x="248" y="233" width="4" height="5" rx="1"/>
+          <rect x="256" y="233" width="4" height="5" rx="1"/>
+          <rect x="316" y="233" width="4" height="5" rx="1"/>
+          <rect x="324" y="233" width="4" height="5" rx="1"/>
+          <rect x="279" y="205" width="3" height="6" rx="1"/>
+          <rect x="286.5" y="205" width="3" height="6" rx="1"/>
+          <rect x="294" y="205" width="3" height="6" rx="1"/>
+        </g>
+      </g>
+
+      <!-- Riverfront parkland treeline -->
+      <g fill="#1b231b">
+        <path d="M112 250 Q122 232 135 236 Q146 226 160 236 Q170 230 180 250 Z"/>
+        <path d="M402 250 Q416 224 434 232 Q452 218 472 232 Q492 220 512 234 Q530 222 550 235 Q568 225 586 236 Q604 226 622 240 L622 250 Z"/>
+      </g>
+      <g fill="#283125">
+        <path d="M416 250 Q428 232 444 238 Q460 228 478 240 Q494 230 512 240 Q530 231 548 241 Q568 232 586 242 Q602 236 614 250 Z"/>
+      </g>
+
+      <!-- Riverfront stone levee & promenade -->
+      <rect x="0" y="248" width="900" height="4" fill="#4f4541"/>
+      <rect x="0" y="252" width="900" height="6" fill="#2c2422"/>
+      <!-- Subtle promenade walkway lamps -->
+      <g fill="#f6de9c">
+        <circle cx="218" cy="245" r="1.5" opacity="0.9"/>
+        <circle cx="358" cy="245" r="1.5" opacity="0.9"/>
+        <circle cx="445" cy="245" r="1.4" opacity="0.8"/>
+        <circle cx="495" cy="245" r="1.4" opacity="0.8"/>
+        <circle cx="545" cy="245" r="1.4" opacity="0.8"/>
+        <circle cx="595" cy="245" r="1.4" opacity="0.8"/>
+      </g>
+
+      <!-- Mississippi River foreground -->
+      <rect x="0" y="258" width="900" height="42" fill="url(#stlRiverGrad)"/>
+
+      <!-- Historic Eads Bridge spanning the right third over the Mississippi -->
+      <g>
+        <!-- Bridge deck -->
+        <rect x="598" y="226" width="302" height="3.5" fill="#5b6370"/>
+        <rect x="598" y="229.5" width="302" height="2" fill="#323842"/>
+        <!-- Parabolic steel arch trusses -->
+        <path d="M604 248 Q620 230 636 248" fill="none" stroke="#535c69" stroke-width="2.2"/>
+        <path d="M648 250 Q696 227 744 250" fill="none" stroke="#5c6573" stroke-width="2.6"/>
+        <path d="M756 250 Q804 227 852 250" fill="none" stroke="#5c6573" stroke-width="2.6"/>
+        <path d="M864 250 Q886 232 902 246" fill="none" stroke="#535c69" stroke-width="2.4"/>
+        <!-- Vertical spandrel struts -->
+        <g stroke="#444c58" stroke-width="1.2">
+          <line x1="664" y1="229" x2="664" y2="243"/>
+          <line x1="680" y1="229" x2="680" y2="239"/>
+          <line x1="696" y1="229" x2="696" y2="238"/>
+          <line x1="712" y1="229" x2="712" y2="239"/>
+          <line x1="728" y1="229" x2="728" y2="243"/>
+          <line x1="772" y1="229" x2="772" y2="243"/>
+          <line x1="788" y1="229" x2="788" y2="239"/>
+          <line x1="804" y1="229" x2="804" y2="238"/>
+          <line x1="820" y1="229" x2="820" y2="239"/>
+          <line x1="836" y1="229" x2="836" y2="243"/>
+        </g>
+        <!-- West-bank abutment & stone masonry bridge piers -->
+        <rect x="594" y="226" width="10" height="24" fill="#47413f"/>
+        <rect x="636" y="226" width="12" height="50" fill="#47413f"/>
+        <rect x="634" y="225" width="16" height="3" fill="#5d5653"/>
+        <rect x="636" y="258" width="12" height="18" fill="#232c36"/>
+        <rect x="744" y="226" width="12" height="52" fill="#47413f"/>
+        <rect x="742" y="225" width="16" height="3" fill="#5d5653"/>
+        <rect x="744" y="258" width="12" height="20" fill="#232c36"/>
+        <rect x="852" y="226" width="12" height="52" fill="#47413f"/>
+        <rect x="850" y="225" width="16" height="3" fill="#5d5653"/>
+        <rect x="852" y="258" width="12" height="20" fill="#232c36"/>
+        <!-- Warm bridge deck lamps -->
+        <g fill="#f6de9c">
+          <circle cx="622" cy="224" r="1.4"/>
+          <circle cx="660" cy="224" r="1.4"/>
+          <circle cx="696" cy="224" r="1.4"/>
+          <circle cx="732" cy="224" r="1.4"/>
+          <circle cx="768" cy="224" r="1.4"/>
+          <circle cx="804" cy="224" r="1.4"/>
+          <circle cx="840" cy="224" r="1.4"/>
+          <circle cx="876" cy="224" r="1.4"/>
+        </g>
+      </g>
+
+      <!-- Restrained river reflections & water shimmer -->
+      <g opacity="0.22" fill="#f4d58d">
+        <rect x="275" y="264" width="26" height="1.5" rx="0.7"/>
+        <rect x="280" y="270" width="16" height="1.2" rx="0.6"/>
+        <rect x="356" y="264" width="22" height="1.5" rx="0.7"/>
+        <rect x="361" y="271" width="14" height="1.2" rx="0.6"/>
+        <rect x="64" y="266" width="18" height="1.2" rx="0.6"/>
+        <rect x="692" y="266" width="10" height="1.2" rx="0.6"/>
+        <rect x="800" y="266" width="10" height="1.2" rx="0.6"/>
+      </g>
+      <g opacity="0.16" fill="#9cc0dc">
+        <rect x="174" y="263" width="16" height="1.5" rx="0.7"/>
+        <rect x="387" y="263" width="16" height="1.5" rx="0.7"/>
+        <rect x="752" y="275" width="44" height="1.2" rx="0.6"/>
+        <rect x="490" y="282" width="58" height="1.2" rx="0.6"/>
+        <rect x="115" y="285" width="46" height="1.2" rx="0.6"/>
+      </g>
+    </svg>
   </div>
 </div>
 
