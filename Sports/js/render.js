@@ -437,6 +437,43 @@ STL.render = {
       standingRow.style.display = 'none';
     }
 
+    const splitsRow = document.getElementById('splitsRow-' + team.cardClass);
+    const splitsEl = document.getElementById('splits-' + team.cardClass);
+    if (splitsRow && splitsEl) {
+      const fmtSplit = function(s) {
+        if (team.sport === 'hockey') return s.wins + '-' + s.losses + '-' + (s.otLosses || 0);
+        if (team.sport === 'soccer') return s.wins + '-' + s.losses + '-' + (s.ties || 0);
+        return s.ties > 0 ? (s.wins + '-' + s.losses + '-' + s.ties) : (s.wins + '-' + s.losses);
+      };
+      let homeSplit = '', awaySplit = '';
+      const cs = team._computedSplits;
+      const csGames = cs
+        ? (cs.home.wins + cs.home.losses + cs.home.ties + cs.home.otLosses +
+           cs.away.wins + cs.away.losses + cs.away.ties + cs.away.otLosses)
+        : 0;
+      if (rcGames > 0 && csGames > 0) {
+        homeSplit = fmtSplit(cs.home);
+        awaySplit = fmtSplit(cs.away);
+      } else if (prev && prev.splits && (prev.splits.home || prev.splits.away)) {
+        homeSplit = prev.splits.home || '';
+        awaySplit = prev.splits.away || '';
+      } else if (totalDecisions > 0 && t.record && t.record.items) {
+        const homeItem = t.record.items.find(function(it) { return it.type === 'home' || it.name === 'home'; });
+        const roadItem = t.record.items.find(function(it) { return it.type === 'road' || it.type === 'away' || it.name === 'road' || it.name === 'away'; });
+        if (homeItem && homeItem.summary) homeSplit = homeItem.summary;
+        if (roadItem && roadItem.summary) awaySplit = roadItem.summary;
+      }
+      const splitBits = [];
+      if (homeSplit) splitBits.push('H ' + homeSplit);
+      if (awaySplit) splitBits.push('A ' + awaySplit);
+      if (splitBits.length) {
+        splitsRow.style.display = '';
+        splitsEl.textContent = splitBits.join(' · ');
+      } else {
+        splitsRow.style.display = 'none';
+      }
+    }
+
     const streakRow = document.getElementById('streakRow-' + team.cardClass);
     const streakEl = document.getElementById('streak-' + team.cardClass);
     if (streakStr) {

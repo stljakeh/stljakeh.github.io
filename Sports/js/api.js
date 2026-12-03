@@ -742,7 +742,7 @@ STL.api = {
   fetchMlbPrevFinal: async function(team) {
     const mlbamId = team.mlbamId;
     if (!mlbamId) return;
-    const cacheKey = 'mlb_prevfinal_' + mlbamId;
+    const cacheKey = 'mlb_prevfinal_v2_' + mlbamId;
     const ttlMs = 6 * 3600000;
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey));
@@ -790,9 +790,34 @@ STL.api = {
           const dt = new Date(g.gameDate);
           dateLabel = months[dt.getMonth()] + ' ' + dt.getDate();
         } catch (e) {}
+        let splits = null;
+        try {
+          const stUrl = 'https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=' + yr + '&standingsTypes=regularSeason';
+          const stResp = await STL.api.fetchWithFallback(stUrl);
+          if (stResp.ok) {
+            const stData = await stResp.json();
+            outer: for (const div of (stData.records || [])) {
+              for (const tr of (div.teamRecords || [])) {
+                if (tr.team && String(tr.team.id) === String(mlbamId)) {
+                  const srs = (tr.records && tr.records.splitRecords) || [];
+                  const hSr = srs.find(function(s) { return s.type === 'home'; });
+                  const aSr = srs.find(function(s) { return s.type === 'away'; });
+                  if (hSr || aSr) {
+                    splits = {
+                      home: hSr ? (hSr.wins + '-' + hSr.losses) : '',
+                      away: aSr ? (aSr.wins + '-' + aSr.losses) : ''
+                    };
+                  }
+                  break outer;
+                }
+              }
+            }
+          }
+        } catch (e) {}
         const pf = {
           season: yr,
           record: { wins: lr.wins || 0, losses: lr.losses || 0, ties: 0 },
+          splits: splits,
           lastGame: {
             text: res + ' ' + ourScore + '-' + oppScore + ' ' + (ours === home ? 'vs' : '@') + ' ' + oppAbbr +
               (dateLabel ? ' · ' + dateLabel : ''),
@@ -1012,22 +1037,35 @@ STL.api = {
     team._computedStreak = streak;
 
     let compWins = 0, compLosses = 0, compDraws = 0, compOtl = 0;
+    const splitHome = { wins: 0, losses: 0, ties: 0, otLosses: 0 };
+    const splitAway = { wins: 0, losses: 0, ties: 0, otLosses: 0 };
     for (const ev of completedEvents) {
       if (STL.api.isPostseason(ev)) continue;
       const ha = ev.competitions[0].competitors.find(function(c) { return String(c.team.id) === String(team.id); });
       const opp = ev.competitions[0].competitors.find(function(c) { return String(c.team.id) !== String(team.id); });
       if (!ha || !opp) continue;
-      if (ha.winner === true) compWins++;
-      else if (opp.winner === true) {
-        if (team.sport === 'hockey' && STL.api.isOvertimeGame(ev)) compOtl++;
-        else compLosses++;
+      const bucket = ha.homeAway === 'home' ? splitHome : (ha.homeAway === 'away' ? splitAway : null);
+      if (ha.winner === true) {
+        compWins++;
+        if (bucket) bucket.wins++;
+      } else if (opp.winner === true) {
+        if (team.sport === 'hockey' && STL.api.isOvertimeGame(ev)) {
+          compOtl++;
+          if (bucket) bucket.otLosses++;
+        } else {
+          compLosses++;
+          if (bucket) bucket.losses++;
+        }
+      } else {
+        compDraws++;
+        if (bucket) bucket.ties++;
       }
-      else compDraws++;
     }
     const computedRecord = { wins: compWins, losses: compLosses, ties: compDraws };
     if (team.sport === 'hockey') computedRecord.otLosses = compOtl;
     if (team.sport === 'soccer') computedRecord.points = compWins * 3 + compDraws;
     team._computedRecord = computedRecord;
+    team._computedSplits = { home: splitHome, away: splitAway };
 
     return { lastEvent: lastEvent, nextEvent: nextEvent, completedEvents: completedEvents };
   },
