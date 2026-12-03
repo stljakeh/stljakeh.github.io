@@ -563,6 +563,11 @@ STL.render = {
 
     const boxScoreEl = document.getElementById('boxScore-' + team.cardClass);
     if (boxScoreEl) {
+      if (!lastGameEvent && prev && prev.boxScore) {
+        team._boxScoreData = prev.boxScore;
+        team._lastGameEventId = prev.boxScore.eventId;
+        team._boxScoreEventId = prev.boxScore.eventId;
+      }
       const bsHtml = STL.render.renderBoxScore(team);
       boxScoreEl.innerHTML = bsHtml ? '<div class="boxscore-body">' + bsHtml + '</div>' : '';
     }
@@ -694,9 +699,7 @@ STL.render = {
     if (lg && lg.parentElement) {
       if (st.lastGame && st.lastGame.text) {
         lg.parentElement.style.display = '';
-        let html = '<span class="stat-value ' + esc(st.lastGame.cls || '') + '">' + esc(st.lastGame.text) + '</span>';
-        if (st.lastGame.box) html += ' <a href="' + esc(STL.utils.safeUrl(st.lastGame.box)) + '" target="_blank" rel="noopener">box</a>';
-        lg.innerHTML = html;
+        lg.innerHTML = '<span class="stat-value ' + esc(st.lastGame.cls || '') + '">' + esc(st.lastGame.text) + '</span>';
       } else {
         lg.parentElement.style.display = 'none';
       }

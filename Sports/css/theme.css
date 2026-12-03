@@ -53,6 +53,9 @@ html[data-theme="dark"] .team-blues {
 html[data-theme="dark"] .team-ambush {
   --team: #14b8cc;
 }
+html[data-theme="dark"] .team-dinos {
+  --team: #dfc07a;
+}
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -392,6 +395,8 @@ nav.stlnav { width: 100%; margin-top: 10px; }
 .tbody .bs-row .bs-clock { color: var(--card-mute); min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
 .tbody .bs-row .bs-scorer { color: var(--card-ink); }
 .tbody .bs-row.ours .bs-scorer { font-weight: 600; color: var(--team, var(--card-ink)); }
+.team-dinos .tbody .bs-row.ours .bs-scorer { color: #9c7227; }
+html[data-theme="dark"] .team-dinos .tbody .bs-row.ours .bs-scorer { color: #dfc07a; }
 .tbody .bs-row .bs-abbr { margin-left: auto; color: var(--card-mute); }
 .tbody .aff-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .tbody .aff-row:last-child { border-bottom: none; }

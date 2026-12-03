@@ -576,6 +576,71 @@ STL.api = {
         }
       }
 
+      const gi = data?.gameInfo || {};
+      const hComp = data?.header?.competitions?.[0] || data?.competitions?.[0] || {};
+      const venueObj = gi.venue || hComp.venue || null;
+      const venueName = venueObj && (venueObj.fullName || venueObj.shortName)
+        ? String(venueObj.fullName || venueObj.shortName).trim() : '';
+      let locStr = '';
+      if (venueObj && venueObj.address) {
+        const addr = venueObj.address;
+        const city = addr.city ? String(addr.city).trim() : '';
+        const state = addr.state ? String(addr.state).trim() : '';
+        const country = addr.country ? String(addr.country).trim() : '';
+        if (city && (!venueName || venueName.toLowerCase().indexOf(city.split(',')[0].trim().toLowerCase()) === -1)) {
+          if (city.indexOf(',') !== -1) locStr = city;
+          else if (state) locStr = city + ', ' + state;
+          else if (country && !/^(usa|united states)$/i.test(country)) locStr = city + ', ' + country;
+          else locStr = city;
+        }
+      }
+      const attRaw = gi.attendance != null ? gi.attendance : hComp.attendance;
+      const attNum = Number(attRaw);
+      const attStr = (isFinite(attNum) && attNum > 0) ? ('Att. ' + attNum.toLocaleString('en-US')) : '';
+      const durRaw = gi.gameTime || gi.duration || hComp.duration || '';
+      const durStr = durRaw ? ('Time ' + String(durRaw).trim()) : '';
+      let weatherStr = '';
+      if (gi.weather) {
+        const w = gi.weather;
+        const temp = w.temperature != null ? (String(w.temperature).trim() + '\u00B0') : '';
+        const cond = w.displayValue ? String(w.displayValue).trim() : '';
+        if (temp && cond && cond.toLowerCase().indexOf(temp.toLowerCase()) === -1) weatherStr = temp + ', ' + cond;
+        else weatherStr = cond || temp;
+      }
+      const infoParts = [venueName, locStr, durStr, attStr, weatherStr].filter(Boolean);
+      if (infoParts.length) {
+        const venueLabel = sport === 'baseball' ? 'Park' : (sport === 'hockey' || sport === 'basketball') ? 'Arena' : 'Stadium';
+        bs.scoring.push({
+          period: 'Game Info',
+          clock: venueLabel,
+          text: infoParts.join(' · '),
+          abbr: '',
+          ours: false
+        });
+      }
+      if (Array.isArray(gi.officials) && gi.officials.length) {
+        const refs = [];
+        const matched = gi.officials.filter(function(o) {
+          const pos = (o.position && (o.position.displayName || o.position.name)) || '';
+          return /referee|crew chief/i.test(pos);
+        });
+        const src = matched.length ? matched : (gi.officials.length === 1 ? gi.officials : []);
+        for (const o of src) {
+          const nm = String(o.displayName || o.fullName || '').trim();
+          if (nm && refs.indexOf(nm) === -1) refs.push(nm);
+          if (refs.length >= 2) break;
+        }
+        if (refs.length) {
+          bs.scoring.push({
+            period: 'Game Info',
+            clock: 'Ref',
+            text: refs.join(', '),
+            abbr: '',
+            ours: false
+          });
+        }
+      }
+
       if (!bs.parts.length && !bs.scoring.length && !bs.teamStats.length) return null;
       return bs;
     } catch (e) { return null; }
@@ -742,7 +807,7 @@ STL.api = {
   fetchMlbPrevFinal: async function(team) {
     const mlbamId = team.mlbamId;
     if (!mlbamId) return;
-    const cacheKey = 'mlb_prevfinal_v2_' + mlbamId;
+    const cacheKey = 'mlb_prevfinal_v3_' + mlbamId;
     const ttlMs = 6 * 3600000;
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey));
@@ -755,7 +820,7 @@ STL.api = {
       const thisYear = new Date().getFullYear();
       for (const yr of [thisYear, thisYear - 1]) {
         const url = 'https://statsapi.mlb.com/api/v1/schedule?sportIds=1&season=' + yr +
-          '&startDate=' + yr + '-09-01&endDate=' + yr + '-10-01&hydrate=team';
+          '&teamId=' + mlbamId + '&startDate=' + yr + '-09-01&endDate=' + yr + '-10-01&hydrate=team,linescore,decisions,venue';
         const resp = await STL.api.fetchWithFallback(url);
         if (!resp.ok) continue;
         const data = await resp.json();
@@ -776,26 +841,34 @@ STL.api = {
         finals.sort(function(a, b) { return new Date(a.gameDate) - new Date(b.gameDate); });
         const g = finals[finals.length - 1];
         const away = g.teams.away, home = g.teams.home;
-        const ours = String(away.team.id) === String(mlbamId) ? away : home;
-        const opp = ours === away ? home : away;
+        const oursIsHome = String(home.team.id) === String(mlbamId);
+        const ours = oursIsHome ? home : away;
+        const opp = oursIsHome ? away : home;
         const lr = ours.leagueRecord || {};
         if (!lr.wins && !lr.losses) continue;
         const ourScore = ours.score != null ? ours.score : '?';
         const oppScore = opp.score != null ? opp.score : '?';
         const res = ourScore > oppScore ? 'W' : ourScore < oppScore ? 'L' : 'D';
         const oppAbbr = (opp.team && (opp.team.abbreviation || opp.team.teamName)) || 'opp';
+        const awayAbbr = (away.team && (away.team.abbreviation || away.team.teamName)) || 'AWY';
+        const homeAbbr = (home.team && (home.team.abbreviation || home.team.teamName)) || 'HME';
         let dateLabel = '';
         try {
           const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
           const dt = new Date(g.gameDate);
           dateLabel = months[dt.getMonth()] + ' ' + dt.getDate();
         } catch (e) {}
+        const [stData, boxData] = await Promise.all([
+          STL.api.fetchWithFallback('https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=' + yr + '&standingsTypes=regularSeason')
+            .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
+          g.gamePk
+            ? STL.api.fetchWithFallback('https://statsapi.mlb.com/api/v1/game/' + g.gamePk + '/boxscore')
+                .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; })
+            : Promise.resolve(null)
+        ]);
         let splits = null;
         try {
-          const stUrl = 'https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=' + yr + '&standingsTypes=regularSeason';
-          const stResp = await STL.api.fetchWithFallback(stUrl);
-          if (stResp.ok) {
-            const stData = await stResp.json();
+          if (stData) {
             outer: for (const div of (stData.records || [])) {
               for (const tr of (div.teamRecords || [])) {
                 if (tr.team && String(tr.team.id) === String(mlbamId)) {
@@ -814,10 +887,88 @@ STL.api = {
             }
           }
         } catch (e) {}
+
+        let boxScore = null;
+        try {
+          const ls = g.linescore || {};
+          const innings = Array.isArray(ls.innings) ? ls.innings : [];
+          const parts = innings.map(function(inn, idx) {
+            const aR = inn.away && inn.away.runs != null ? String(inn.away.runs) : '';
+            let hR = inn.home && inn.home.runs != null ? String(inn.home.runs) : '';
+            if (!hR && idx === innings.length - 1 && (home.score || 0) > (away.score || 0)) hR = 'X';
+            return { label: String(inn.num || (idx + 1)), away: aR, home: hR };
+          });
+          if (parts.length) {
+            parts.push({ label: 'T', away: String(away.score != null ? away.score : ''), home: String(home.score != null ? home.score : '') });
+          }
+          const teamStats = [];
+          if (ls.teams && ls.teams.away && ls.teams.home) {
+            const at = ls.teams.away, ht = ls.teams.home;
+            teamStats.push({
+              abbr: awayAbbr,
+              ours: !oursIsHome,
+              label: 'R-H-E',
+              value: (at.runs ?? '-') + '-' + (at.hits ?? '-') + '-' + (at.errors ?? '-')
+            });
+            teamStats.push({
+              abbr: homeAbbr,
+              ours: oursIsHome,
+              label: 'R-H-E',
+              value: (ht.runs ?? '-') + '-' + (ht.hits ?? '-') + '-' + (ht.errors ?? '-')
+            });
+          }
+          const scoring = [];
+          const dec = g.decisions || {};
+          const oursWon = res === 'W';
+          const winAbbr = (home.score || 0) >= (away.score || 0) ? homeAbbr : awayAbbr;
+          const lossAbbr = winAbbr === homeAbbr ? awayAbbr : homeAbbr;
+          if (dec.winner && dec.winner.fullName) {
+            scoring.push({ period: 'Pitching Decisions', clock: 'W', text: dec.winner.fullName, abbr: winAbbr, ours: oursWon });
+          }
+          if (dec.loser && dec.loser.fullName) {
+            scoring.push({ period: 'Pitching Decisions', clock: 'L', text: dec.loser.fullName, abbr: lossAbbr, ours: !oursWon });
+          }
+          if (dec.save && dec.save.fullName) {
+            scoring.push({ period: 'Pitching Decisions', clock: 'SV', text: dec.save.fullName, abbr: winAbbr, ours: oursWon });
+          }
+          const infoArr = (boxData && Array.isArray(boxData.info)) ? boxData.info : [];
+          const getInfo = function(lbl) {
+            const it = infoArr.find(function(x) { return x && x.label === lbl; });
+            return it && it.value ? String(it.value).replace(/\.$/, '').trim() : '';
+          };
+          const venueName = getInfo('Venue') || (g.venue && g.venue.name) || '';
+          const tVal = getInfo('T');
+          const attVal = getInfo('Att');
+          const weatherVal = getInfo('Weather').replace(/\s+degrees\b/i, '\u00B0');
+          const giBits = [
+            venueName,
+            tVal ? ('Time ' + tVal) : '',
+            attVal ? ('Att. ' + attVal) : '',
+            weatherVal
+          ].filter(Boolean);
+          if (giBits.length) {
+            scoring.push({ period: 'Game Info', clock: 'Park', text: giBits.join(' · '), abbr: '', ours: false });
+          }
+          if (parts.length || teamStats.length || scoring.length) {
+            boxScore = {
+              eventId: 'mlb-' + (g.gamePk || yr),
+              isLive: false,
+              header: {
+                away: { id: !oursIsHome ? String(team.id) : String(away.team.id), abbr: awayAbbr, name: away.team.name || awayAbbr, score: String(away.score != null ? away.score : '') },
+                home: { id: oursIsHome ? String(team.id) : String(home.team.id), abbr: homeAbbr, name: home.team.name || homeAbbr, score: String(home.score != null ? home.score : '') }
+              },
+              parts: parts,
+              teamStats: teamStats,
+              scoring: scoring
+            };
+          }
+        } catch (e) {}
+
         const pf = {
           season: yr,
           record: { wins: lr.wins || 0, losses: lr.losses || 0, ties: 0 },
           splits: splits,
+          boxScore: boxScore,
           lastGame: {
             text: res + ' ' + ourScore + '-' + oppScore + ' ' + (ours === home ? 'vs' : '@') + ' ' + oppAbbr +
               (dateLabel ? ' · ' + dateLabel : ''),
