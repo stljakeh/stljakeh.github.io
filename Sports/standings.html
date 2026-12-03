@@ -144,8 +144,8 @@ var DIVISIONS = [
   },
   {
     id: 'ambush', type: 'masl', name: 'MASL Standings', team: 'St. Louis Ambush', teamId: '680522', color: '#018c9e',
-    cols: ['GP','W','L','OTL','PTS','GF','GA','DIFF','STRK'],
-    statNames: ['gamesPlayed','wins','losses','otLosses','points','goalsFor','goalsAgainst','diff','streak'],
+    cols: ['W','L','OTL','PTS','STRK'],
+    statNames: ['wins','losses','otLosses','points','streak'],
     fmt: {}
   },
 ];
@@ -209,15 +209,11 @@ async function loadStandings() {
                   logos: row.logo ? [{ href: row.logo }] : []
                 },
                 stats: [
-                  { name: 'gamesPlayed', value: row.gp, displayValue: String(row.gp) },
                   { name: 'wins', value: row.wins, displayValue: String(row.wins) },
                   { name: 'losses', value: row.losses, displayValue: String(row.losses) },
                   { name: 'otLosses', value: row.otl, displayValue: String(row.otl) },
                   { name: 'points', value: row.points, displayValue: String(row.points) },
-                  { name: 'goalsFor', value: row.gf, displayValue: String(row.gf) },
-                  { name: 'goalsAgainst', value: row.ga, displayValue: String(row.ga) },
-                  { name: 'diff', value: row.diff, displayValue: String(row.diff) },
-                  { name: 'streak', value: row.streak || '-', displayValue: row.streak || '—' }
+                  { name: 'streak', value: row.streak || '', displayValue: row.streak || '' }
                 ]
               };
             })
