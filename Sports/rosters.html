@@ -145,13 +145,25 @@ var TEAMS = [
 ];
 
 var UFL_OFF = ['QB','RB','FB','WR','TE','OT','OG','C','G','OL'];
-var UFL_DEF = ['DL','DE','DT','NT','LB','OLB','ILB','MLB','CB','S','FS','SS','DB'];
+var UFL_DEF = ['DL','DE','DT','NT','LB','OLB','ILB','MLB','CB','S','SAF','FS','SS','DB'];
 var UFL_ST  = ['K','P','LS'];
+var UFL_POS_RANK = {
+  QB: 0, RB: 1, FB: 1, WR: 2, TE: 3, OL: 4, OT: 4, OG: 4, C: 4, G: 4, T: 4,
+  DL: 0, DE: 0, DT: 0, NT: 0, MLB: 1, ILB: 1, LB: 1, OLB: 2,
+  SAF: 3, FS: 3, SS: 3, S: 3, CB: 4, DB: 4,
+  P: 0, K: 1, LS: 2
+};
 
 function uflGroup(pos) {
   if (UFL_ST.indexOf(pos) !== -1) return 'Special Teams';
   if (UFL_DEF.indexOf(pos) !== -1) return 'Defense';
   return 'Offense';
+}
+
+function uflPosRank(pos) {
+  var key = String(pos == null ? '' : pos).toUpperCase();
+  var rank = UFL_POS_RANK[key];
+  return rank == null ? 99 : rank;
 }
 
 function fmtHeightInches(h) {
@@ -173,7 +185,7 @@ var HIDDEN_PLAYERS = ['dillon dube'];
 
 // Manual fill-ins for players whose feeds lack measurements.
 // Key: 'teamId|lowercase name'. Only used when the feed value is missing;
-// feed values always win. { htIn: inches, wtLb: lbs, birthDate: 'YYYY-MM-DD' }.
+// feed values always win. { htIn: inches, wtLb: lbs, age: years, birthDate: 'YYYY-MM-DD' }.
 var MANUAL_MEASUREMENTS = {
   'citysc|tomas totland':      { wtLb: 163 },
   'citysc|fallou fall':        { wtLb: 176 },
@@ -184,16 +196,19 @@ var MANUAL_MEASUREMENTS = {
   'citysc|tyson pearce':       { htIn: 71, wtLb: 165 },
   'citysc|zach zengue':        { wtLb: 161 },
   'citysc|caden glover':       { wtLb: 176 },
+  'battlehawks|alphonso taylor': { age: 27 },
+  'battlehawks|justin waters':    { age: 24 },
+  'battlehawks|john sullivan':   { htIn: 74, wtLb: 280, age: 22 },
   'battlehawks|shane watts':     { birthDate: '2002-04-01' },
   'battlehawks|trevor mayberry': { birthDate: '2002-08-03' }
 };
 
 // Players missing from a team's live feed but still worth showing.
-// Key: team id. { name, pos, jersey, htIn, wtLb, college, hometown, birthDate }.
+// Key: team id. { name, pos, jersey, htIn, wtLb, college, hometown, birthDate, age }.
 var MANUAL_PLAYERS = {
   battlehawks: [
-    { name: 'John Sullivan', pos: 'DT', jersey: null, htIn: 73, wtLb: 292,
-      college: 'North Central College', hometown: '', birthDate: '2004-06-14' }
+    { name: 'John Sullivan', pos: 'DT', jersey: null, htIn: 74, wtLb: 280,
+      college: 'North Central College', hometown: '', age: 22 }
   ]
 };
 
@@ -445,8 +460,10 @@ async function fetchUfl() {
     if (seen[String(m.name).toLowerCase()]) return;
     var g = uflGroup(m.pos);
     if (!byGroup[g]) byGroup[g] = [];
+    var mAge = ageFromBirthDate(m.birthDate);
+    if (mAge == null && m.age != null) mAge = m.age;
     byGroup[g].push({
-      player: { displayName: m.name, age: ageFromBirthDate(m.birthDate), photo: null, headshot: null },
+      player: { displayName: m.name, age: mAge, photo: null, headshot: null },
       jersey: m.jersey,
       pos: m.pos,
       ht: m.htIn != null ? fmtHeightInches(m.htIn) : '&mdash;',
@@ -465,13 +482,16 @@ async function fetchUfl() {
 
 function filterRosterGroups(team, rawGroups) {
   var groups = (rawGroups || []).map(function(g) {
-    return {
-      name: g.name,
-      items: (g.items || []).filter(function(item) {
-        var nm = item.player && (item.player.displayName || item.player.full_name);
-        return !isRemoved(team.id, nm);
-      })
-    };
+    var items = (g.items || []).filter(function(item) {
+      var nm = item.player && (item.player.displayName || item.player.full_name);
+      return !isRemoved(team.id, nm);
+    });
+    if (team.type === 'ufl') {
+      items.sort(function(a, b) {
+        return uflPosRank(a.pos) - uflPosRank(b.pos);
+      });
+    }
+    return { name: g.name, items: items };
   }).filter(function(g) { return g.items.length > 0; });
   return groups;
 }
