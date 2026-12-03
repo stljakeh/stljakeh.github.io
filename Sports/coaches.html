@@ -1147,10 +1147,9 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
         var maslIdx = syncedCoach.seasons.findIndex(function(s) { return s.live === true; });
         if (maslIdx !== -1) {
           try {
-            var mr = await STL.shared.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
-            if (mr.ok) {
-              var md = await mr.json();
-              var st = md && md.ambushStanding;
+            var md = await STL.shared.fetchAmbush({ need: ['standings', 'schedule'] });
+            if (md && md.ambushStanding) {
+              var st = md.ambushStanding;
               if (st) {
                 var mw = Number(st.wins) || 0;
                 var ml = Number(st.losses) || 0;

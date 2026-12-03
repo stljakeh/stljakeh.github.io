@@ -288,15 +288,7 @@ async function fetchLeagueNews(sport, league, teamId) {
 
 async function fetchAmbushNews(teamId) {
   try {
-    var data = null;
-    try {
-      var resp = await STL.shared.fetchWithTimeout('/api/ambush', 8000);
-      if (resp && resp.ok) data = await resp.json();
-    } catch (e) {}
-    if (!data || !Array.isArray(data.news)) {
-      var sResp = await STL.shared.fetchWithTimeout('data/ambush.json', 6000);
-      if (sResp && sResp.ok) data = await sResp.json();
-    }
+    var data = await STL.shared.fetchAmbush({ need: ['news'] });
     var list = (data && Array.isArray(data.news)) ? data.news : [];
     return list.map(function(a) {
       return {

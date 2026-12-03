@@ -491,16 +491,7 @@ async function fetchUfl() {
 }
 
 async function fetchMaslRoster(team) {
-  var data = null;
-  try {
-    var apiResp = await STL.shared.fetchWithTimeout('/api/ambush', 8000);
-    if (apiResp && apiResp.ok) data = await apiResp.json();
-  } catch (e) {}
-  if (!data || !Array.isArray(data.roster)) {
-    var staticResp = await STL.shared.fetchWithTimeout('data/ambush.json', 6000);
-    if (!staticResp.ok) throw new Error('HTTP ' + staticResp.status);
-    data = await staticResp.json();
-  }
+  var data = await STL.shared.fetchAmbush({ need: ['roster'] });
   var list = (data && Array.isArray(data.roster)) ? data.roster : [];
   if (!list.length) throw new Error('empty roster');
   var labels = team.posLabels || { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' };

@@ -195,15 +195,8 @@ async function loadStandings() {
       if (d.type === 'masl') {
         var maslData = null;
         try {
-          var ar = await STL.shared.fetchWithTimeout('/api/ambush', 8000, { cache: 'no-store' });
-          if (ar && ar.ok) maslData = await ar.json();
+          maslData = await STL.shared.fetchAmbush({ need: ['standings'] });
         } catch (e) {}
-        if (!maslData) {
-          try {
-            var jr = await STL.shared.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
-            if (jr && jr.ok) maslData = await jr.json();
-          } catch (e2) {}
-        }
         if (!maslData || !Array.isArray(maslData.standings) || !maslData.standings.length) return null;
         return {
           standings: {

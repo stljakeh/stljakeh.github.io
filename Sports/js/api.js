@@ -2151,24 +2151,12 @@ STL.api = {
   _ambushCache: null,
 
   fetchAmbushData: async function() {
-    const now = Date.now();
-    if (STL.api._ambushCache) {
-      const cur = STL.api._ambushCache.data;
-      const ttl = (cur && cur.liveGame) ? 60000 : 5 * 60000;
-      if (now - STL.api._ambushCache.at < ttl) return cur;
+    if (window.STL && STL.shared && STL.shared.fetchAmbush) {
+      return STL.shared.fetchAmbush({ need: ['standings', 'schedule', 'boxscore', 'stats'] });
     }
-    let data = null;
-    try {
-      const apiResp = await STL.api.fetchWithTimeout('/api/ambush', 7000, { cache: 'no-store' });
-      if (apiResp && apiResp.ok) data = await apiResp.json();
-    } catch (e) {}
-    if (!data) {
-      const resp = await STL.api.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
-      if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'error'));
-      data = await resp.json();
-    }
-    STL.api._ambushCache = { at: Date.now(), data: data };
-    return data;
+    const resp = await STL.api.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
+    if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'error'));
+    return resp.json();
   },
 
   fetchAmbush: async function(team) {
