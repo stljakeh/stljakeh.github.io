@@ -1,10 +1,145 @@
 {
-  "generated_at": "2026-12-03T08:21:11.997279+00:00",
+  "generated_at": "2026-12-03T09:26:33.118806+00:00",
   "team": "Rakuten Eagles",
   "season": "2026",
   "lastGame": {
     "text": "W 3-1 vs SoftBank Hawks · Oct 5",
     "cls": "win",
-    "box": "https://npb.jp/bis/eng/2026/games/s2026100501982.html"
+    "box": "https://npb.jp/bis/eng/2026/games/s2026100501982.html",
+    "date": "2026-10-05",
+    "boxScore": {
+      "eventId": "npb-2026-10-05",
+      "isLive": false,
+      "header": {
+        "away": {
+          "id": "opp",
+          "abbr": "SBH",
+          "name": "SoftBank",
+          "score": "1"
+        },
+        "home": {
+          "id": "eagles-npb",
+          "abbr": "RAK",
+          "name": "Rakuten",
+          "score": "3"
+        }
+      },
+      "parts": [
+        {
+          "label": "1",
+          "away": "0",
+          "home": "1"
+        },
+        {
+          "label": "2",
+          "away": "0",
+          "home": "1"
+        },
+        {
+          "label": "3",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "4",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "5",
+          "away": "1",
+          "home": "1"
+        },
+        {
+          "label": "6",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "7",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "8",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "9",
+          "away": "0",
+          "home": "X"
+        },
+        {
+          "label": "T",
+          "away": "1",
+          "home": "3"
+        }
+      ],
+      "teamStats": [
+        {
+          "abbr": "SBH",
+          "ours": false,
+          "label": "R-H-E",
+          "value": "1-7-1"
+        },
+        {
+          "abbr": "RAK",
+          "ours": true,
+          "label": "R-H-E",
+          "value": "3-6-1"
+        }
+      ],
+      "scoring": [
+        {
+          "period": "Pitching Decisions",
+          "clock": "WP",
+          "text": "K.Maeda (6-4)",
+          "abbr": "RAK",
+          "ours": true
+        },
+        {
+          "period": "Pitching Decisions",
+          "clock": "LP",
+          "text": "Kamichatani (8-3)",
+          "abbr": "SBH",
+          "ours": false
+        },
+        {
+          "period": "Pitching Decisions",
+          "clock": "SV",
+          "text": "Fujihira (30S)",
+          "abbr": "RAK",
+          "ours": true
+        },
+        {
+          "period": "Game Info",
+          "clock": "Park",
+          "text": "Rakuten Mobile · Time 3:04 · Att. 24,765",
+          "abbr": "",
+          "ours": false
+        }
+      ]
+    }
+  },
+  "standings": {
+    "wins": 58,
+    "losses": 84,
+    "ties": 1,
+    "pct": ".408",
+    "rank": 6,
+    "leagueName": "Pacific League",
+    "gb": "34.0",
+    "remaining": 0,
+    "home": "34-37",
+    "away": "24-47",
+    "streak": "W1",
+    "teamStats": {
+      "avg": ".239",
+      "era": "3.63",
+      "hr": 103,
+      "runs": 473,
+      "ra": 555
+    }
   }
 }

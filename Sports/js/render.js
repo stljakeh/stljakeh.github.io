@@ -35,6 +35,14 @@ STL.render = {
             '<span class="stat-label">Standing</span>' +
             '<span class="stat-value" id="standing-' + t.cardClass + '"></span>' +
           '</div>' +
+          '<div class="stat-row" id="splitsRow-' + t.cardClass + '" style="display:none">' +
+            '<span class="stat-label">Home / Away</span>' +
+            '<span class="stat-value" id="splits-' + t.cardClass + '"></span>' +
+          '</div>' +
+          '<div class="stat-row" id="teamStatsRow-' + t.cardClass + '" style="display:none">' +
+            '<span class="stat-label">Team Line</span>' +
+            '<span class="stat-value" id="teamStats-' + t.cardClass + '"></span>' +
+          '</div>' +
           '<div class="stat-row" id="streakRow-' + t.cardClass + '" style="display:none">' +
             '<span class="stat-label">Streak</span>' +
             '<span class="stat-value" id="streak-' + t.cardClass + '"></span>' +
@@ -557,8 +565,8 @@ STL.render = {
     if (linksEl) linksEl.innerHTML = team.links.map(l => '<a href="' + STL.utils.escHtml(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + STL.utils.escHtml(l.text) + '</a>').join('');
   },
 
-  /* NPB/KBO cards: record + standing from their league tables. No ESPN
-     schedule, so no last/next, countdown, or win probability. */
+  /* NPB/KBO cards: record, standing, splits, team line, streak, last game,
+     and full inning-by-inning box score when available. */
 
   renderAsiaCard: function(team, st) {
     const esc = STL.utils.escHtml;
@@ -606,6 +614,35 @@ STL.render = {
     } else {
       standingRow.style.display = 'none';
     }
+    const splitsRow = document.getElementById('splitsRow-' + team.cardClass);
+    const splitsEl = document.getElementById('splits-' + team.cardClass);
+    if (splitsRow && splitsEl) {
+      const splitBits = [];
+      if (st.home) splitBits.push('H ' + st.home);
+      if (st.away) splitBits.push('A ' + st.away);
+      if (splitBits.length) {
+        splitsRow.style.display = '';
+        splitsEl.textContent = splitBits.join(' · ');
+      } else {
+        splitsRow.style.display = 'none';
+      }
+    }
+    const tsRow = document.getElementById('teamStatsRow-' + team.cardClass);
+    const tsEl = document.getElementById('teamStats-' + team.cardClass);
+    if (tsRow && tsEl) {
+      const ts = st.teamStats;
+      if (ts && (ts.avg || ts.era || ts.hr != null)) {
+        const parts = [];
+        if (ts.avg) parts.push('AVG ' + ts.avg);
+        if (ts.era) parts.push('ERA ' + ts.era);
+        if (ts.hr != null) parts.push(ts.hr + ' HR');
+        if (ts.runs != null && ts.ra != null) parts.push(ts.runs + ' R / ' + ts.ra + ' RA');
+        tsRow.style.display = '';
+        tsEl.textContent = parts.join(' · ');
+      } else {
+        tsRow.style.display = 'none';
+      }
+    }
     const streakRow = document.getElementById('streakRow-' + team.cardClass);
     const streakEl = document.getElementById('streak-' + team.cardClass);
     if (streakRow && st.streak) {
@@ -618,8 +655,6 @@ STL.render = {
     }
     const lg = document.getElementById('lastGame-' + team.cardClass);
     if (lg && lg.parentElement) {
-      // Last Game row stays hidden unless a source provides one (currently
-      // the NPB prefetch; KBO has none, so its row behaves as before).
       if (st.lastGame && st.lastGame.text) {
         lg.parentElement.style.display = '';
         let html = '<span class="stat-value ' + esc(st.lastGame.cls || '') + '">' + esc(st.lastGame.text) + '</span>';
@@ -629,8 +664,31 @@ STL.render = {
         lg.parentElement.style.display = 'none';
       }
     }
+    const boxScoreEl = document.getElementById('boxScore-' + team.cardClass);
+    if (boxScoreEl) {
+      if (st.lastGame && st.lastGame.boxScore) {
+        team._boxScoreData = st.lastGame.boxScore;
+        team._lastGameEventId = st.lastGame.boxScore.eventId;
+        team._boxScoreEventId = st.lastGame.boxScore.eventId;
+        const bsHtml = STL.render.renderBoxScore(team);
+        boxScoreEl.innerHTML = bsHtml ? '<div class="boxscore-body">' + bsHtml + '</div>' : '';
+      } else {
+        boxScoreEl.innerHTML = '';
+      }
+    }
     const ng = document.getElementById('nextGame-' + team.cardClass);
-    if (ng) ng.innerHTML = '';
+    if (ng) {
+      if (st.nextGame && st.nextGame.text) {
+        ng.innerHTML =
+          '<div class="next-game">' +
+            '<div class="next-game-label">Next Game</div>' +
+            '<div class="next-game-detail">' + esc(st.nextGame.text) + '</div>' +
+            (st.nextGame.venue ? '<div style="color:var(--card-mute);font-size:0.75rem;margin-top:2px;">' + esc(st.nextGame.venue) + '</div>' : '') +
+          '</div>';
+      } else {
+        ng.innerHTML = '';
+      }
+    }
     const linksEl = document.getElementById('links-' + team.cardClass);
     if (linksEl) linksEl.innerHTML = team.links.map(x => '<a href="' + esc(STL.utils.safeUrl(x.href)) + '" target="_blank" rel="noopener">' + esc(x.text) + '</a>').join('');
     const badge = document.getElementById('badge-' + team.cardClass);
@@ -638,6 +696,287 @@ STL.render = {
       const active = st.remaining == null || parseInt(st.remaining) > 0;
       badge.textContent = active ? 'Active' : 'Offseason';
       badge.className = 'tstatus ' + (active ? 'status-active' : 'status-offseason');
+    }
+  },
+
+  renderAmbushCard: function(team, data) {
+    const esc = STL.utils.escHtml;
+    const body = document.getElementById('body-' + team.cardClass);
+    if (!body || !data) return;
+
+    const std = data.ambushStanding || {};
+    const ts = (data.teamStats && data.teamStats.summary) || {};
+    const liveGame = data.liveGame || null;
+    const lastGame = data.lastGame || null;
+    const nextGame = data.nextGame || null;
+
+    const w = std.wins != null ? std.wins : 0;
+    const l = std.losses != null ? std.losses : 0;
+    const otl = std.otl != null ? std.otl : 0;
+    const gp = std.gp != null ? std.gp : (w + l + otl);
+    let rec = w + '-' + l + '-' + otl;
+    if (gp > 0) {
+      rec += ' (' + (w / gp).toFixed(3).replace(/^0/, '') + ')';
+    }
+
+    const headSub = document.getElementById('headSub-' + team.cardClass);
+    if (headSub) headSub.textContent = rec;
+    document.getElementById('record-' + team.cardClass).textContent = rec;
+
+    const rkNum = parseInt(std.rank, 10);
+    let standingStr = '';
+    if (isFinite(rkNum) && rkNum > 0) {
+      standingStr = rkNum + STL.utils.suffix(rkNum) + ' in MASL';
+    }
+    const standingFull = [
+      standingStr,
+      (std.gf != null && std.ga != null) ? (std.gf + ' GF / ' + std.ga + ' GA' + (std.diff ? ' (' + std.diff + ' GD)' : '')) : ''
+    ].filter(Boolean).join(' · ');
+
+    const pointsRow = document.getElementById('pointsRow-' + team.cardClass);
+    const pointsEl = document.getElementById('points-' + team.cardClass);
+    if (pointsRow && pointsEl) {
+      if (std.points != null) {
+        pointsRow.style.display = '';
+        pointsEl.textContent = std.points;
+      } else {
+        pointsRow.style.display = 'none';
+      }
+    }
+
+    const standingRow = document.getElementById('standingRow-' + team.cardClass);
+    const standingEl = document.getElementById('standing-' + team.cardClass);
+    if (standingRow && standingEl) {
+      if (standingFull) {
+        standingRow.style.display = '';
+        standingEl.textContent = standingFull;
+      } else {
+        standingRow.style.display = 'none';
+      }
+    }
+
+    const splitsRow = document.getElementById('splitsRow-' + team.cardClass);
+    const splitsEl = document.getElementById('splits-' + team.cardClass);
+    if (splitsRow && splitsEl) {
+      const splitBits = [];
+      if (std.home) splitBits.push('H ' + std.home);
+      if (std.away) splitBits.push('A ' + std.away);
+      if (splitBits.length) {
+        splitsRow.style.display = '';
+        splitsEl.textContent = splitBits.join(' · ');
+      } else {
+        splitsRow.style.display = 'none';
+      }
+    }
+
+    const tsRow = document.getElementById('teamStatsRow-' + team.cardClass);
+    const tsEl = document.getElementById('teamStats-' + team.cardClass);
+    if (tsRow && tsEl) {
+      const bits = [];
+      if (ts.ppPct) bits.push('PP ' + ts.ppPct);
+      if (ts.pkPct) bits.push('PK ' + ts.pkPct);
+      if (ts.goalsForAvg) bits.push(ts.goalsForAvg + ' GF/G');
+      if (bits.length) {
+        tsRow.style.display = '';
+        tsEl.textContent = bits.join(' · ');
+      } else {
+        tsRow.style.display = 'none';
+      }
+    }
+
+    const streakRow = document.getElementById('streakRow-' + team.cardClass);
+    const streakEl = document.getElementById('streak-' + team.cardClass);
+    if (streakRow && streakEl) {
+      let sTxt = '';
+      let sCls = '';
+      const rawStreak = String(std.streak || ts.streak || '').trim();
+      const m1 = rawStreak.match(/^(W|L|OTL|OT|D)\s*(\d+)$/i);
+      const m2 = !m1 ? rawStreak.match(/^(\d+)\s*(W|L|OTL|OT|D)$/i) : null;
+      if (m1) {
+        const kind = m1[1].toUpperCase(), num = m1[2];
+        if (kind === 'W') { sTxt = 'Won ' + num; sCls = 'win'; }
+        else if (kind === 'L') { sTxt = 'Lost ' + num; sCls = 'loss'; }
+        else if (kind === 'OTL' || kind === 'OT') { sTxt = 'OTL ' + num; sCls = 'loss'; }
+        else { sTxt = 'Drew ' + num; sCls = 'draw'; }
+      } else if (m2) {
+        const num = m2[1], kind = m2[2].toUpperCase();
+        if (kind === 'W') { sTxt = 'Won ' + num; sCls = 'win'; }
+        else if (kind === 'L') { sTxt = 'Lost ' + num; sCls = 'loss'; }
+        else { sTxt = rawStreak; sCls = 'draw'; }
+      } else if (rawStreak && rawStreak !== '-') {
+        sTxt = rawStreak;
+        sCls = /^W/i.test(rawStreak) ? 'win' : /^L/i.test(rawStreak) ? 'loss' : 'draw';
+      }
+      if (sTxt) {
+        streakRow.style.display = '';
+        streakEl.textContent = sTxt;
+        streakEl.className = 'stat-value ' + sCls;
+      } else {
+        streakRow.style.display = 'none';
+      }
+    }
+
+    // Live state wiring for Hero & live banner
+    team._liveEvent = null;
+    team._liveScoreData = null;
+    team._liveStatus = null;
+    team._liveBoxScore = null;
+    if (liveGame) {
+      const ourComp = {
+        team: { id: String(team.id), abbreviation: 'STL', displayName: team.name },
+        homeAway: liveGame.isHome ? 'home' : 'away',
+        score: String(liveGame.ourScore != null ? liveGame.ourScore : 0)
+      };
+      const oppComp = {
+        team: { id: String(liveGame.oppId || 'opp'), abbreviation: liveGame.oppAbbr || 'OPP', displayName: liveGame.oppName || 'Opponent' },
+        homeAway: liveGame.isHome ? 'away' : 'home',
+        score: String(liveGame.oppScore != null ? liveGame.oppScore : 0)
+      };
+      team._liveScoreData = [ourComp, oppComp];
+      team._liveStatus = { displayClock: '', type: { state: 'in', detail: liveGame.status || 'In Progress' } };
+      team._liveEvent = {
+        id: 'masl-' + liveGame.gameId,
+        date: liveGame.datetimeTz || liveGame.date,
+        competitions: [{ competitors: team._liveScoreData, status: team._liveStatus }]
+      };
+      if (liveGame.boxScore) {
+        team._liveBoxScore = liveGame.boxScore;
+      }
+    }
+
+    const lastGameEl = document.getElementById('lastGame-' + team.cardClass);
+    if (lastGameEl) {
+      if (liveGame) {
+        const vs = liveGame.isHome ? 'vs' : '@';
+        lastGameEl.innerHTML = '<span class="stat-value win">' +
+          esc(liveGame.ourScore) + '-' + esc(liveGame.oppScore) + ' ' + vs + ' ' + esc(liveGame.oppAbbr || liveGame.oppShort) +
+          (liveGame.status ? ' &middot; ' + esc(liveGame.status) : '') + '</span>';
+      } else if (lastGame && lastGame.text) {
+        lastGameEl.innerHTML = '<span class="stat-value ' + esc(lastGame.cls || '') + '">' + esc(lastGame.text) + '</span>';
+      } else {
+        lastGameEl.innerHTML = '<span style="color:var(--card-mute);">N/A</span>';
+      }
+    }
+
+    const boxScoreEl = document.getElementById('boxScore-' + team.cardClass);
+    if (boxScoreEl) {
+      if (liveGame && liveGame.boxScore) {
+        const bsHtml = STL.render.renderBoxScore(team);
+        boxScoreEl.innerHTML = bsHtml ? '<div class="boxscore-body">' + bsHtml + '</div>' : '';
+      } else if (!liveGame && lastGame && lastGame.boxScore) {
+        team._boxScoreData = lastGame.boxScore;
+        team._lastGameEventId = lastGame.boxScore.eventId;
+        team._boxScoreEventId = lastGame.boxScore.eventId;
+        const bsHtml = STL.render.renderBoxScore(team);
+        boxScoreEl.innerHTML = bsHtml ? '<div class="boxscore-body">' + bsHtml + '</div>' : '';
+      } else {
+        boxScoreEl.innerHTML = '';
+      }
+    }
+
+    const nextIso = nextGame ? (nextGame.datetimeTz || nextGame.date) : null;
+    team._upcomingEvent = nextIso ? { date: nextIso } : null;
+
+    const headNext = document.getElementById('headNext-' + team.cardClass);
+    if (headNext) {
+      if (liveGame) {
+        const vs = liveGame.isHome ? 'vs' : '@';
+        headNext.textContent = 'LIVE: ' + vs + ' ' + (liveGame.oppAbbr || liveGame.oppShort) + ' (' + liveGame.ourScore + '-' + liveGame.oppScore + ')';
+      } else if (nextGame) {
+        const vs = nextGame.isHome ? 'vs' : '@';
+        const dStr = STL.utils.formatDateStr(nextIso);
+        headNext.textContent = 'Next: ' + vs + ' ' + (nextGame.oppShort || nextGame.oppName || nextGame.oppAbbr) + (dStr ? ' · ' + dStr : '');
+      } else {
+        headNext.textContent = standingStr || '';
+      }
+    }
+
+    const nextGameEl = document.getElementById('nextGame-' + team.cardClass);
+    if (nextGameEl) {
+      const targetGame = liveGame || nextGame;
+      if (targetGame) {
+        const vs = targetGame.isHome ? 'vs' : '@';
+        const iso = targetGame.datetimeTz || targetGame.date;
+        const dateFull = STL.utils.formatDateStr(iso, true);
+        const timeFull = STL.utils.formatTimeStr(iso);
+        const remNote = (!liveGame && data.gamesRemaining != null && data.gamesTotal)
+          ? (data.gamesRemaining + ' of ' + data.gamesTotal + ' games remaining')
+          : '';
+        const metaParts = [targetGame.venue, remNote].filter(Boolean);
+        nextGameEl.innerHTML =
+          '<div class="next-game">' +
+            '<div class="next-game-label">' + (liveGame ? 'In Progress' : 'Next Game') + '</div>' +
+            '<div class="next-game-detail">' + [esc(vs + ' ' + (targetGame.oppName || targetGame.oppShort)), esc(dateFull), esc(timeFull)].filter(Boolean).join(' &middot; ') + '</div>' +
+            (liveGame && liveGame.status ? '<div style="color:var(--card-mute);font-size:0.75rem;margin-top:2px;">' + esc(liveGame.status) + '</div>' : '') +
+            (metaParts.length ? '<div style="color:var(--card-mute);font-size:0.75rem;margin-top:2px;">' + esc(metaParts.join(' · ')) + '</div>' : '') +
+          '</div>';
+      } else {
+        nextGameEl.innerHTML = '<div class="empty-msg">No upcoming games scheduled</div>';
+      }
+    }
+
+    const timerEl = document.getElementById('countdown-' + team.cardClass);
+    if (timerEl) {
+      if (!liveGame && nextIso && isFinite(new Date(nextIso))) {
+        timerEl.dataset.target = nextIso;
+        timerEl.style.display = '';
+      } else {
+        timerEl.dataset.target = '';
+        timerEl.style.display = 'none';
+      }
+    }
+
+    const banner = document.getElementById('liveBanner-' + team.cardClass);
+    const scoreEl = document.getElementById('liveScore-' + team.cardClass);
+    const infoEl = document.getElementById('liveInfo-' + team.cardClass);
+    if (banner && scoreEl && infoEl) {
+      if (liveGame) {
+        banner.style.display = 'flex';
+        scoreEl.textContent = String(liveGame.ourScore ?? 0) + '-' + String(liveGame.oppScore ?? 0);
+        const vs = liveGame.isHome ? 'vs' : '@';
+        infoEl.innerHTML = vs + ' ' + esc(liveGame.oppAbbr || liveGame.oppShort) + '<br>' + esc(liveGame.status || 'Live');
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    const linksEl = document.getElementById('links-' + team.cardClass);
+    if (linksEl) {
+      const links = (team.links || []).map(function(l) {
+        if (l.text === 'Watch' && (liveGame || nextGame) && (liveGame || nextGame).watchUrl) {
+          return { text: l.text, href: (liveGame || nextGame).watchUrl };
+        }
+        if (l.text === 'Tickets' && nextGame && nextGame.ticketsUrl) {
+          return { text: l.text, href: nextGame.ticketsUrl };
+        }
+        return l;
+      });
+      linksEl.innerHTML = links.map(l => '<a href="' + esc(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>').join('');
+    }
+
+    const badge = document.getElementById('badge-' + team.cardClass);
+    if (badge) {
+      if (liveGame) {
+        badge.textContent = 'Live';
+        badge.className = 'tstatus status-live';
+      } else if (nextGame) {
+        const daysUntil = nextIso ? (new Date(nextIso).getTime() - Date.now()) / 86400000 : 0;
+        const isPlayoff = /playoff|postseason|semifinal|final/i.test(String(nextGame.gameType || ''));
+        if (isPlayoff) {
+          badge.textContent = 'Playoffs';
+          badge.className = 'tstatus status-playoffs';
+        } else if (daysUntil > 21 && gp === 0) {
+          badge.textContent = 'Offseason';
+          badge.className = 'tstatus status-offseason';
+        } else {
+          badge.textContent = 'Active';
+          badge.className = 'tstatus status-active';
+        }
+      } else {
+        const hasRem = data.gamesRemaining != null && Number(data.gamesRemaining) > 0;
+        badge.textContent = hasRem ? 'Active' : 'Offseason';
+        badge.className = 'tstatus ' + (hasRem ? 'status-active' : 'status-offseason');
+      }
     }
   },
 

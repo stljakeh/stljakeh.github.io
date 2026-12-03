@@ -192,7 +192,7 @@ STL.api = {
   },
 
   enrichLiveScores: async function() {
-    const teams = STL.dashboard.teamList().filter(t => !t.manual && !t.npbName && !t.kbo);
+    const teams = STL.dashboard.teamList().filter(t => !t.manual && !t.npbName && !t.kbo && !t.masl);
     const sports = new Set(teams.map(t => t.sport + '/' + t.leagueSlug));
     if (sports.size === 0) return;
     const now = new Date();
@@ -1055,6 +1055,10 @@ STL.api = {
       await STL.api.fetchAsiaBaseball(team);
       team._lastFetchOk = true;
       STL.api._notifyHeroPaint();
+      return;
+    }
+    if (team.masl) {
+      await STL.api.fetchAmbush(team);
       return;
     }
     const baseUrl = 'https://site.api.espn.com/apis/site/v2/sports/' + team.sport + '/' + team.leagueSlug + '/teams/' + team.id;
@@ -1971,8 +1975,8 @@ STL.api = {
     }
   },
 
-  /* Asia baseball: NPB via the free npb-result worker API; KBO via a live
-     scrape of the official KBO standings HTML. Both degrade gracefully. */
+  /* Asia baseball: NPB and KBO via server/prefetched JSON (with official
+     box scores, splits, streaks, and team stats) plus live worker/API fallback. */
 
   fetchAsiaBaseball: async function(team) {
     try {
@@ -1982,73 +1986,105 @@ STL.api = {
     }
   },
 
-  // Rakuten last game, prefetched server-side (see Sports/tools/build-npb.py
-  // + .github/workflows/npb.yml — npb.jp sends no CORS headers). Same-origin
-  // JSON, memory-cached per page load like the affiliate prefetch.
   _npbLast: null,
 
   fetchNpbLastGame: async function() {
     const now = Date.now();
-    if (STL.api._npbLast && now - STL.api._npbLast.at < 6 * 3600000) {
+    if (STL.api._npbLast && now - STL.api._npbLast.at < 15 * 60000) {
       return STL.api._npbLast.data;
     }
-    const resp = await STL.api.fetchWithTimeout('data/npb-lastgame.json', 5000);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const data = await resp.json();
+    let data = null;
+    try {
+      const apiResp = await STL.api.fetchWithTimeout('/api/npb-eagles', 6500);
+      if (apiResp.ok) data = await apiResp.json();
+    } catch (e) {}
+    if (!data) {
+      const resp = await STL.api.fetchWithTimeout('data/npb-lastgame.json', 5000);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      data = await resp.json();
+    }
     STL.api._npbLast = { at: now, data: data };
     return data;
   },
 
   fetchNpb: async function(team) {
+    let pre = null;
+    try {
+      pre = await STL.api.fetchNpbLastGame();
+    } catch (e) {}
+
     const cacheKey = 'npb_pl_standings';
     const ttlMs = 6 * 3600000;
-    let rows = null;
+    let us = null;
     try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey));
-      if (cached && Date.now() < cached.expiry) rows = cached.data;
+      let rows = null;
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey));
+        if (cached && Date.now() < cached.expiry) rows = cached.data;
+      } catch (e) {}
+      if (!rows) {
+        const text = await STL.api.fetchTextWithTimeout('https://npb-result.ant-npb.workers.dev/api/pl', 6500);
+        rows = JSON.parse(text);
+        try { localStorage.setItem(cacheKey, JSON.stringify({ data: rows, expiry: Date.now() + ttlMs })); } catch (e) {}
+      }
+      us = (rows || []).find(r => r.name === team.npbName) || null;
     } catch (e) {}
-    if (!rows) {
-      const text = await STL.api.fetchTextWithTimeout('https://npb-result.ant-npb.workers.dev/api/pl', 6500);
-      rows = JSON.parse(text);
-      try { localStorage.setItem(cacheKey, JSON.stringify({ data: rows, expiry: Date.now() + ttlMs })); } catch (e) {}
-    }
-    const us = (rows || []).find(r => r.name === team.npbName);
-    if (!us) throw new Error('team not found');
-    const st = {
+
+    const preSt = pre && pre.standings ? Object.assign({}, pre.standings) : null;
+    if (!preSt && !us) throw new Error('NPB data unavailable');
+
+    const st = preSt || {
       wins: us.win, losses: us.lose, ties: us.draw,
       pct: us.pct != null ? String(us.pct).replace(/^0/, '') : '',
       rank: us.rank, leagueName: 'Pacific League',
       gb: us.gamesBehind, remaining: us.remainingGames
     };
-    try {
-      const lg = await STL.api.fetchNpbLastGame();
-      if (lg && lg.lastGame && lg.lastGame.text) st.lastGame = lg.lastGame;
-    } catch (e) {}
+
+    if (us) {
+      if (st.wins == null) st.wins = us.win;
+      if (st.losses == null) st.losses = us.lose;
+      if (st.ties == null) st.ties = us.draw;
+      if (!st.pct && us.pct != null) st.pct = String(us.pct).replace(/^0/, '');
+      if (st.rank == null) st.rank = us.rank;
+      if (st.remaining == null) st.remaining = us.remainingGames;
+      if (!st.teamStats && us.avg != null && us.era != null) {
+        st.teamStats = {
+          avg: String(Number(us.avg).toFixed(3)).replace(/^0/, ''),
+          era: Number(us.era).toFixed(2),
+          hr: us.hr,
+          runs: us.run,
+          ra: us.ra
+        };
+      }
+    }
+
+    if (pre && pre.lastGame && pre.lastGame.text) st.lastGame = pre.lastGame;
+    if (pre && pre.nextGame && pre.nextGame.text) st.nextGame = pre.nextGame;
     STL.render.renderAsiaCard(team, st);
   },
 
-  // NC Dinos last game, prefetched server-side (see Sports/tools/build-kbo.py
-  // + .github/workflows/kbo.yml — ncdinos.com sends no CORS headers and the
-  // month API needs a JSON POST). Same-origin JSON, memory-cached per load.
   _kboLast: null,
 
   fetchKboLastGame: async function() {
     const now = Date.now();
-    if (STL.api._kboLast && now - STL.api._kboLast.at < 6 * 3600000) {
+    if (STL.api._kboLast && now - STL.api._kboLast.at < 15 * 60000) {
       return STL.api._kboLast.data;
     }
-    const resp = await STL.api.fetchWithTimeout('data/kbo-lastgame.json', 5000);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const data = await resp.json();
+    let data = null;
+    try {
+      const apiResp = await STL.api.fetchWithTimeout('/api/kbo-dinos', 6500);
+      if (apiResp.ok) data = await apiResp.json();
+    } catch (e) {}
+    if (!data) {
+      const resp = await STL.api.fetchWithTimeout('data/kbo-lastgame.json', 5000);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      data = await resp.json();
+    }
     STL.api._kboLast = { at: now, data: data };
     return data;
   },
 
   fetchKboLive: async function(team) {
-    // Prefetched standings + last game (server-side scrape — the live scrape
-    // below can never succeed in browsers: eng.koreabaseball.com sends no
-    // CORS headers). Preferred whenever it has games; the seed below stays
-    // as the last resort.
     let pre = null;
     try {
       const lg = await STL.api.fetchKboLastGame();
@@ -2056,6 +2092,7 @@ STL.api = {
     } catch (e) {}
     const attachLast = function(st) {
       if (pre && pre.lastGame && pre.lastGame.text) st.lastGame = pre.lastGame;
+      if (pre && pre.nextGame && pre.nextGame.text) st.nextGame = pre.nextGame;
       return st;
     };
     if (pre && pre.standings && ((pre.standings.wins || 0) + (pre.standings.losses || 0) > 0)) {
@@ -2106,6 +2143,64 @@ STL.api = {
       STL.render.renderAsiaCard(team, attachLast(st));
     } catch (e) {
       fallback();
+    }
+  },
+
+  /* St. Louis Ambush (MASL) via /api/ambush with same-origin ambush.json
+     and localStorage fallback. Supports dynamic live-game refresh TTL. */
+  _ambushCache: null,
+
+  fetchAmbushData: async function() {
+    const now = Date.now();
+    if (STL.api._ambushCache) {
+      const cur = STL.api._ambushCache.data;
+      const ttl = (cur && cur.liveGame) ? 60000 : 5 * 60000;
+      if (now - STL.api._ambushCache.at < ttl) return cur;
+    }
+    let data = null;
+    try {
+      const apiResp = await STL.api.fetchWithTimeout('/api/ambush', 7000, { cache: 'no-store' });
+      if (apiResp && apiResp.ok) data = await apiResp.json();
+    } catch (e) {}
+    if (!data) {
+      const resp = await STL.api.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
+      if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'error'));
+      data = await resp.json();
+    }
+    STL.api._ambushCache = { at: Date.now(), data: data };
+    return data;
+  },
+
+  fetchAmbush: async function(team) {
+    const cacheKey = 'stl_ambush_v1';
+    let painted = !!team._renderedOnce;
+    if (!painted) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey));
+        if (cached && cached.data && cached.data.ambushStanding) {
+          STL.render.renderAmbushCard(team, cached.data);
+          team._renderedOnce = true;
+          painted = true;
+          STL.api._notifyHeroPaint();
+        }
+      } catch (e) {}
+    }
+    try {
+      const data = await STL.api.fetchAmbushData();
+      if (!data || !data.ambushStanding) throw new Error('Ambush data unavailable');
+      STL.render.renderAmbushCard(team, data);
+      team._renderedOnce = true;
+      team._lastFetchOk = true;
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ data: data, expiry: Date.now() + 6 * 3600000 }));
+      } catch (e) {}
+      STL.api._notifyHeroPaint();
+    } catch (e) {
+      team._lastFetchOk = painted;
+      if (!painted) {
+        STL.render.renderError(team, 'Failed to load Ambush data: ' + (e.message || 'network error'));
+      }
+      STL.api._notifyHeroPaint();
     }
   }
 };

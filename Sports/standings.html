@@ -110,7 +110,7 @@
 var MLSWEST = STL.shared.MLS_WEST;
 var escHtml = STL.utils.escHtml;
 var safeUrl = STL.utils.safeUrl;
-var STANDINGS_CACHE_KEY = 'stl_standings_espn_v1';
+var STANDINGS_CACHE_KEY = 'stl_standings_espn_v2';
 var STANDINGS_CACHE_TTL = 30 * 60000;
 
 function fetchMlsMatches() {
@@ -141,6 +141,12 @@ var DIVISIONS = [
     url: 'https://site.web.api.espn.com/apis/v2/sports/football/ufl/standings', childId: null,
     cols: ['W','L','PCT','STRK'], statNames: ['wins','losses','winPercent','streak'],
     fmt: { winPercent:'pct' }
+  },
+  {
+    id: 'ambush', type: 'masl', name: 'MASL Standings', team: 'St. Louis Ambush', teamId: '680522', color: '#018c9e',
+    cols: ['GP','W','L','OTL','PTS','GF','GA','DIFF','STRK'],
+    statNames: ['gamesPlayed','wins','losses','otLosses','points','goalsFor','goalsAgainst','diff','streak'],
+    fmt: {}
   },
 ];
 
@@ -185,7 +191,46 @@ async function loadStandings() {
     }
   }
   try {
-    var results = await Promise.all(DIVISIONS.map(function(d) {
+    var results = await Promise.all(DIVISIONS.map(async function(d) {
+      if (d.type === 'masl') {
+        var maslData = null;
+        try {
+          var ar = await STL.shared.fetchWithTimeout('/api/ambush', 8000, { cache: 'no-store' });
+          if (ar && ar.ok) maslData = await ar.json();
+        } catch (e) {}
+        if (!maslData) {
+          try {
+            var jr = await STL.shared.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
+            if (jr && jr.ok) maslData = await jr.json();
+          } catch (e2) {}
+        }
+        if (!maslData || !Array.isArray(maslData.standings) || !maslData.standings.length) return null;
+        return {
+          standings: {
+            entries: maslData.standings.map(function(row) {
+              return {
+                _rank: row.rank,
+                team: {
+                  id: String(row.teamId || ''),
+                  displayName: row.clinched ? (row.clinched + ' ' + row.name) : row.name,
+                  logos: row.logo ? [{ href: row.logo }] : []
+                },
+                stats: [
+                  { name: 'gamesPlayed', value: row.gp, displayValue: String(row.gp) },
+                  { name: 'wins', value: row.wins, displayValue: String(row.wins) },
+                  { name: 'losses', value: row.losses, displayValue: String(row.losses) },
+                  { name: 'otLosses', value: row.otl, displayValue: String(row.otl) },
+                  { name: 'points', value: row.points, displayValue: String(row.points) },
+                  { name: 'goalsFor', value: row.gf, displayValue: String(row.gf) },
+                  { name: 'goalsAgainst', value: row.ga, displayValue: String(row.ga) },
+                  { name: 'diff', value: row.diff, displayValue: String(row.diff) },
+                  { name: 'streak', value: row.streak || '-', displayValue: row.streak || '—' }
+                ]
+              };
+            })
+          }
+        };
+      }
       return STL.shared.fetchWithTimeout(d.url, 8000).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
     }));
 
@@ -322,7 +367,10 @@ function renderTables(results) {
       entries.sort(function(a, b) {
         var aPts = getStat(a.stats || [], 'points');
         var bPts = getStat(b.stats || [], 'points');
-        return (parseFloat(bPts ? bPts.value : 0) || 0) - (parseFloat(aPts ? aPts.value : 0) || 0);
+        var diff = (parseFloat(bPts ? bPts.value : 0) || 0) - (parseFloat(aPts ? aPts.value : 0) || 0);
+        if (diff !== 0) return diff;
+        if (a._rank != null && b._rank != null) return a._rank - b._rank;
+        return 0;
       });
       loaded++;
       html += '<div class="standings-section">' +

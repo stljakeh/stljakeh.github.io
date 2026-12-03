@@ -456,6 +456,152 @@
         ],
         "coachWikiTitle": "Ricky Proehl"
       }
+    },
+    {
+      "id": "locker",
+      "teamId": "680522",
+      "cardClass": "ambush",
+      "teamClass": "team-ambush",
+      "sport": "masl",
+      "leagueSlug": "masl",
+      "initials": "JL",
+      "headshot": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-c375beb2-1a23-494c-bef4-026c7f8e4a4a/1611431073-circle.jpg",
+      "name": "Jeff Locker",
+      "aliases": [
+        "Jeff Locker"
+      ],
+      "team": "St. Louis Ambush",
+      "league": "MASL",
+      "role": "Head Coach & GM",
+      "franchiseNumber": "Co-Owner (2019), GM (2020), Head Coach (2021–pres.)",
+      "hiredDate": "2021-01-13",
+      "hiredDisplay": "Jan 13, 2021",
+      "birthDate": "",
+      "birthPlace": "St. Louis area, Missouri",
+      "almaMater": "Truman State University (B.S. Finance)",
+      "contractNote": "Co-Owner, General Manager & Head Coach",
+      "headlineRecord": "54–59–17",
+      "headlineLabel": "MASL REG. SEASON",
+      "rateValue": ".415 WIN%",
+      "rateSub": "130 games coached",
+      "postseasonValue": "4 Playoff Berths",
+      "postseasonSub": "4th MASL in 2025–26 (42 pts)",
+      "highlightTag": "7th MASL Season",
+      "bio": "Joined the St. Louis Ambush ownership group in December 2019 before stepping in as General Manager in 2020 and Head Coach in January 2021. Guided St. Louis to four MASL playoff appearances, highlighted by a 42-point fourth-place finish in 2025–26 and a 2026–27 opening-night win over Kansas City.",
+      "seasons": [
+        {
+          "season": "2021",
+          "record": "8–7–0",
+          "rate": "24 pts",
+          "finish": "4th MASL · Quarterfinals",
+          "live": false,
+          "w": 8,
+          "l": 7,
+          "t": 0
+        },
+        {
+          "season": "2021–22 (Int.)",
+          "record": "8–8–2",
+          "rate": "25 pts",
+          "finish": "3rd Central · Quarterfinals (team 10–12–2)",
+          "live": false,
+          "w": 8,
+          "l": 8,
+          "t": 2
+        },
+        {
+          "season": "2022–23",
+          "record": "9–13–2",
+          "rate": "25 pts",
+          "finish": "6th Eastern",
+          "live": false,
+          "w": 9,
+          "l": 13,
+          "t": 2
+        },
+        {
+          "season": "2023–24",
+          "record": "4–14–6",
+          "rate": "17 pts",
+          "finish": "6th Eastern",
+          "live": false,
+          "w": 4,
+          "l": 14,
+          "t": 6
+        },
+        {
+          "season": "2024–25",
+          "record": "11–12–1",
+          "rate": "33 pts",
+          "finish": "8th MASL · Quarterfinals",
+          "live": false,
+          "w": 11,
+          "l": 12,
+          "t": 1
+        },
+        {
+          "season": "2025–26",
+          "record": "13–5–6",
+          "rate": "42 pts",
+          "finish": "4th MASL · Playoffs",
+          "live": false,
+          "w": 13,
+          "l": 5,
+          "t": 6
+        },
+        {
+          "season": "2026–27",
+          "record": "1–0–0",
+          "rate": "3 pts",
+          "finish": "2nd MASL · In progress (1 GP)",
+          "live": true,
+          "w": 1,
+          "l": 0,
+          "t": 0
+        }
+      ],
+      "seasonTotal": {
+        "record": "54–59–17",
+        "rate": ".415",
+        "finish": "130 GP · Incl. 2026–27"
+      },
+      "careerRows": [
+        {
+          "label": "St. Louis Ambush HC",
+          "value": "Interim (Jan 2021–22) · Permanent HC (2022–pres.)"
+        },
+        {
+          "label": "Front Office & Ownership",
+          "value": "Co-Owner (Dec 2019) · General Manager (Mar 2020)"
+        },
+        {
+          "label": "Business Background",
+          "value": "Founder of AXIUS (2010) · Truman State Univ. (Finance)"
+        }
+      ],
+      "honors": [
+        "Led Ambush to 42 points (13–5–6) and 4th place in the MASL table in 2025–26",
+        "Guided St. Louis to four MASL playoff appearances (2021, 2022, 2025, 2026)",
+        "Steered club transition as Co-Owner, GM, and longest-tenured Ambush head coach"
+      ],
+      "links": [
+        {
+          "text": "Ambush Official Site",
+          "href": "https://www.stlambush.com"
+        },
+        {
+          "text": "Ambush Roster",
+          "href": "rosters.html"
+        },
+        {
+          "text": "MASL Standings",
+          "href": "standings.html"
+        }
+      ],
+      "sources": {
+        "ambushApi": "/api/ambush",
+        "ambushJson": "data/ambush.json"
+      }
     }
   ]
 }

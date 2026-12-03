@@ -32,6 +32,9 @@
 html[data-theme="dark"] .roster-section[data-team="blues"] .section-header { border-bottom-color: #FCB514 !important; }
 html[data-theme="dark"] .roster-section[data-team="blues"] .section-header h2 { color: #FCB514 !important; }
 html[data-theme="dark"] .roster-section[data-team="blues"] tr.group-row td { color: #FCB514 !important; }
+html[data-theme="dark"] .roster-section[data-team="ambush"] .section-header { border-bottom-color: #14b8cc !important; }
+html[data-theme="dark"] .roster-section[data-team="ambush"] .section-header h2 { color: #14b8cc !important; }
+html[data-theme="dark"] .roster-section[data-team="ambush"] tr.group-row td { color: #14b8cc !important; }
 .section-header {
   display: flex;
   align-items: center;
@@ -78,7 +81,8 @@ html[data-theme="dark"] .roster-section[data-team="blues"] tr.group-row td { col
 </style>
 <link rel="stylesheet" href="css/nav.css">
 </head>
-<body class="themed">
+<body class="themed">
+
 <script src="js/theme.js"></script>
 
 <div class="shell">
@@ -99,7 +103,8 @@ html[data-theme="dark"] .roster-section[data-team="blues"] tr.group-row td { col
       <a class="current" href="rosters.html">Rosters</a>
       <a href="stats.html">Stats</a>
       <a href="others.html">Others</a>
-      <a href="FPR.html">FPR</a>
+      <a href="FPR.html">FPR</a>
+
       <button class="nav-theme-btn" type="button" data-theme-toggle>Dark mode</button>
     </div>
   </nav>
@@ -134,6 +139,11 @@ var TEAMS = [
   {
     id: 'battlehawks', name: 'St. Louis Battlehawks', color: '#00529B',
     type: 'ufl', teamId: '1', showAge: true
+  },
+  {
+    id: 'ambush', name: 'St. Louis Ambush', color: '#018c9e',
+    type: 'masl', teamId: '680522', showAge: true,
+    posLabels: { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' }
   },
   {
     id: 'siue', name: 'SIUE', color: '#C8102E',
@@ -353,7 +363,7 @@ function tableHtml(cols, groups) {
 
 function renderRoster(team, groups) {
   var cols = {
-    extra: team.type === 'ufl' ? 'College &middot; Hometown' : null,
+    extra: team.type === 'ufl' ? 'College &middot; Hometown' : (team.type === 'masl' ? 'Hometown' : null),
     showAge: team.showAge,
     color: team.color
   };
@@ -480,6 +490,55 @@ async function fetchUfl() {
   });
 }
 
+async function fetchMaslRoster(team) {
+  var data = null;
+  try {
+    var apiResp = await STL.shared.fetchWithTimeout('/api/ambush', 8000);
+    if (apiResp && apiResp.ok) data = await apiResp.json();
+  } catch (e) {}
+  if (!data || !Array.isArray(data.roster)) {
+    var staticResp = await STL.shared.fetchWithTimeout('data/ambush.json', 6000);
+    if (!staticResp.ok) throw new Error('HTTP ' + staticResp.status);
+    data = await staticResp.json();
+  }
+  var list = (data && Array.isArray(data.roster)) ? data.roster : [];
+  if (!list.length) throw new Error('empty roster');
+  var labels = team.posLabels || { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' };
+  var byPos = {};
+  list.forEach(function(p) {
+    var pos = String(p.pos || '').toUpperCase().trim() || '?';
+    if (!byPos[pos]) byPos[pos] = [];
+    var htIn = numOrNull(p.htIn);
+    var wtLb = numOrNull(p.wtLb);
+    var age = ageFromBirthDate(p.birthdate);
+    if (age == null && p.age != null) age = numOrNull(p.age);
+    byPos[pos].push({
+      player: { displayName: p.name || '', age: age, photo: p.photo || null, headshot: null },
+      jersey: p.number != null ? String(p.number) : '',
+      pos: pos,
+      ht: htIn != null ? fmtHtIn(htIn) : (p.height ? esc(p.height) : '&mdash;'),
+      wt: wtLb != null ? String(Math.round(wtLb)) + ' lbs' : (p.weight ? esc(p.weight) : '&mdash;'),
+      htIn: htIn,
+      wtLb: wtLb,
+      college: null,
+      hometown: p.hometown || ''
+    });
+  });
+  var order = ['G', 'D', 'M', 'F'];
+  Object.keys(byPos).forEach(function(k) {
+    if (order.indexOf(k) === -1) order.push(k);
+  });
+  return order.filter(function(k) { return byPos[k] && byPos[k].length; }).map(function(k) {
+    byPos[k].sort(function(a, b) {
+      var na = parseInt(a.jersey, 10);
+      var nb = parseInt(b.jersey, 10);
+      if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+      return String(a.player.displayName).localeCompare(String(b.player.displayName));
+    });
+    return { name: labels[k] || k, items: byPos[k] };
+  });
+}
+
 function filterRosterGroups(team, rawGroups) {
   var groups = (rawGroups || []).map(function(g) {
     var items = (g.items || []).filter(function(item) {
@@ -500,7 +559,7 @@ function renderRosterSectionInner(team, groups) {
   var count = groups.reduce(function(n, g) { return n + g.items.length; }, 0);
   return '<div class="section-header" style="border-bottom-color:' + esc(team.color) + ';">' +
     '<h2 style="color:' + esc(team.color) + ';">' + esc(team.name) + '</h2>' +
-    '<span class="section-team">' + (team.type === 'ufl' ? 'theufl.com' : 'ESPN') + ' &middot; ' + count + ' players</span>' +
+    '<span class="section-team">' + (team.type === 'ufl' ? 'theufl.com' : (team.type === 'masl' ? 'stlambush.com' : 'ESPN')) + ' &middot; ' + count + ' players</span>' +
     headerAvgHtml(team, groups) +
     '<button class="details-btn" type="button" data-roster="' + esc(team.id) + '" style="margin-left:auto">' +
       (window._rosterOpen && window._rosterOpen[team.id] ? '\u2013 close' : '+ details') +
@@ -539,7 +598,9 @@ async function loadRosters() {
       applyRosterSection(team, cachedGroups);
     }
     try {
-      var rawGroups = team.type === 'ufl' ? await fetchUfl() : await fetchEspn(team);
+      var rawGroups = team.type === 'ufl'
+        ? await fetchUfl()
+        : (team.type === 'masl' ? await fetchMaslRoster(team) : await fetchEspn(team));
       var groups = filterRosterGroups(team, rawGroups);
       if (!groups.length) throw new Error('empty roster');
       STL.shared.writeCache(rosterCacheKey(team.id), rawGroups, ROSTER_CACHE_TTL);

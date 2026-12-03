@@ -148,6 +148,8 @@
 }
 [data-frac="colorado"] { --frac-color: #B45309; }
 html[data-theme="dark"] [data-frac="colorado"] { --frac-color: #E08B4C; }
+html[data-theme="dark"] #sec-680522 .section-header { border-bottom-color: #14b8cc !important; }
+html[data-theme="dark"] #sec-680522 .section-header h2 { color: #14b8cc !important; }
 @media (max-width: 540px) {
   .section { padding: 14px; }
   .chart-wrap { padding: 14px 10px 12px; }
@@ -164,7 +166,8 @@ html[data-theme="dark"] [data-frac="colorado"] { --frac-color: #E08B4C; }
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/nav.css">
 </head>
-<body class="themed">
+<body class="themed">
+
 <script src="js/theme.js"></script>
 
 <div class="shell">
@@ -185,7 +188,8 @@ html[data-theme="dark"] [data-frac="colorado"] { --frac-color: #E08B4C; }
     <a href="rosters.html">Rosters</a>
     <a class="current" href="stats.html">Stats</a>
     <a href="others.html">Others</a>
-    <a href="FPR.html">FPR</a>
+    <a href="FPR.html">FPR</a>
+
     <button class="nav-theme-btn" type="button" data-theme-toggle>Dark mode</button>
   </div>
 </nav>
@@ -207,6 +211,7 @@ var TEAMS = [
   { id: '19',     name: 'St. Louis Blues',       sport: 'hockey',   league: 'nhl',   color: '#003087' },
   { id: '21812',  name: 'CITY SC',               sport: 'soccer',   league: 'usa.1', color: '#E80A4D' },
   { id: '112651', name: 'St. Louis Battlehawks', sport: 'football', league: 'ufl',   color: '#00529B' },
+  { id: '680522', name: 'St. Louis Ambush',      sport: 'masl',     league: 'masl',  color: '#018c9e', masl: true },
 ];
 
 var UFL_FRANCHISES = [
@@ -458,6 +463,79 @@ async function loadHockeyLeaders(team) {
     return result;
   } catch (e) { return null; }
 }
+
+  if (team.masl) {
+    var amb = null;
+    try {
+      var aResp = await STL.shared.fetchWithTimeout('/api/ambush', 8000);
+      if (aResp && aResp.ok) amb = await aResp.json();
+    } catch (e) {}
+    if (!amb || !amb.teamStats) {
+      try {
+        var sResp = await STL.shared.fetchWithTimeout('data/ambush.json', 6000);
+        if (sResp && sResp.ok) amb = await sResp.json();
+      } catch (e2) {}
+    }
+    if (!amb || !amb.teamStats) return null;
+    var ts = amb.teamStats || {};
+    var skaters = Array.isArray(ts.skaters) ? ts.skaters : [];
+    var goalies = Array.isArray(ts.goalies) ? ts.goalies : [];
+    var summary = ts.summary || {};
+    var st = amb.ambushStanding || null;
+    var groups = [];
+
+    var byPts = skaters.slice().sort(function(a, b) {
+      return (b.pts - a.pts) || (b.g - a.g) || (b.shots - a.shots);
+    }).filter(function(p) { return p.pts > 0; }).slice(0, 5);
+    if (byPts.length) {
+      groups.push({
+        cat: 'Points Leaders',
+        items: byPts.map(function(p) {
+          return { name: p.name, val: p.pts + ' PTS (' + p.g + 'G, ' + p.a + 'A)' };
+        })
+      });
+    }
+
+    var byGoals = skaters.slice().sort(function(a, b) {
+      return (b.g - a.g) || (b.pts - a.pts) || (b.shots - a.shots);
+    }).filter(function(p) { return p.g > 0; }).slice(0, 5);
+    if (byGoals.length) {
+      groups.push({
+        cat: 'Goals',
+        items: byGoals.map(function(p) {
+          return { name: p.name, val: p.g + 'G \u00B7 ' + (p.shots || 0) + ' SH' };
+        })
+      });
+    }
+
+    var activeGoalies = goalies.filter(function(g) { return g.gp > 0; });
+    if (!activeGoalies.length) activeGoalies = goalies.slice(0, 3);
+    activeGoalies.sort(function(a, b) { return (b.gp - a.gp) || (b.w - a.w); });
+    if (activeGoalies.length) {
+      groups.push({
+        cat: 'Goalkeeping',
+        items: activeGoalies.map(function(g) {
+          var rec = g.w + '-' + g.l + (g.otl ? '-' + g.otl : '');
+          return { name: g.name, val: rec + ' \u00B7 ' + g.gaa + ' GAA \u00B7 ' + g.svPct + ' SV%' };
+        })
+      });
+    }
+
+    var teamItems = [];
+    if (summary.goalsForAvg != null) teamItems.push({ name: 'Goals / Game', val: summary.goalsForAvg });
+    if (summary.goalDiff != null || (st && st.diff != null)) teamItems.push({ name: 'Goal Diff', val: summary.goalDiff != null ? summary.goalDiff : st.diff });
+    if (summary.ppPct != null) teamItems.push({ name: 'Power Play', val: summary.ppPct });
+    if (summary.pkPct != null) teamItems.push({ name: 'Penalty Kill', val: summary.pkPct });
+    if (st && st.home && st.away) teamItems.push({ name: 'Home / Away', val: st.home + ' \u00B7 ' + st.away });
+    if (teamItems.length) {
+      groups.push({
+        cat: 'Team Stats',
+        note: (amb.seasonName || '2026-2027') + ' MASL Regular Season \u00B7 stlambush.com',
+        items: teamItems
+      });
+    }
+    return groups.length ? groups : null;
+  }
 
   return null;
 }

@@ -93,6 +93,24 @@ STL.config = {
         { text: 'Schedule', href: 'https://www.theufl.com/teams/st-louis/schedule' },
         { text: 'Tickets', href: 'https://www.theufl.com/teams/st-louis/tickets' },
       ]
+    },
+    {
+      id: '680522',
+      name: 'St. Louis Ambush',
+      heroName: 'Ambush',
+      league: 'MASL',
+      leagueFull: 'Major Arena Soccer League',
+      sport: 'soccer',
+      leagueSlug: 'masl',
+      cardClass: 'ambush',
+      icon: 'STL',
+      masl: true,
+      links: [
+        { text: 'Official Site', href: 'https://www.stlambush.com' },
+        { text: 'Schedule', href: 'https://www.stlambush.com/stats#/team-schedule?team_id=680522' },
+        { text: 'Watch', href: 'https://www.si.com/si-tv' },
+        { text: 'Tickets', href: 'https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720' },
+      ]
     }
   ],
 
@@ -292,12 +310,12 @@ STL.config = {
       logo: 'https://logotyp.us/file/nc-dinos.svg',
       kbo: true,
       kboName: 'NC',
-      // Fallback seed if the live KBO scrape is unreachable (CORS). Verified
-      // 2026-09-30 from eng.koreabaseball.com/Standings/TeamStandings.aspx.
+      // Fallback seed if the prefetched KBO data & live scrape are unreachable.
       manualFallback: {
-        wins: 62, losses: 71, ties: 2, pct: '.466',
-        rank: 6, leagueName: 'KBO League', gb: '21.0', streak: 'L2',
-        note: 'as of Sep 30 · official KBO'
+        wins: 64, losses: 78, ties: 2, pct: '.451',
+        rank: 8, leagueName: 'KBO League', gb: '27.5', streak: 'W1',
+        remaining: 0,
+        note: '2026 Final · official KBO'
       },
       links: [
         { text: 'Official Site', href: 'https://www.ncdinos.com' },

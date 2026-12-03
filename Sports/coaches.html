@@ -544,7 +544,7 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
     <section class="lb-card" id="tenureLeaderboard" aria-label="Longest tenured St. Louis coaches"></section>
 
     <div class="page-foot">
-      <span id="syncFootNote">Sources: ESPN, MLB Stats API, Wikipedia</span>
+      <span id="syncFootNote">Sources: ESPN, MLB Stats API, DigitalShift, Wikipedia</span>
     </div>
   </div>
 </div>
@@ -554,7 +554,7 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
 <script>
 (function() {
   var esc = STL.utils.escHtml;
-  var CACHE_KEY = 'stl_coaches_v3';
+  var CACHE_KEY = 'stl_coaches_v4';
   var CACHE_TTL = 10 * 60 * 1000;
   var openState = {};
   var currentCoaches = [];
@@ -859,7 +859,7 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
         var timeLabel = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         var dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         subEl.textContent = 'ST. LOUIS BENCH BOSSES \u00B7 SYNCED ' + dateLabel.toUpperCase() + ' ' + timeLabel.toUpperCase();
-        footNoteEl.textContent = 'Auto-synced with ESPN, MLB Stats API & Wikipedia (' + dateLabel + ', ' + timeLabel + ')';
+        footNoteEl.textContent = 'Auto-synced with ESPN, MLB Stats API, DigitalShift & Wikipedia (' + dateLabel + ', ' + timeLabel + ')';
       }
     }
   }
@@ -1136,6 +1136,56 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
                   postseasonSub: poRec + ' Playoffs (' + poTag + ')',
                   seasons: poSeasons,
                   seasonTotal: Object.assign({}, syncedCoach.seasonTotal, { record: sw + '–' + sl + '–' + st })
+                });
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      if ((syncedCoach.sport === 'masl' || String(syncedCoach.teamId || '') === '680522') && Array.isArray(syncedCoach.seasons)) {
+        var maslIdx = syncedCoach.seasons.findIndex(function(s) { return s.live === true; });
+        if (maslIdx !== -1) {
+          try {
+            var mr = await STL.shared.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
+            if (mr.ok) {
+              var md = await mr.json();
+              var st = md && md.ambushStanding;
+              if (st) {
+                var mw = Number(st.wins) || 0;
+                var ml = Number(st.losses) || 0;
+                var mot = Number(st.otl) || 0;
+                var mgp = Number(st.gp) || (mw + ml + mot);
+                var mpts = Number(st.points) || 0;
+                var mrk = Number(st.rank);
+                var mrkTxt = isFinite(mrk) && mrk > 0 ? (mrk + STL.utils.suffix(mrk) + ' MASL') : 'MASL';
+                var mFinish = (Number(md.gamesRemaining) === 0 && mgp > 0)
+                  ? (mrkTxt + ' (' + mgp + ' GP)')
+                  : (mrkTxt + ' · In progress (' + mgp + ' GP)');
+                var mSeasons = syncedCoach.seasons.map(function(s, idx) {
+                  if (idx !== maslIdx) return s;
+                  return Object.assign({}, s, {
+                    w: mw, l: ml, t: mot,
+                    record: mw + '–' + ml + '–' + mot,
+                    rate: mpts + ' pts',
+                    finish: mFinish
+                  });
+                });
+                var tw2 = mSeasons.reduce(function(a, s) { return a + (s.w || 0); }, 0);
+                var tl2 = mSeasons.reduce(function(a, s) { return a + (s.l || 0); }, 0);
+                var tt2 = mSeasons.reduce(function(a, s) { return a + (s.t || 0); }, 0);
+                var tgp2 = tw2 + tl2 + tt2;
+                var trate2 = tgp2 > 0 ? (tw2 / tgp2).toFixed(3).replace(/^0/, '') : '.000';
+                syncedCoach = Object.assign({}, syncedCoach, {
+                  headlineRecord: tw2 + '–' + tl2 + '–' + tt2,
+                  rateValue: trate2 + ' WIN%',
+                  rateSub: tgp2 + ' games coached',
+                  seasons: mSeasons,
+                  seasonTotal: Object.assign({}, syncedCoach.seasonTotal, {
+                    record: tw2 + '–' + tl2 + '–' + tt2,
+                    rate: trate2,
+                    finish: tgp2 + ' GP · Incl. ' + (md.seasonName || '2026–27')
+                  })
                 });
               }
             }

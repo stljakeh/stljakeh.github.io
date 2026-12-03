@@ -2,6 +2,10 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+
+const execFileAsync = promisify(execFile);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,6 +20,22 @@ let coachesCache = { at: 0, payload: null };
 const BATTLEHAWKS_LEADERS_PATH = path.join(__dirname, 'Sports', 'data', 'battlehawks-leaders.json');
 const BATTLEHAWKS_CACHE_TTL_MS = 10 * 60 * 1000;
 let battlehawksCache = { at: 0, payload: null };
+
+const NPB_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'npb-lastgame.json');
+const NPB_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-npb.py');
+const KBO_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'kbo-lastgame.json');
+const KBO_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-kbo.py');
+const ASIA_CACHE_TTL_MS = 15 * 60 * 1000;
+const asiaCache = {
+  npb: { at: 0, payload: null, inflight: null },
+  kbo: { at: 0, payload: null, inflight: null }
+};
+
+const AMBUSH_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'ambush.json');
+const AMBUSH_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-ambush.py');
+const AMBUSH_IDLE_TTL_MS = 15 * 60 * 1000;
+const AMBUSH_LIVE_TTL_MS = 60 * 1000;
+let ambushCache = { at: 0, payload: null, inflight: null };
 
 function normalizeName(name) {
   return String(name || '')
@@ -465,17 +485,85 @@ function applyLiveSoccerPlayoffsToCoach(coach, po) {
   };
 }
 
+function ordSuffix(n) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
+
+function applyLiveMaslToCoach(coach, ambushData) {
+  if (!ambushData || !ambushData.ambushStanding || !Array.isArray(coach.seasons)) return coach;
+  if (coach.sport !== 'masl' && String(coach.teamId || '') !== '680522') return coach;
+  const st = ambushData.ambushStanding;
+  const liveIdx = coach.seasons.findIndex((s) => s.live === true);
+  if (liveIdx === -1) return coach;
+
+  const w = Number(st.wins) || 0;
+  const l = Number(st.losses) || 0;
+  const otl = Number(st.otl) || 0;
+  const gp = Number(st.gp) || (w + l + otl);
+  const pts = Number(st.points) || 0;
+  const rk = Number(st.rank);
+  const rkTxt = Number.isFinite(rk) && rk > 0 ? `${rk}${ordSuffix(rk)} MASL` : 'MASL';
+  const rem = Number(ambushData.gamesRemaining);
+  const finishStr = rem === 0 && gp > 0
+    ? `${rkTxt} (${gp} GP)`
+    : `${rkTxt} · In progress (${gp} GP)`;
+
+  const updatedSeasons = coach.seasons.map((s, idx) => {
+    if (idx !== liveIdx) return s;
+    return {
+      ...s,
+      w,
+      l,
+      t: otl,
+      record: `${w}–${l}–${otl}`,
+      rate: `${pts} pts`,
+      finish: finishStr
+    };
+  });
+
+  const totW = updatedSeasons.reduce((acc, s) => acc + (s.w || 0), 0);
+  const totL = updatedSeasons.reduce((acc, s) => acc + (s.l || 0), 0);
+  const totT = updatedSeasons.reduce((acc, s) => acc + (s.t || 0), 0);
+  const totGp = totW + totL + totT;
+  const totRate = totGp > 0 ? (totW / totGp).toFixed(3).replace(/^0/, '') : '.000';
+
+  return {
+    ...coach,
+    headlineRecord: `${totW}–${totL}–${totT}`,
+    rateValue: `${totRate} WIN%`,
+    rateSub: `${totGp} games coached`,
+    seasons: updatedSeasons,
+    seasonTotal: {
+      ...coach.seasonTotal,
+      record: `${totW}–${totL}–${totT}`,
+      rate: totRate,
+      finish: `${totGp} GP · Incl. ${ambushData.seasonName || '2026–27'}`
+    }
+  };
+}
+
 async function buildLiveCoachesPayload() {
   const raw = JSON.parse(fs.readFileSync(COACHES_DATA_PATH, 'utf8'));
   const baseCoaches = Array.isArray(raw.coaches) ? raw.coaches : [];
   let changedAny = false;
 
+  const hasMasl = baseCoaches.some((c) => c.sport === 'masl' || String(c.teamId || '') === '680522');
+  let ambushData = null;
+  if (hasMasl) {
+    try {
+      ambushData = await getAmbushPayload(false);
+    } catch {}
+  }
+
   const updatedCoaches = await Promise.all(
     baseCoaches.map(async (coach) => {
+      const isMasl = coach.sport === 'masl' || String(coach.teamId || '') === '680522';
       const [detected, liveRecord, liveSoccerPo] = await Promise.all([
         detectCoachForTeam(coach),
-        fetchLiveTeamRecord(coach),
-        fetchLiveSoccerPlayoffs(coach)
+        isMasl ? Promise.resolve(null) : fetchLiveTeamRecord(coach),
+        isMasl ? Promise.resolve(null) : fetchLiveSoccerPlayoffs(coach)
       ]);
 
       if (detected) {
@@ -489,10 +577,11 @@ async function buildLiveCoachesPayload() {
 
       let synced = applyLiveRecordToCoach(coach, liveRecord);
       synced = applyLiveSoccerPlayoffsToCoach(synced, liveSoccerPo);
+      synced = applyLiveMaslToCoach(synced, ambushData);
       return {
         ...synced,
         verifiedAt: new Date().toISOString(),
-        verifiedSource: detected ? detected.sourceLabel : 'Baseline'
+        verifiedSource: isMasl && ambushData ? 'DigitalShift' : (detected ? detected.sourceLabel : 'Baseline')
       };
     })
   );
@@ -694,6 +783,118 @@ app.get('/api/battlehawks-leaders', async (req, res) => {
       return res.json({ ...fallback, checked_at: new Date().toISOString(), fallback: true });
     } catch {
       return res.status(500).json({ error: 'Unable to load Battlehawks leaders' });
+    }
+  }
+});
+
+async function getAsiaBaseballPayload(key, scriptPath, dataPath, forceRefresh) {
+  const slot = asiaCache[key];
+  const now = Date.now();
+  if (!forceRefresh && slot.payload && now - slot.at < ASIA_CACHE_TTL_MS) {
+    return slot.payload;
+  }
+  if (!forceRefresh) {
+    try {
+      const existing = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+      const genMs = Date.parse(existing.generated_at || '');
+      if (Number.isFinite(genMs) && now - genMs < ASIA_CACHE_TTL_MS) {
+        slot.at = now;
+        slot.payload = existing;
+        return existing;
+      }
+    } catch {}
+  }
+  if (!slot.inflight) {
+    slot.inflight = (async () => {
+      try {
+        await execFileAsync('python3', [scriptPath], { timeout: 20000 });
+      } catch {}
+      const payload = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+      slot.at = Date.now();
+      slot.payload = payload;
+      return payload;
+    })().finally(() => {
+      slot.inflight = null;
+    });
+  }
+  return slot.inflight;
+}
+
+app.get('/api/npb-eagles', async (req, res) => {
+  try {
+    const payload = await getAsiaBaseballPayload('npb', NPB_SCRIPT_PATH, NPB_DATA_PATH, req.query.refresh === '1');
+    return res.json(payload);
+  } catch {
+    return res.status(500).json({ error: 'Unable to load Rakuten Eagles data' });
+  }
+});
+
+app.get('/api/kbo-dinos', async (req, res) => {
+  try {
+    const payload = await getAsiaBaseballPayload('kbo', KBO_SCRIPT_PATH, KBO_DATA_PATH, req.query.refresh === '1');
+    return res.json(payload);
+  } catch {
+    return res.status(500).json({ error: 'Unable to load NC Dinos data' });
+  }
+});
+
+function ambushCacheTtlMs(payload) {
+  if (!payload) return AMBUSH_IDLE_TTL_MS;
+  if (payload.liveGame) return AMBUSH_LIVE_TTL_MS;
+  const iso = payload.nextGame && payload.nextGame.datetimeTz;
+  if (iso) {
+    const diff = Date.parse(iso) - Date.now();
+    if (Number.isFinite(diff) && diff > -4 * 3600000 && diff < 2 * 3600000) {
+      return AMBUSH_LIVE_TTL_MS;
+    }
+  }
+  return AMBUSH_IDLE_TTL_MS;
+}
+
+async function getAmbushPayload(forceRefresh) {
+  const now = Date.now();
+  const cachedTtl = ambushCacheTtlMs(ambushCache.payload);
+  if (!forceRefresh && ambushCache.payload && now - ambushCache.at < cachedTtl) {
+    return ambushCache.payload;
+  }
+  if (!forceRefresh) {
+    try {
+      const existing = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
+      const genMs = Date.parse(existing.generated_at || '');
+      const diskTtl = ambushCacheTtlMs(existing);
+      if (Number.isFinite(genMs) && now - genMs < diskTtl) {
+        ambushCache.at = now;
+        ambushCache.payload = existing;
+        return existing;
+      }
+    } catch {}
+  }
+  if (!ambushCache.inflight) {
+    ambushCache.inflight = (async () => {
+      try {
+        await execFileAsync('python3', [AMBUSH_SCRIPT_PATH], { timeout: 25000 });
+      } catch {}
+      const payload = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
+      ambushCache.at = Date.now();
+      ambushCache.payload = payload;
+      return payload;
+    })().finally(() => {
+      ambushCache.inflight = null;
+    });
+  }
+  return ambushCache.inflight;
+}
+
+app.get('/api/ambush', async (req, res) => {
+  try {
+    const payload = await getAmbushPayload(req.query.refresh === '1');
+    return res.json(payload);
+  } catch {
+    try {
+      const fallback = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
+      return res.json({ ...fallback, fallback: true });
+    } catch {
+      return res.status(500).json({ error: 'Unable to load St. Louis Ambush data' });
     }
   }
 });

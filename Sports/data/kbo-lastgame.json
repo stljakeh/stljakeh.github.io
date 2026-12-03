@@ -1,10 +1,126 @@
 {
-  "generated_at": "2026-12-03T07:48:04.066770+00:00",
+  "generated_at": "2026-12-03T09:26:33.201616+00:00",
   "team": "NC Dinos",
   "season": "2026",
   "lastGame": {
     "text": "W 9-8 @ Hanwha Eagles · Oct 10",
-    "cls": "win"
+    "cls": "win",
+    "date": "2026-10-10",
+    "box": "https://eng.koreabaseball.com/Schedule/Scoreboard.aspx?searchDate=2026-10-10",
+    "boxScore": {
+      "eventId": "kbo-2026-10-10",
+      "isLive": false,
+      "header": {
+        "away": {
+          "id": "dinos",
+          "abbr": "NC",
+          "name": "NC Dinos",
+          "score": "9"
+        },
+        "home": {
+          "id": "opp",
+          "abbr": "HAN",
+          "name": "Hanwha Eagles",
+          "score": "8"
+        }
+      },
+      "parts": [
+        {
+          "label": "1",
+          "away": "0",
+          "home": "1"
+        },
+        {
+          "label": "2",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "3",
+          "away": "3",
+          "home": "0"
+        },
+        {
+          "label": "4",
+          "away": "5",
+          "home": "2"
+        },
+        {
+          "label": "5",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "6",
+          "away": "1",
+          "home": "0"
+        },
+        {
+          "label": "7",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "8",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "9",
+          "away": "0",
+          "home": "5"
+        },
+        {
+          "label": "T",
+          "away": "9",
+          "home": "8"
+        }
+      ],
+      "teamStats": [
+        {
+          "abbr": "NC",
+          "ours": true,
+          "label": "R-H-E",
+          "value": "9-11-0"
+        },
+        {
+          "abbr": "HAN",
+          "ours": false,
+          "label": "R-H-E",
+          "value": "8-9-2"
+        }
+      ],
+      "scoring": [
+        {
+          "period": "Pitching Decisions",
+          "clock": "W",
+          "text": "CLEVINGER Michael",
+          "abbr": "NC",
+          "ours": true
+        },
+        {
+          "period": "Pitching Decisions",
+          "clock": "L",
+          "text": "HWANG Jun Seo",
+          "abbr": "HAN",
+          "ours": false
+        },
+        {
+          "period": "Pitching Decisions",
+          "clock": "SV",
+          "text": "KIM Jae Yeol",
+          "abbr": "NC",
+          "ours": true
+        },
+        {
+          "period": "Game Info",
+          "clock": "Park",
+          "text": "Daejeon 17:00",
+          "abbr": "",
+          "ours": false
+        }
+      ]
+    }
   },
   "standings": {
     "wins": 64,
@@ -15,6 +131,15 @@
     "leagueName": "KBO League",
     "gb": "27.5",
     "streak": "W1",
-    "remaining": 0
+    "home": "32-41-0",
+    "away": "32-37-2",
+    "remaining": 0,
+    "teamStats": {
+      "avg": ".270",
+      "era": "4.79",
+      "runs": 719,
+      "ra": 772,
+      "hr": 134
+    }
   }
 }

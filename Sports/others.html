@@ -106,7 +106,6 @@
     <span>Data: ESPN, HockeyTech, MLB Stats API, FootyAccess</span>
     <button id="shareBtn">Share</button>
     <button id="prefsBtn">Display</button>
-    <a href="#" id="footRefresh">refresh now</a>
   </div>
 </div>
 
@@ -121,7 +120,6 @@
 <script>
 STL.dashboard.init();
 document.getElementById('refreshBtn').addEventListener('click', function() { STL.dashboard.refresh(); });
-document.getElementById('footRefresh').addEventListener('click', function(e) { e.preventDefault(); STL.dashboard.refresh(); });
 document.getElementById('shareBtn').addEventListener('click', async function() {
   var url = location.href, title = document.title;
   try {

@@ -191,7 +191,8 @@
 </style>
 <link rel="stylesheet" href="css/nav.css">
 </head>
-<body class="themed">
+<body class="themed">
+
 <script src="js/theme.js"></script>
 
 <div class="shell">
@@ -212,7 +213,8 @@
       <a href="rosters.html">Rosters</a>
       <a href="stats.html">Stats</a>
       <a href="others.html">Others</a>
-      <a href="FPR.html">FPR</a>
+      <a href="FPR.html">FPR</a>
+
       <button class="nav-theme-btn" type="button" data-theme-toggle>Dark mode</button>
     </div>
   </nav>
@@ -240,12 +242,13 @@ var TEAMS = [
   { id: '19', name: 'St. Louis Blues', sport: 'hockey', league: 'nhl', color: '#003087' },
   { id: '21812', name: 'CITY SC', sport: 'soccer', league: 'usa.1', color: '#E80A4D' },
   { id: '112651', name: 'St. Louis Battlehawks', sport: 'football', league: 'ufl', color: '#00529B' },
+  { id: '680522', name: 'St. Louis Ambush', sport: 'masl', league: 'masl', color: '#018c9e', masl: true },
   { id: '17412', name: 'SIUE Soccer', sport: 'soccer', league: 'usa.ncaa.m.1', color: '#C8102E' },
 ];
 
 var escHtml = STL.utils.escHtml;
 var safeUrl = STL.utils.safeUrl;
-var NEWS_CACHE_KEY = 'stl_news_cache_v1';
+var NEWS_CACHE_KEY = 'stl_news_cache_v2';
 var NEWS_CACHE_TTL = 15 * 60000;
 
 function fmtDate(iso) {
@@ -276,6 +279,33 @@ async function fetchLeagueNews(sport, league, teamId) {
         description: a.description || '',
         img: a.images && a.images[0] ? a.images[0].url : null,
         link: a.links && a.links.web ? a.links.web.href : '#'
+      };
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+async function fetchAmbushNews(teamId) {
+  try {
+    var data = null;
+    try {
+      var resp = await STL.shared.fetchWithTimeout('/api/ambush', 8000);
+      if (resp && resp.ok) data = await resp.json();
+    } catch (e) {}
+    if (!data || !Array.isArray(data.news)) {
+      var sResp = await STL.shared.fetchWithTimeout('data/ambush.json', 6000);
+      if (sResp && sResp.ok) data = await sResp.json();
+    }
+    var list = (data && Array.isArray(data.news)) ? data.news : [];
+    return list.map(function(a) {
+      return {
+        _teamId: String(teamId),
+        published: a.published || '',
+        headline: a.headline || '',
+        description: a.description || '',
+        img: a.img || null,
+        link: a.link || 'https://www.stlambush.com/news'
       };
     });
   } catch (e) {
@@ -317,7 +347,9 @@ async function loadNews() {
     renderNewsItems(cached);
   }
   try {
-    var results = await Promise.all(TEAMS.map(function(t) { return fetchLeagueNews(t.sport, t.league, t.id); }));
+    var results = await Promise.all(TEAMS.map(function(t) {
+      return t.masl ? fetchAmbushNews(t.id) : fetchLeagueNews(t.sport, t.league, t.id);
+    }));
     var all = [];
     results.forEach(function(arr) { arr.forEach(function(a) { all.push(a); }); });
     all.sort(function(a, b) { return new Date(b.published) - new Date(a.published); });
