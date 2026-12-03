@@ -554,7 +554,7 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
 <script>
 (function() {
   var esc = STL.utils.escHtml;
-  var CACHE_KEY = 'stl_coaches_v2';
+  var CACHE_KEY = 'stl_coaches_v3';
   var CACHE_TTL = 10 * 60 * 1000;
   var openState = {};
   var currentCoaches = [];
@@ -1011,7 +1011,138 @@ html[data-theme="dark"] .team-browns { --team: #e08b4c; }
           });
         }
       }
-      return coach;
+      var syncedCoach = coach;
+      if (syncedCoach.sport === 'hockey' && src.espnTeam && Array.isArray(syncedCoach.seasons)) {
+        try {
+          var tr = await STL.shared.fetchWithTimeout(src.espnTeam, 5000);
+          if (tr.ok) {
+            var td = await tr.json();
+            var item = td.team && td.team.record && td.team.record.items && td.team.record.items[0];
+            var stats = (item && item.stats) || [];
+            var getStat = function(nm) {
+              var s = stats.find(function(x) { return x.name === nm; });
+              return s && typeof s.value === 'number' ? s.value : null;
+            };
+            var w = getStat('wins');
+            var l = getStat('losses');
+            var otl = getStat('otLosses') || 0;
+            var gp = getStat('gamesPlayed') || (w != null && l != null ? w + l + otl : null);
+            var liveIdx = syncedCoach.seasons.findIndex(function(s) { return s.live === true; });
+            if (w != null && l != null && liveIdx !== -1) {
+              var ptsPct = gp > 0 ? ((w * 2 + otl) / (gp * 2)).toFixed(3).replace(/^0/, '') : '.000';
+              var nextSeasons = syncedCoach.seasons.map(function(s, idx) {
+                if (idx !== liveIdx) return s;
+                return Object.assign({}, s, {
+                  w: w, l: l, t: otl,
+                  record: w + '–' + l + '–' + otl,
+                  rate: ptsPct,
+                  finish: 'In progress (' + gp + ' GP)'
+                });
+              });
+              var tw = nextSeasons.reduce(function(a, s) { return a + (s.w || 0); }, 0);
+              var tl = nextSeasons.reduce(function(a, s) { return a + (s.l || 0); }, 0);
+              var tt = nextSeasons.reduce(function(a, s) { return a + (s.t || 0); }, 0);
+              var tgp = tw + tl + tt;
+              var trate = tgp > 0 ? ((tw * 2 + tt) / (tgp * 2)).toFixed(3).replace(/^0/, '') : '.000';
+              syncedCoach = Object.assign({}, syncedCoach, {
+                headlineRecord: tw + '–' + tl + '–' + tt,
+                rateValue: trate + ' PTS%',
+                rateSub: tgp + ' games coached',
+                seasons: nextSeasons,
+                seasonTotal: Object.assign({}, syncedCoach.seasonTotal, {
+                  record: tw + '–' + tl + '–' + tt,
+                  rate: trate,
+                  finish: tgp + ' GP · 3–4 Postseason'
+                })
+              });
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (syncedCoach.sport === 'soccer' && src.espnTeam && Array.isArray(syncedCoach.seasons)) {
+        var poIdx = syncedCoach.seasons.findIndex(function(s) { return s.live === true && /playoff/i.test(s.season || ''); });
+        if (poIdx !== -1) {
+          try {
+            var yrM = String(syncedCoach.seasons[poIdx].season || '').match(/\b(20\d{2})\b/);
+            var yr = yrM ? yrM[1] : String(new Date().getFullYear());
+            var schedUrl = src.espnSchedule || (src.espnTeam + '/schedule?season=' + yr);
+            var sr = await STL.shared.fetchWithTimeout(schedUrl, 5000);
+            if (sr.ok) {
+              var sd2 = await sr.json();
+              var evs = Array.isArray(sd2.events) ? sd2.events : [];
+              var tid = String(syncedCoach.teamId || '');
+              var done = [];
+              var nextUp = [];
+              evs.forEach(function(ev) {
+                var sti = ev.seasonType || {};
+                var stTxt = (sti.name || '') + ' ' + (sti.abbreviation || '');
+                if (String(sti.id || '') === '1' || /^regular season$/i.test(String(sti.name || '').trim())) return;
+                if (!/playoff|postseason|semifinal|final|mls cup|round one|knockout/i.test(stTxt)) return;
+                var comp = Array.isArray(ev.competitions) ? ev.competitions[0] : null;
+                if (!comp) return;
+                var stType = (comp.status && comp.status.type) || {};
+                var isDone = stType.completed === true || stType.state === 'post';
+                var comps = Array.isArray(comp.competitors) ? comp.competitors : [];
+                var ours = comps.find(function(c) { return String(c.id || (c.team && c.team.id) || '') === tid; });
+                var opp = comps.find(function(c) { return String(c.id || (c.team && c.team.id) || '') !== tid; });
+                if (!ours || !opp) return;
+                var rName = String(sti.name || sti.abbreviation || 'Playoffs')
+                  .replace(/^(Western|Eastern)\s+Conference\s+Playoffs\s*-\s*/i, '')
+                  .replace(/^(Western|Eastern)\s+Conference\s*-\s*/i, '')
+                  .trim() || 'Playoffs';
+                var oppAbbr = (opp.team && (opp.team.abbreviation || opp.team.shortDisplayName)) || 'OPP';
+                if (isDone) {
+                  var os = Number((ours.score && ours.score.value != null) ? ours.score.value : (ours.score && ours.score.displayValue));
+                  var ops = Number((opp.score && opp.score.value != null) ? opp.score.value : (opp.score && opp.score.displayValue));
+                  if (!isFinite(os) || !isFinite(ops)) return;
+                  var res = os > ops ? 'W' : os < ops ? 'L' : (ours.winner === true ? 'W' : opp.winner === true ? 'L' : 'T');
+                  done.push({ date: ev.date || '', round: rName, oppAbbr: oppAbbr, ourScore: os, oppScore: ops, result: res, oursAdvance: ours.advance === true, oppAdvance: opp.advance === true });
+                } else {
+                  nextUp.push({ date: ev.date || '', round: rName, oppAbbr: oppAbbr });
+                }
+              });
+              if (done.length) {
+                done.sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+                nextUp.sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+                var pw = done.filter(function(g) { return g.result === 'W'; }).length;
+                var pl = done.filter(function(g) { return g.result === 'L'; }).length;
+                var pt = done.filter(function(g) { return g.result === 'T'; }).length;
+                var latest = done[done.length - 1];
+                var rg = done.filter(function(g) { return g.round === latest.round && g.oppAbbr === latest.oppAbbr; });
+                var rw = rg.filter(function(g) { return g.result === 'W'; }).length;
+                var rl = rg.filter(function(g) { return g.result === 'L'; }).length;
+                var poRate = rg.length > 1 ? (rw + '–' + rl + ' vs ' + latest.oppAbbr) : (latest.ourScore + '–' + latest.oppScore + ' vs ' + latest.oppAbbr);
+                var poFinish = latest.round + ' (active)';
+                var poTag = 'ongoing';
+                if (nextUp.length) {
+                  poFinish = 'Next: ' + nextUp[0].round + ' vs ' + nextUp[0].oppAbbr;
+                } else if (latest.oursAdvance) {
+                  poFinish = latest.round + ' Won (' + rw + '–' + rl + ') · Advanced';
+                  poTag = 'Advanced';
+                } else if (latest.oppAdvance) {
+                  poFinish = 'Eliminated · ' + latest.round + ' (' + rw + '–' + rl + ')';
+                  poTag = 'Eliminated';
+                }
+                var poRec = pw + '–' + pl + '–' + pt;
+                var poSeasons = syncedCoach.seasons.map(function(s, idx) {
+                  if (idx !== poIdx) return s;
+                  return Object.assign({}, s, { w: pw, l: pl, t: pt, record: poRec, rate: poRate, finish: poFinish });
+                });
+                var sw = poSeasons.reduce(function(a, s) { return a + (s.w || 0); }, 0);
+                var sl = poSeasons.reduce(function(a, s) { return a + (s.l || 0); }, 0);
+                var st = poSeasons.reduce(function(a, s) { return a + (s.t || 0); }, 0);
+                syncedCoach = Object.assign({}, syncedCoach, {
+                  postseasonSub: poRec + ' Playoffs (' + poTag + ')',
+                  seasons: poSeasons,
+                  seasonTotal: Object.assign({}, syncedCoach.seasonTotal, { record: sw + '–' + sl + '–' + st })
+                });
+              }
+            }
+          } catch (e) {}
+        }
+      }
+      return syncedCoach;
     }));
 
     return {

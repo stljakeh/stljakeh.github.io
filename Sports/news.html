@@ -370,14 +370,22 @@ async function loadTransactions() {
       ticker.style.display = 'none';
       return;
     }
+    var weekAgo = Date.now() - 7 * 86400000;
     var teamById = {};
     TEAMS.forEach(function(t) { teamById[String(t.id)] = t; });
-    var items = data.items.slice().sort(function(a, b) {
+    var items = data.items.filter(function(it) {
+      var t = txTime(it && it.date);
+      return t >= weekAgo;
+    }).sort(function(a, b) {
       var ta = txTime(a && a.date);
       var tb = txTime(b && b.date);
       if (ta === tb) return 0;
       return tb - ta;
     }).slice(0, 30);
+    if (!items.length) {
+      ticker.style.display = 'none';
+      return;
+    }
     var rendered = items.map(function(it) {
       it = it || {};
       var team = teamById[String(it.teamId)];
@@ -402,6 +410,16 @@ async function loadTransactions() {
     var groupHtml = '<div class="tx-group">' + rendered + '</div>';
     track.innerHTML = groupHtml + '<div class="tx-group" aria-hidden="true" inert>' + rendered + '</div>';
     ticker.style.display = 'flex';
+    var viewport = ticker.querySelector('.tx-viewport');
+    var firstGroup = track.querySelector('.tx-group');
+    if (viewport && firstGroup && firstGroup.offsetWidth > 0) {
+      while (firstGroup.offsetWidth < viewport.clientWidth && track.children[0].children.length < 24) {
+        firstGroup.innerHTML += rendered;
+      }
+      track.children[1].innerHTML = firstGroup.innerHTML;
+      var secs = Math.max(16, Math.round(firstGroup.offsetWidth / 55));
+      track.style.animationDuration = secs + 's';
+    }
   } catch (e) {
     ticker.style.display = 'none';
   }

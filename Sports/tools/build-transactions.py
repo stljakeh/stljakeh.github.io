@@ -18,7 +18,7 @@ TEAMS = (
     ("21812", "CITY SC"),
     ("112651", "St. Louis Battlehawks"),
 )
-CUTOFF_DAYS = 120
+CUTOFF_DAYS = 7
 DATE_PUBLISHED_RE = re.compile(r'"datePublished"\s*:\s*"([^"]+)"', re.I)
 ROSTER_RE = re.compile(
     r"\b(?:sign(?:s|ed|ing)?|trade(?:s|d)?|draft(?:s|ed)?|roster|loan(?:s|ed)?|"
@@ -193,10 +193,14 @@ def fetch_ufl():
     return items
 
 
-def dedupe(items):
+def dedupe(items, now=None):
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=CUTOFF_DAYS)
     seen = set()
     out = []
     for item in items:
+        dt = parse_date(item.get("date"))
+        if not dt or dt < cutoff:
+            continue
         key = (item["teamId"], clean(item["text"]).lower(), item["date"][:10])
         if key in seen:
             continue
@@ -227,7 +231,7 @@ def main():
     if not succeeded:
         print("zero sources succeeded", file=sys.stderr)
         return 1
-    out = {"generated_at": now.isoformat(), "items": dedupe(items)}
+    out = {"generated_at": now.isoformat(), "items": dedupe(items, now)}
     dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
                         "transactions.json")
     os.makedirs(os.path.dirname(dest), exist_ok=True)

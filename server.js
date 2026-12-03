@@ -169,6 +169,108 @@ async function fetchLiveTeamRecord(coach) {
   }
 }
 
+async function fetchLiveSoccerPlayoffs(coach) {
+  const src = coach.sources || {};
+  if (coach.sport !== 'soccer' || !src.espnTeam || !Array.isArray(coach.seasons)) return null;
+  const liveSeason = coach.seasons.find((s) => s.live === true);
+  if (!liveSeason || !/playoff/i.test(liveSeason.season || '')) return null;
+  const yrMatch = String(liveSeason.season).match(/\b(20\d{2})\b/);
+  const seasonYear = yrMatch ? yrMatch[1] : String(new Date().getFullYear());
+  const scheduleUrl = src.espnSchedule || `${src.espnTeam}/schedule?season=${seasonYear}`;
+  try {
+    const data = await fetchJson(scheduleUrl);
+    const events = Array.isArray(data.events) ? data.events : [];
+    const teamId = String(coach.teamId || '');
+    const completed = [];
+    const upcoming = [];
+
+    for (const ev of events) {
+      const stInfo = ev.seasonType || {};
+      const stId = String(stInfo.id || '');
+      const stTxt = `${stInfo.name || ''} ${stInfo.abbreviation || ''}`;
+      if (stId === '1' || /^regular season$/i.test(String(stInfo.name || '').trim())) continue;
+      if (!/playoff|postseason|semifinal|final|mls cup|round one|knockout/i.test(stTxt)) continue;
+
+      const comp = Array.isArray(ev.competitions) ? ev.competitions[0] : null;
+      if (!comp) continue;
+      const statusType = comp.status?.type || {};
+      const isDone = statusType.completed === true || statusType.state === 'post';
+      const competitors = Array.isArray(comp.competitors) ? comp.competitors : [];
+      const ours = competitors.find((c) => String(c.id || c.team?.id || '') === teamId);
+      const opp = competitors.find((c) => String(c.id || c.team?.id || '') !== teamId);
+      if (!ours || !opp) continue;
+
+      const roundName = String(stInfo.name || stInfo.abbreviation || 'Playoffs')
+        .replace(/^(Western|Eastern)\s+Conference\s+Playoffs\s*-\s*/i, '')
+        .replace(/^(Western|Eastern)\s+Conference\s*-\s*/i, '')
+        .trim() || 'Playoffs';
+      const oppAbbr = opp.team?.abbreviation || opp.team?.shortDisplayName || 'OPP';
+
+      if (isDone) {
+        const ourScore = Number(ours.score?.value ?? ours.score?.displayValue);
+        const oppScore = Number(opp.score?.value ?? opp.score?.displayValue);
+        if (!Number.isFinite(ourScore) || !Number.isFinite(oppScore)) continue;
+        let result = 'T';
+        if (ourScore > oppScore) result = 'W';
+        else if (ourScore < oppScore) result = 'L';
+        else if (ours.winner === true) result = 'W';
+        else if (opp.winner === true) result = 'L';
+        completed.push({
+          date: ev.date || '',
+          round: roundName,
+          oppAbbr,
+          ourScore,
+          oppScore,
+          result,
+          oursAdvance: ours.advance === true,
+          oppAdvance: opp.advance === true
+        });
+      } else {
+        upcoming.push({
+          date: ev.date || '',
+          round: roundName,
+          oppAbbr
+        });
+      }
+    }
+
+    if (!completed.length) return null;
+    completed.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    upcoming.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+    let w = 0, l = 0, t = 0;
+    for (const g of completed) {
+      if (g.result === 'W') w++;
+      else if (g.result === 'L') l++;
+      else t++;
+    }
+
+    const latest = completed[completed.length - 1];
+    const roundGames = completed.filter((g) => g.round === latest.round && g.oppAbbr === latest.oppAbbr);
+    const rw = roundGames.filter((g) => g.result === 'W').length;
+    const rl = roundGames.filter((g) => g.result === 'L').length;
+    const rate = roundGames.length > 1
+      ? `${rw}–${rl} vs ${latest.oppAbbr}`
+      : `${latest.ourScore}–${latest.oppScore} vs ${latest.oppAbbr}`;
+
+    let finish = `${latest.round} (active)`;
+    let statusTag = 'ongoing';
+    if (upcoming.length) {
+      finish = `Next: ${upcoming[0].round} vs ${upcoming[0].oppAbbr}`;
+    } else if (latest.oursAdvance) {
+      finish = `${latest.round} Won (${rw}–${rl}) · Advanced`;
+      statusTag = 'Advanced';
+    } else if (latest.oppAdvance) {
+      finish = `Eliminated · ${latest.round} (${rw}–${rl})`;
+      statusTag = 'Eliminated';
+    }
+
+    return { w, l, t, rate, finish, statusTag };
+  } catch {
+    return null;
+  }
+}
+
 async function fetchNewCoachProfile(baseCoach, detected, liveRecord) {
   const wikiLookup = detected.linkTitle || detected.name;
   let birthDate = '';
@@ -329,6 +431,40 @@ function applyLiveRecordToCoach(coach, liveRecord) {
   };
 }
 
+function applyLiveSoccerPlayoffsToCoach(coach, po) {
+  if (!po || coach.sport !== 'soccer' || !Array.isArray(coach.seasons)) return coach;
+  const liveIdx = coach.seasons.findIndex((s) => s.live === true);
+  if (liveIdx === -1) return coach;
+
+  const poRec = `${po.w}–${po.l}–${po.t}`;
+  const updatedSeasons = coach.seasons.map((s, idx) => {
+    if (idx !== liveIdx) return s;
+    return {
+      ...s,
+      w: po.w,
+      l: po.l,
+      t: po.t,
+      record: poRec,
+      rate: po.rate,
+      finish: po.finish
+    };
+  });
+
+  const totW = updatedSeasons.reduce((acc, s) => acc + (s.w || 0), 0);
+  const totL = updatedSeasons.reduce((acc, s) => acc + (s.l || 0), 0);
+  const totT = updatedSeasons.reduce((acc, s) => acc + (s.t || 0), 0);
+
+  return {
+    ...coach,
+    postseasonSub: `${poRec} Playoffs (${po.statusTag})`,
+    seasons: updatedSeasons,
+    seasonTotal: {
+      ...coach.seasonTotal,
+      record: `${totW}–${totL}–${totT}`
+    }
+  };
+}
+
 async function buildLiveCoachesPayload() {
   const raw = JSON.parse(fs.readFileSync(COACHES_DATA_PATH, 'utf8'));
   const baseCoaches = Array.isArray(raw.coaches) ? raw.coaches : [];
@@ -336,9 +472,10 @@ async function buildLiveCoachesPayload() {
 
   const updatedCoaches = await Promise.all(
     baseCoaches.map(async (coach) => {
-      const [detected, liveRecord] = await Promise.all([
+      const [detected, liveRecord, liveSoccerPo] = await Promise.all([
         detectCoachForTeam(coach),
-        fetchLiveTeamRecord(coach)
+        fetchLiveTeamRecord(coach),
+        fetchLiveSoccerPlayoffs(coach)
       ]);
 
       if (detected) {
@@ -350,7 +487,8 @@ async function buildLiveCoachesPayload() {
         }
       }
 
-      const synced = applyLiveRecordToCoach(coach, liveRecord);
+      let synced = applyLiveRecordToCoach(coach, liveRecord);
+      synced = applyLiveSoccerPlayoffsToCoach(synced, liveSoccerPo);
       return {
         ...synced,
         verifiedAt: new Date().toISOString(),

@@ -183,6 +183,121 @@ def fetch_live_record(coach):
         return None
 
 
+def fetch_live_soccer_playoffs(coach):
+    if coach.get("sport") != "soccer":
+        return None
+    src = coach.get("sources") or {}
+    espn_team = src.get("espnTeam")
+    seasons = coach.get("seasons") or []
+    live_season = next((s for s in seasons if s.get("live")), None)
+    if not espn_team or not live_season or not re.search(r"playoff", live_season.get("season") or "", re.I):
+        return None
+    m_yr = re.search(r"\b(20\d{2})\b", str(live_season.get("season") or ""))
+    season_year = m_yr.group(1) if m_yr else str(datetime.now(timezone.utc).year)
+    url = src.get("espnSchedule") or ("%s/schedule?season=%s" % (espn_team, season_year))
+    try:
+        data = get_json(url)
+        events = data.get("events") or []
+        team_id = str(coach.get("teamId") or "")
+        completed = []
+        upcoming = []
+
+        for ev in events:
+            st_info = ev.get("seasonType") or {}
+            st_id = str(st_info.get("id") or "")
+            st_txt = "%s %s" % (st_info.get("name") or "", st_info.get("abbreviation") or "")
+            if st_id == "1" or re.match(r"^regular season$", str(st_info.get("name") or "").strip(), re.I):
+                continue
+            if not re.search(r"playoff|postseason|semifinal|final|mls cup|round one|knockout", st_txt, re.I):
+                continue
+
+            comps_list = ev.get("competitions") or []
+            if not comps_list:
+                continue
+            comp = comps_list[0]
+            st_type = (comp.get("status") or {}).get("type") or {}
+            is_done = st_type.get("completed") is True or st_type.get("state") == "post"
+            competitors = comp.get("competitors") or []
+            ours = next((c for c in competitors if str(c.get("id") or (c.get("team") or {}).get("id") or "") == team_id), None)
+            opp = next((c for c in competitors if str(c.get("id") or (c.get("team") or {}).get("id") or "") != team_id), None)
+            if not ours or not opp:
+                continue
+
+            round_name = str(st_info.get("name") or st_info.get("abbreviation") or "Playoffs")
+            round_name = re.sub(r"^(Western|Eastern)\s+Conference\s+Playoffs\s*-\s*", "", round_name, flags=re.I)
+            round_name = re.sub(r"^(Western|Eastern)\s+Conference\s*-\s*", "", round_name, flags=re.I).strip() or "Playoffs"
+            opp_team = opp.get("team") or {}
+            opp_abbr = opp_team.get("abbreviation") or opp_team.get("shortDisplayName") or "OPP"
+
+            if is_done:
+                our_raw = (ours.get("score") or {}).get("value")
+                if our_raw is None:
+                    our_raw = (ours.get("score") or {}).get("displayValue")
+                opp_raw = (opp.get("score") or {}).get("value")
+                if opp_raw is None:
+                    opp_raw = (opp.get("score") or {}).get("displayValue")
+                if our_raw is None or opp_raw is None:
+                    continue
+                our_score = int(float(our_raw))
+                opp_score = int(float(opp_raw))
+                if our_score > opp_score:
+                    res = "W"
+                elif our_score < opp_score:
+                    res = "L"
+                elif ours.get("winner") is True:
+                    res = "W"
+                elif opp.get("winner") is True:
+                    res = "L"
+                else:
+                    res = "T"
+                completed.append({
+                    "date": ev.get("date") or "",
+                    "round": round_name,
+                    "oppAbbr": opp_abbr,
+                    "ourScore": our_score,
+                    "oppScore": opp_score,
+                    "result": res,
+                    "oursAdvance": ours.get("advance") is True,
+                    "oppAdvance": opp.get("advance") is True,
+                })
+            else:
+                upcoming.append({
+                    "date": ev.get("date") or "",
+                    "round": round_name,
+                    "oppAbbr": opp_abbr,
+                })
+
+        if not completed:
+            return None
+        completed.sort(key=lambda g: str(g["date"]))
+        upcoming.sort(key=lambda g: str(g["date"]))
+
+        w = sum(1 for g in completed if g["result"] == "W")
+        l = sum(1 for g in completed if g["result"] == "L")
+        t = sum(1 for g in completed if g["result"] == "T")
+
+        latest = completed[-1]
+        round_games = [g for g in completed if g["round"] == latest["round"] and g["oppAbbr"] == latest["oppAbbr"]]
+        rw = sum(1 for g in round_games if g["result"] == "W")
+        rl = sum(1 for g in round_games if g["result"] == "L")
+        rate = "%d–%d vs %s" % (rw, rl, latest["oppAbbr"]) if len(round_games) > 1 else "%d–%d vs %s" % (latest["ourScore"], latest["oppScore"], latest["oppAbbr"])
+
+        finish = "%s (active)" % latest["round"]
+        status_tag = "ongoing"
+        if upcoming:
+            finish = "Next: %s vs %s" % (upcoming[0]["round"], upcoming[0]["oppAbbr"])
+        elif latest["oursAdvance"]:
+            finish = "%s Won (%d–%d) · Advanced" % (latest["round"], rw, rl)
+            status_tag = "Advanced"
+        elif latest["oppAdvance"]:
+            finish = "Eliminated · %s (%d–%d)" % (latest["round"], rw, rl)
+            status_tag = "Eliminated"
+
+        return {"w": w, "l": l, "t": t, "rate": rate, "finish": finish, "statusTag": status_tag}
+    except Exception:
+        return None
+
+
 def build_new_coach(base, name, link_title, source_label, live_rec):
     lookup = link_title or name
     birth_date = ""
@@ -387,6 +502,39 @@ def sync_live_record(coach, live_rec):
     return out
 
 
+def sync_live_soccer_playoffs(coach, po):
+    if not po or coach.get("sport") != "soccer":
+        return coach
+    seasons = list(coach.get("seasons") or [])
+    live_idx = next((i for i, s in enumerate(seasons) if s.get("live")), -1)
+    if live_idx == -1:
+        return coach
+
+    po_rec = "%d–%d–%d" % (po["w"], po["l"], po["t"])
+    seasons[live_idx] = dict(
+        seasons[live_idx],
+        w=po["w"],
+        l=po["l"],
+        t=po["t"],
+        record=po_rec,
+        rate=po["rate"],
+        finish=po["finish"],
+    )
+
+    tot_w = sum(s.get("w", 0) for s in seasons)
+    tot_l = sum(s.get("l", 0) for s in seasons)
+    tot_t = sum(s.get("t", 0) for s in seasons)
+
+    out = dict(coach)
+    out["postseasonSub"] = "%s Playoffs (%s)" % (po_rec, po["statusTag"])
+    out["seasons"] = seasons
+    out["seasonTotal"] = dict(
+        coach.get("seasonTotal") or {},
+        record="%d–%d–%d" % (tot_w, tot_l, tot_t),
+    )
+    return out
+
+
 def main():
     with open(DATA_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -398,6 +546,7 @@ def main():
     for c in coaches:
         det = detect_coach(c)
         rec = fetch_live_record(c)
+        po = fetch_live_soccer_playoffs(c)
         if det:
             det_name, det_link, det_src = det
             known = [normalize_name(x) for x in [c["name"]] + (c.get("aliases") or [])]
@@ -406,7 +555,9 @@ def main():
                 updated.append(build_new_coach(c, det_name, det_link, det_src, rec))
                 changes += 1
                 continue
-        updated.append(sync_live_record(c, rec))
+        synced = sync_live_record(c, rec)
+        synced = sync_live_soccer_playoffs(synced, po)
+        updated.append(synced)
 
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
