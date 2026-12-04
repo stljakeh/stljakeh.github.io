@@ -192,7 +192,7 @@ STL.api = {
   },
 
   enrichLiveScores: async function() {
-    const teams = STL.dashboard.teamList().filter(t => !t.manual && !t.npbName && !t.kbo && !t.masl);
+    const teams = STL.dashboard.teamList().filter(t => !t.manual && !t.npbName && !t.kbo && !t.masl && !t.optimx);
     const sports = new Set(teams.map(t => t.sport + '/' + t.leagueSlug));
     if (sports.size === 0) return;
     const now = new Date();
@@ -1310,6 +1310,10 @@ STL.api = {
     }
     if (team.masl) {
       await STL.api.fetchAmbush(team);
+      return;
+    }
+    if (team.optimx) {
+      await STL.api.fetchOptimxHockey(team);
       return;
     }
     const baseUrl = 'https://site.api.espn.com/apis/site/v2/sports/' + team.sport + '/' + team.leagueSlug + '/teams/' + team.id;
@@ -2438,6 +2442,332 @@ STL.api = {
       team._lastFetchOk = painted;
       if (!painted) {
         STL.render.renderError(team, 'Failed to load Ambush data: ' + (e.message || 'network error'));
+      }
+      STL.api._notifyHeroPaint();
+    }
+  },
+
+  /* OptimX Sports (Firestore REST API, CORS *) for SIUE Club Hockey.
+     Paints from localStorage immediately and refreshes live seasons,
+     opponents, and game schedule/results/venue metadata. */
+  fetchOptimxHockey: async function(team) {
+    const cacheKey = 'stl_optimx_' + team.cardClass + '_v1';
+    const tid = team.id;
+    const base = 'https://firestore.googleapis.com/v1/projects/optimx-sports/databases/(default)/documents';
+
+    const unwrap = function(v) {
+      if (!v || typeof v !== 'object') return v;
+      if ('stringValue' in v) return v.stringValue;
+      if ('integerValue' in v) return Number(v.integerValue);
+      if ('doubleValue' in v) return Number(v.doubleValue);
+      if ('booleanValue' in v) return v.booleanValue;
+      if ('timestampValue' in v) return v.timestampValue;
+      if ('nullValue' in v) return null;
+      if ('referenceValue' in v) return v.referenceValue;
+      if ('arrayValue' in v) return (v.arrayValue.values || []).map(unwrap);
+      if ('mapValue' in v) {
+        const o = {};
+        const fields = v.mapValue.fields || {};
+        for (const k in fields) o[k] = unwrap(fields[k]);
+        return o;
+      }
+      return v;
+    };
+    const unwrapDoc = function(d) {
+      const o = {};
+      const fields = (d && d.fields) || {};
+      for (const k in fields) o[k] = unwrap(fields[k]);
+      return o;
+    };
+
+    const paintFromPayload = async function(payload, isEarlyCache) {
+      const events = payload.events || [];
+      const state = STL.api._computeTeamState(team, events);
+      if (team._computedRecord) {
+        team._computedRecord.points = (team._computedRecord.wins || 0) * 2 + (team._computedRecord.otLosses || 0);
+      }
+      if (state.lastEvent && payload.lastBox) {
+        team._boxScoreData = payload.lastBox;
+        team._lastGameEventId = state.lastEvent.id;
+        team._boxScoreEventId = state.lastEvent.id;
+      } else {
+        team._boxScoreData = null;
+      }
+      const data = {
+        team: {
+          id: String(tid),
+          standingSummary: '',
+          record: {
+            items: [{
+              stats: [
+                { name: 'wins', value: team._computedRecord ? team._computedRecord.wins : 0 },
+                { name: 'losses', value: team._computedRecord ? team._computedRecord.losses : 0 },
+                { name: 'otLosses', value: team._computedRecord ? (team._computedRecord.otLosses || 0) : 0 },
+                { name: 'points', value: team._computedRecord ? team._computedRecord.points : 0 },
+                { name: 'streak', value: team._computedStreak || 0 }
+              ]
+            }]
+          }
+        }
+      };
+      await STL.render.renderTeam(team, data, state.lastEvent, state.nextEvent, {
+        skipNetwork: true,
+        isEarlyCache: !!isEarlyCache
+      });
+    };
+
+    let painted = !!team._renderedOnce;
+    if (!painted) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey));
+        if (cached && cached.data && Array.isArray(cached.data.events)) {
+          await paintFromPayload(cached.data, true);
+          team._renderedOnce = true;
+          painted = true;
+          STL.api._notifyHeroPaint();
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const [seasonsJson, oppsJson, gamesJson] = await Promise.all([
+        STL.api.fetchWithTimeout(base + '/teams/' + tid + '/seasons?pageSize=20', 7000).then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }),
+        STL.api.fetchWithTimeout(base + '/teams/' + tid + '/opponents?pageSize=100', 7000).then(function(r) {
+          return r.ok ? r.json() : { documents: [] };
+        }).catch(function() { return { documents: [] }; }),
+        STL.api.fetchWithTimeout(base + ':runQuery', 8000, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'games' }],
+              where: {
+                fieldFilter: {
+                  field: { fieldPath: 'teamId' },
+                  op: 'EQUAL',
+                  value: { stringValue: tid }
+                }
+              },
+              limit: 250
+            }
+          })
+        }).then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+      ]);
+
+      const seasons = (seasonsJson.documents || []).map(unwrapDoc);
+      const allGames = (Array.isArray(gamesJson) ? gamesJson : [])
+        .filter(function(x) { return x && x.document; })
+        .map(function(x) { return unwrapDoc(x.document); });
+
+      // Resolve season names via pre-developed-seasons and pick latest season with games
+      const preIds = Array.from(new Set(seasons.map(function(s) { return s.preDevelopedSeasonId; }).filter(Boolean)));
+      const preNames = {};
+      await Promise.all(preIds.map(function(pid) {
+        return STL.api.fetchWithTimeout(base + '/pre-developed-seasons/' + pid, 5000)
+          .then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(d) {
+            if (d && d.fields) {
+              const u = unwrapDoc(d);
+              preNames[pid] = u.name || u.seasonName || '';
+            }
+          }).catch(function() {});
+      }));
+
+      const gameSeasons = {};
+      allGames.forEach(function(g) { if (g.seasonId) gameSeasons[g.seasonId] = true; });
+      const rankedSeasons = seasons
+        .filter(function(s) { return gameSeasons[s.id]; })
+        .map(function(s) {
+          return {
+            id: s.id,
+            name: preNames[s.preDevelopedSeasonId] || '',
+            created: s.timeCreated || ''
+          };
+        })
+        .sort(function(a, b) {
+          return b.name.localeCompare(a.name) || b.created.localeCompare(a.created);
+        });
+      const activeSeasonId = rankedSeasons.length ? rankedSeasons[0].id : null;
+      const seasonGames = activeSeasonId
+        ? allGames.filter(function(g) { return g.seasonId === activeSeasonId; })
+        : allGames;
+
+      const oppMap = {};
+      (oppsJson.documents || []).forEach(function(d) {
+        const u = unwrapDoc(d);
+        if (u.id && u.name) oppMap[u.id] = u.name.trim();
+      });
+
+      const normOpp = function(raw) {
+        return String(raw || 'Opponent')
+          .replace(/\bMckendree\b/g, 'McKendree')
+          .replace(/\s+/g, ' ')
+          .trim();
+      };
+      const shortOpp = function(full) {
+        return full
+          .replace(/^University of /i, '')
+          .replace(/\s+University$/i, '')
+          .replace(/\s+Community College$/i, '')
+          .trim() || full;
+      };
+      const abbrOpp = function(shortName) {
+        const map = {
+          'Saint Louis': 'SLU',
+          'Illinois': 'ILL',
+          'Illinois State': 'ILS',
+          'Missouri': 'MIZ',
+          'McKendree': 'MCK',
+          'Loyola': 'LOY',
+          'Maryville': 'MVL',
+          'Lewis and Clark': 'LCCC',
+          'Lewis': 'LEW',
+          'Iowa': 'IOWA',
+          'Arkansas': 'ARK',
+          'Louisville': 'LOU',
+          'Nebraska': 'NEB',
+          'Bradley': 'BRAD',
+          'Washington': 'WASHU',
+          'University of Wisconsin-Milwaukee': 'UWM',
+          'Wisconsin-Milwaukee': 'UWM',
+          'Wisconsin Oshkosh': 'UWO',
+          'Aurora': 'AUR',
+          'Central Michigan': 'CMU',
+          'Northern Michigan': 'NMU',
+          'Oklahoma State': 'OKST',
+          'Kentucky': 'UK',
+          'Mississippi': 'MISS',
+          'Vanderbilt': 'VAN',
+          'Drury': 'DRU',
+          'Roosevelt': 'ROOS',
+          'Concordia': 'CUW'
+        };
+        if (map[shortName]) return map[shortName];
+        const words = shortName.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) return words.map(function(w) { return w[0]; }).join('').toUpperCase().slice(0, 4);
+        return shortName.slice(0, 4).toUpperCase();
+      };
+
+      const events = [];
+      const gameMetaById = {};
+      seasonGames.forEach(function(g) {
+        if (!g || !g.timeOfGame) return;
+        const stLow = String(g.status || '').toLowerCase();
+        const isFinal = stLow === 'finished' || stLow === 'final';
+        const isLive = stLow === 'live' || stLow === 'in_progress' || stLow === 'in progress';
+        let rawOpp = (g.opponentId && oppMap[g.opponentId]) || '';
+        if (!rawOpp && g.title) {
+          const tm = String(g.title).match(/^Game vs (.+?) on \d{2}-\d{2}-\d{4}$/i);
+          if (tm) rawOpp = tm[1];
+        }
+        const oppFull = normOpp(rawOpp || 'Opponent');
+        const oppShort = shortOpp(oppFull);
+        const oppAbbr = abbrOpp(oppShort);
+
+        const parts = String(g.gameScore || '').split('-');
+        const hs = parseInt(parts[0], 10);
+        const as = parseInt(parts[1], 10);
+        const hasScores = isFinite(hs) && isFinite(as);
+        const ourScore = hasScores ? (g.homeGame ? hs : as) : 0;
+        const oppScore = hasScores ? (g.homeGame ? as : hs) : 0;
+        const detail = isFinal
+          ? (g.shootout ? 'Final/SO' : (g.overtime ? 'Final/OT' : 'Final'))
+          : (isLive ? 'In Progress' : 'Scheduled');
+
+        const ourComp = {
+          team: { id: String(tid), abbreviation: 'SIUE', displayName: 'SIUE Cougars' },
+          homeAway: g.homeGame ? 'home' : 'away',
+          score: (isFinal || isLive) && hasScores ? { displayValue: String(ourScore), value: ourScore } : null,
+          winner: isFinal && g.winOrLoss === 'win'
+        };
+        const oppComp = {
+          team: { id: String(g.opponentId || 'opp-' + oppAbbr), abbreviation: oppAbbr, displayName: oppShort },
+          homeAway: g.homeGame ? 'away' : 'home',
+          score: (isFinal || isLive) && hasScores ? { displayValue: String(oppScore), value: oppScore } : null,
+          winner: isFinal && g.winOrLoss === 'loss'
+        };
+        const evId = g.id || ('optimx-' + g.timeOfGame);
+        const venueName = g.venue ? normOpp(g.venue) : '';
+        const ev = {
+          id: evId,
+          date: g.timeOfGame,
+          competitions: [{
+            date: g.timeOfGame,
+            venue: venueName ? { fullName: venueName } : null,
+            status: {
+              type: {
+                completed: isFinal,
+                state: isFinal ? 'post' : (isLive ? 'in' : 'pre'),
+                detail: detail
+              }
+            },
+            competitors: g.homeGame ? [ourComp, oppComp] : [oppComp, ourComp]
+          }]
+        };
+        events.push(ev);
+        gameMetaById[evId] = {
+          isHome: !!g.homeGame,
+          ourScore: ourScore,
+          oppScore: oppScore,
+          oppAbbr: oppAbbr,
+          oppName: oppShort,
+          venue: venueName,
+          attendance: g.attendance || 0
+        };
+      });
+
+      const finishedSorted = events
+        .filter(function(ev) { return ev.competitions[0].status.type.completed; })
+        .sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+      let lastBox = null;
+      if (finishedSorted.length) {
+        const lastEv = finishedSorted[0];
+        const gm = gameMetaById[lastEv.id];
+        if (gm) {
+          const awaySide = gm.isHome
+            ? { id: 'opp', abbr: gm.oppAbbr, name: gm.oppName, score: String(gm.oppScore) }
+            : { id: String(tid), abbr: 'SIUE', name: 'SIUE Cougars', score: String(gm.ourScore) };
+          const homeSide = gm.isHome
+            ? { id: String(tid), abbr: 'SIUE', name: 'SIUE Cougars', score: String(gm.ourScore) }
+            : { id: 'opp', abbr: gm.oppAbbr, name: gm.oppName, score: String(gm.oppScore) };
+          const scoring = [];
+          const infoBits = [];
+          if (gm.venue) infoBits.push(gm.venue);
+          if (gm.attendance > 0) infoBits.push('Att. ' + Number(gm.attendance).toLocaleString('en-US'));
+          if (infoBits.length) {
+            scoring.push({ period: 'Game Info', clock: 'Arena', text: infoBits.join(' · '), abbr: '', ours: false });
+          }
+          if (scoring.length) {
+            lastBox = {
+              eventId: lastEv.id,
+              isLive: false,
+              header: { away: awaySide, home: homeSide },
+              parts: [],
+              teamStats: [],
+              scoring: scoring
+            };
+          }
+        }
+      }
+
+      const payload = { events: events, lastBox: lastBox };
+      await paintFromPayload(payload, false);
+      team._renderedOnce = true;
+      team._lastFetchOk = true;
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ data: payload, expiry: Date.now() + 6 * 3600000 }));
+      } catch (e) {}
+      STL.api._notifyHeroPaint();
+    } catch (e) {
+      team._lastFetchOk = painted;
+      if (!painted) {
+        STL.render.renderError(team, 'Failed to load SIUE Club Hockey data: ' + (e.message || 'network error'));
       }
       STL.api._notifyHeroPaint();
     }

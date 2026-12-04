@@ -339,7 +339,7 @@ html[data-theme="dark"] .trend-up { color: #5fd483; }
 .team-city-sc { --team: #e80a4d; }
 .team-battlehawks { --team: #00529b; }
 .team-ambush { --team: #018c9e; }
-.team-cougars, .team-cougars-soccer { --team: #c8102e; }
+.team-cougars, .team-cougars-soccer, .team-cougars-hockey { --team: #c8102e; }
 .team-steelers { --team: #8a6d00; }
 .team-bayern { --team: #dc052d; }
 .team-forest { --team: #dd0741; }

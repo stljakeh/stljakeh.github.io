@@ -299,6 +299,25 @@ STL.config = {
       ]
     },
     {
+      id: 'k7jKWoy8UrOryizZ23iuaJJCzZJ3',
+      name: 'SIUE Cougars',
+      heroName: 'SIUE Club Hockey',
+      noThe: true,
+      league: 'ACHA Club Hockey',
+      leagueFull: 'MACHA',
+      sport: 'hockey',
+      leagueSlug: 'acha',
+      cardClass: 'cougars-hockey',
+      icon: 'SIUE',
+      optimx: true,
+      links: [
+        { text: 'Official Site', href: 'https://www.siuecougarshockey.com' },
+        { text: 'Schedule', href: 'https://www.siuecougarshockey.com/schedule/upcoming' },
+        { text: 'Roster', href: 'https://www.siuecougarshockey.com/roster' },
+        { text: 'Stats', href: 'https://www.siuecougarshockey.com/teamstats' },
+      ]
+    },
+    {
       id: 'dinos',
       name: 'NC Dinos',
       league: 'KBO',

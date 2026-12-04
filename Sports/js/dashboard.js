@@ -186,7 +186,7 @@ STL.dashboard = {
       cardinals: ['#c41e3a', '#8f1227'], blues: ['#003087', '#001f5c'],
       'city-sc': ['#e80a4d', '#a30636'], battlehawks: ['#00529b', '#003a6e'],
       ambush: ['#018496', '#014f5c'],
-      cougars: ['#c8102e', '#8f0b20'], 'cougars-soccer': ['#c8102e', '#8f0b20'],
+      cougars: ['#c8102e', '#8f0b20'], 'cougars-soccer': ['#c8102e', '#8f0b20'], 'cougars-hockey': ['#c8102e', '#8f0b20'],
       steelers: ['#4a4a4a', '#222222'], bayern: ['#dc052d', '#96031e'],
       forest: ['#dd0741', '#96052c'], grampus: ['#8a6d00', '#5c4a00'],
       kholood: ['#5a2d82', '#3a1d55'], usmnt: ['#3c3b6e', '#23223f'],
