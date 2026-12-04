@@ -12,9 +12,9 @@
 <link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
-<link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/dashboard.css">
-<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/theme.css?v=20261203e">
+<link rel="stylesheet" href="css/dashboard.css?v=20261203e">
+<link rel="stylesheet" href="css/nav.css?v=20261203e">
 </head>
 <body class="themed">
 <script src="js/theme.js"></script>
@@ -96,7 +96,9 @@
     <span>THE LEDGER</span>
   </div>
 
-  <main class="cards" id="cardGrid"></main>
+  <section class="other-logo-grid logo-grid-5" id="logoGrid" aria-label="St. Louis teams"></section>
+  <div class="other-prompt" id="otherPrompt">Tap a logo to view team info</div>
+  <main class="cards other-cards-stage" id="cardGrid" aria-live="polite"></main>
 
   <div class="prefs" id="prefs">
     <label><input type="checkbox" id="prefWaves" checked> River watermark in hero</label>
@@ -362,16 +364,16 @@
   </div>
 </div>
 
-<script src="js/shared.js"></script>
-<script src="js/config.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/toggle.js"></script>
-<script src="js/render.js"></script>
-<script src="js/api.js"></script>
-<script src="js/dashboard.js"></script>
+<script src="js/shared.js?v=20261203e"></script>
+<script src="js/config.js?v=20261203e"></script>
+<script src="js/utils.js?v=20261203e"></script>
+<script src="js/toggle.js?v=20261203e"></script>
+<script src="js/render.js?v=20261203e"></script>
+<script src="js/api.js?v=20261203e"></script>
+<script src="js/dashboard.js?v=20261203e"></script>
 <script>
 STL.dashboard.init();
-document.getElementById('refreshBtn').addEventListener('click', function() { STL.dashboard.refresh(); });
+document.getElementById('refreshBtn').addEventListener('click', function() { STL.dashboard.refresh(true); });
 document.getElementById('shareBtn').addEventListener('click', async function() {
   var url = location.href, title = document.title;
   try {

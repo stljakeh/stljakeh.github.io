@@ -49,6 +49,9 @@ html[data-theme="dark"] .skyline-foot {
   min-width: 0;
   margin-bottom: 12px;
 }
+.other-logo-grid.logo-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 .other-logo-grid:empty::after {
   content: "Loading teams…";
   grid-column: 1 / -1;
@@ -140,6 +143,10 @@ html[data-theme="dark"] .other-cards-stage .team-kholood {
 html[data-theme="dark"] .logo-tile.team-usmnt,
 html[data-theme="dark"] .other-cards-stage .team-usmnt {
   --team: #7877c2;
+}
+html[data-theme="dark"] .logo-tile.team-battlehawks,
+html[data-theme="dark"] .other-cards-stage .team-battlehawks {
+  --team: #3b8fe8;
 }
 .logo-tile.is-offseason:not(.active) {
   opacity: 0.84;
@@ -261,6 +268,9 @@ html[data-theme="dark"] .logo-tile-crest {
 @media (max-width: 540px) {
   .other-logo-grid {
     gap: 8px;
+  }
+  .other-logo-grid.logo-grid-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .logo-tile {
     border-radius: 12px;

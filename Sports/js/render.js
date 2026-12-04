@@ -17,7 +17,7 @@ STL.render = {
   },
 
   isOthersMode: function() {
-    return !!(window._useOtherTeams && document.getElementById('logoGrid'));
+    return !!document.getElementById('logoGrid');
   },
 
   selectOtherTeam: function(cardClass, opts) {
@@ -78,19 +78,43 @@ STL.render = {
     }
   },
 
+  _readTileSnaps: function() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('stl_tile_snap_v1'));
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (e) { return {}; }
+  },
+
+  _writeTileSnap: function(cardClass, snap) {
+    try {
+      const all = STL.render._readTileSnaps();
+      all[cardClass] = snap;
+      localStorage.setItem('stl_tile_snap_v1', JSON.stringify(all));
+    } catch (e) {}
+  },
+
   syncOtherTile: function(team, recText, statusClass) {
     if (!STL.render.isOthersMode()) return;
     const tile = document.getElementById('logoTile-' + team.cardClass);
     if (!tile) return;
     const isLive = String(statusClass || '').includes('status-live');
+    const isOffseason = String(statusClass || '').includes('status-offseason');
     tile.classList.toggle('is-live', isLive);
-    tile.classList.toggle('is-offseason', String(statusClass || '').includes('status-offseason'));
+    tile.classList.toggle('is-offseason', isOffseason);
     const liveBadge = document.getElementById('tileLive-' + team.cardClass);
     if (liveBadge) liveBadge.style.display = isLive ? '' : 'none';
     const recEl = document.getElementById('tileRec-' + team.cardClass);
+    const compact = recText ? String(recText).replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
     if (recEl) {
-      const compact = recText ? String(recText).replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
       recEl.textContent = compact || '\u2014';
+    }
+    if (compact || statusClass) {
+      STL.render._writeTileSnap(team.cardClass, {
+        rec: compact,
+        live: isLive,
+        offseason: isOffseason,
+        at: Date.now()
+      });
     }
   },
 
@@ -98,6 +122,7 @@ STL.render = {
     const grid = document.getElementById('cardGrid');
     const logoGrid = document.getElementById('logoGrid');
     const othersMode = STL.render.isOthersMode();
+    const snaps = othersMode ? STL.render._readTileSnaps() : {};
     grid.innerHTML = '';
     if (logoGrid) logoGrid.innerHTML = '';
     const list = teams || STL.dashboard.teamList();
@@ -111,12 +136,17 @@ STL.render = {
         tile.dataset.card = t.cardClass;
         tile.setAttribute('aria-expanded', 'false');
         tile.setAttribute('aria-controls', 'card-' + t.cardClass);
+        const snap = snaps[t.cardClass] || null;
+        if (snap && snap.live) tile.classList.add('is-live');
+        if (snap && snap.offseason) tile.classList.add('is-offseason');
         const tileName = t.tileName || t.heroName || t.name;
         const tileSub = t.tileSub || t.league;
         const logoUrl = t.logo ? STL.utils.safeUrl(t.logo) : '';
+        const initRec = (snap && snap.rec) ? esc(snap.rec) : '&mdash;';
+        const initLiveStyle = (snap && snap.live) ? '' : ' style="display:none"';
         tile.innerHTML =
           '<span class="logo-tile-inner">' +
-            '<span class="logo-tile-live" id="tileLive-' + esc(t.cardClass) + '" style="display:none">LIVE</span>' +
+            '<span class="logo-tile-live" id="tileLive-' + esc(t.cardClass) + '"' + initLiveStyle + '>LIVE</span>' +
             '<span class="logo-tile-crest">' +
               (logoUrl && logoUrl !== '#'
                 ? '<img src="' + esc(logoUrl) + '" alt="' + esc(t.name) + '" width="34" height="34" decoding="async" referrerpolicy="no-referrer">'
@@ -125,7 +155,7 @@ STL.render = {
             '</span>' +
             '<span class="logo-tile-name">' + esc(tileName) + '</span>' +
             '<span class="logo-tile-sub">' + esc(tileSub) + '</span>' +
-            '<span class="logo-tile-rec" id="tileRec-' + esc(t.cardClass) + '">&mdash;</span>' +
+            '<span class="logo-tile-rec" id="tileRec-' + esc(t.cardClass) + '">' + initRec + '</span>' +
           '</span>';
         const img = tile.querySelector('img');
         const fb = tile.querySelector('.logo-tile-fallback');

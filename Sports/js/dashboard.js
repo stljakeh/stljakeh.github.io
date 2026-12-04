@@ -48,11 +48,12 @@ STL.dashboard = {
     }, 35);
   },
 
-  refresh: async function() {
+  refresh: async function(isManual) {
     if (isRefreshing) return;
     isRefreshing = true;
+    const force = !!isManual;
     const teams = STL.dashboard.teamList();
-    teams.forEach(t => { t._liveEvent = null; t._liveScoreData = null; t._liveStatus = null; t._lineupData = null; t._liveBoxScore = null; });
+    teams.forEach(t => { t._liveEvent = null; t._liveScoreData = null; t._liveStatus = null; t._lineupData = null; t._liveBoxScore = null; t._quickTeam = null; });
     const btn = document.getElementById('refreshBtn');
     const spinner = document.getElementById('spinner');
     const label = document.getElementById('btnLabel');
@@ -68,10 +69,12 @@ STL.dashboard = {
       window._mlsPrevRanks = {};
       const needsMls = teams.some(function(t) { return t.sport === 'soccer' && t.leagueSlug === 'usa.1'; });
       window._mlsPromise = needsMls ? STL.api.fetchMlsStandings() : null;
+      window._quickTeamsPromise = STL.api.fetchQuickTeams ? STL.api.fetchQuickTeams(teams, force) : Promise.resolve();
       const livePromise = STL.api.enrichLiveScores();
-      // Throttled (limit 4): unbounded Promise.all bursts all teams at once,
-      // which is what trips the proxy rate limits and makes random cards fail.
-      await STL.api.mapLimit(teams, 4, function(t) { return STL.api.fetchTeam(t); });
+      // Higher concurrency (6): /teams/{id} records load via one parallel
+      // /api/quick-teams batch while non-ESPN teams start immediately at t=0.
+      await STL.api.mapLimit(teams, 6, function(t) { return STL.api.fetchTeam(t, { force: force }); });
+      if (window._quickTeamsPromise) await window._quickTeamsPromise.catch(function() {});
       if (window._mlsPromise) await window._mlsPromise.catch(function() {});
       STL.dashboard.applyHideWhenIdle();
       STL.dashboard.adjustRefreshInterval();

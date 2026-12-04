@@ -863,7 +863,8 @@ STL.shared = {
       // Tier 1: Express backend /api/ambush when available (non-GitHub Pages)
       if (!isStaticHost) {
         try {
-          var apiResp = await STL.shared.fetchWithTimeout('/api/ambush', 6000, { cache: 'no-store' });
+          var apiUrl = '/api/ambush' + (opts.force ? '?refresh=1' : '');
+          var apiResp = await STL.shared.fetchWithTimeout(apiUrl, 6000, { cache: 'no-store' });
           if (apiResp && apiResp.ok) {
             var apiData = await apiResp.json();
             if (apiData && (apiData.ambushStanding || Array.isArray(apiData.standings))) {

@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import vm from 'vm';
 
 const execFileAsync = promisify(execFile);
 
@@ -793,16 +794,20 @@ async function getAsiaBaseballPayload(key, scriptPath, dataPath, forceRefresh) {
   if (!forceRefresh && slot.payload && now - slot.at < ASIA_CACHE_TTL_MS) {
     return slot.payload;
   }
-  if (!forceRefresh) {
-    try {
-      const existing = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-      const genMs = Date.parse(existing.generated_at || '');
-      if (Number.isFinite(genMs) && now - genMs < ASIA_CACHE_TTL_MS) {
-        slot.at = now;
-        slot.payload = existing;
-        return existing;
-      }
-    } catch {}
+  let diskPayload = null;
+  let diskFresh = false;
+  try {
+    const existing = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+    diskPayload = existing;
+    const genMs = Date.parse(existing.generated_at || '');
+    if (Number.isFinite(genMs) && now - genMs < ASIA_CACHE_TTL_MS) {
+      diskFresh = true;
+    }
+  } catch {}
+  if (!forceRefresh && diskFresh && diskPayload) {
+    slot.at = now;
+    slot.payload = diskPayload;
+    return diskPayload;
   }
   if (!slot.inflight) {
     slot.inflight = (async () => {
@@ -816,6 +821,16 @@ async function getAsiaBaseballPayload(key, scriptPath, dataPath, forceRefresh) {
     })().finally(() => {
       slot.inflight = null;
     });
+  }
+  if (!forceRefresh && diskPayload) {
+    slot.payload = diskPayload;
+    return diskPayload;
+  }
+  if (diskPayload) {
+    return Promise.race([
+      slot.inflight,
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, stale: true }), 4500))
+    ]);
   }
   return slot.inflight;
 }
@@ -857,17 +872,21 @@ async function getAmbushPayload(forceRefresh) {
   if (!forceRefresh && ambushCache.payload && now - ambushCache.at < cachedTtl) {
     return ambushCache.payload;
   }
-  if (!forceRefresh) {
-    try {
-      const existing = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
-      const genMs = Date.parse(existing.generated_at || '');
-      const diskTtl = ambushCacheTtlMs(existing);
-      if (Number.isFinite(genMs) && now - genMs < diskTtl) {
-        ambushCache.at = now;
-        ambushCache.payload = existing;
-        return existing;
-      }
-    } catch {}
+  let diskPayload = null;
+  let diskFresh = false;
+  try {
+    const existing = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
+    diskPayload = existing;
+    const genMs = Date.parse(existing.generated_at || '');
+    const diskTtl = ambushCacheTtlMs(existing);
+    if (Number.isFinite(genMs) && now - genMs < diskTtl) {
+      diskFresh = true;
+    }
+  } catch {}
+  if (!forceRefresh && diskFresh && diskPayload) {
+    ambushCache.at = now;
+    ambushCache.payload = diskPayload;
+    return diskPayload;
   }
   if (!ambushCache.inflight) {
     ambushCache.inflight = (async () => {
@@ -881,6 +900,16 @@ async function getAmbushPayload(forceRefresh) {
     })().finally(() => {
       ambushCache.inflight = null;
     });
+  }
+  if (!forceRefresh && diskPayload) {
+    ambushCache.payload = diskPayload;
+    return diskPayload;
+  }
+  if (diskPayload) {
+    return Promise.race([
+      ambushCache.inflight,
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, stale: true }), 4500))
+    ]);
   }
   return ambushCache.inflight;
 }
@@ -897,6 +926,105 @@ app.get('/api/ambush', async (req, res) => {
       return res.status(500).json({ error: 'Unable to load St. Louis Ambush data' });
     }
   }
+});
+
+const QUICK_TEAMS_TTL_MS = 45 * 1000;
+const quickTeamCache = new Map();
+let configuredTeamsCache = null;
+
+function getConfiguredTeams() {
+  if (configuredTeamsCache) return configuredTeamsCache;
+  try {
+    const src = fs.readFileSync(path.join(__dirname, 'Sports', 'js', 'config.js'), 'utf8');
+    const ctx = { window: {} };
+    ctx.window = ctx;
+    vm.runInNewContext(src, ctx);
+    const cfg = ctx.STL && ctx.STL.config;
+    configuredTeamsCache = {
+      dashboard: Array.isArray(cfg?.TEAMS) ? cfg.TEAMS : [],
+      others: Array.isArray(cfg?.OTHER_TEAMS) ? cfg.OTHER_TEAMS : []
+    };
+  } catch {
+    configuredTeamsCache = { dashboard: [], others: [] };
+  }
+  return configuredTeamsCache;
+}
+
+function trimQuickEspnEvent(e) {
+  if (!e || !e.competitions || !e.competitions[0]) return null;
+  const c = e.competitions[0];
+  const tc = {
+    status: c.status || null,
+    competitors: (c.competitors || []).map((x) => ({
+      team: x.team ? { id: x.team.id, abbreviation: x.team.abbreviation, displayName: x.team.displayName } : null,
+      homeAway: x.homeAway || null,
+      score: x.score != null ? x.score : null,
+      winner: x.winner === true
+    }))
+  };
+  if (c.venue) tc.venue = c.venue;
+  if (c.broadcasts) tc.broadcasts = c.broadcasts;
+  if (c.odds) tc.odds = c.odds;
+  if (c.seasonType) tc.seasonType = c.seasonType;
+  const out = { id: e.id, date: e.date, competitions: [tc] };
+  if (e.seasonType) out.seasonType = e.seasonType;
+  if (e.name) out.name = e.name;
+  return out;
+}
+
+function trimQuickEspnTeam(t) {
+  if (!t) return null;
+  return {
+    id: t.id != null ? String(t.id) : undefined,
+    record: t.record || null,
+    standingSummary: t.standingSummary || '',
+    nextEvent: (t.nextEvent || []).map(trimQuickEspnEvent).filter(Boolean)
+  };
+}
+
+app.get('/api/quick-teams', async (req, res) => {
+  const scope = String(req.query.scope || 'dashboard').toLowerCase();
+  const forceRefresh = req.query.refresh === '1';
+  const cfg = getConfiguredTeams();
+  const pool = scope === 'others'
+    ? cfg.others
+    : (scope === 'all' ? [...cfg.dashboard, ...cfg.others] : cfg.dashboard);
+  const espnTeams = pool.filter((t) => t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx);
+  const now = Date.now();
+  const out = {};
+  const toFetch = [];
+
+  for (const t of espnTeams) {
+    const cached = quickTeamCache.get(t.cardClass);
+    if (!forceRefresh && cached && now - cached.at < QUICK_TEAMS_TTL_MS) {
+      out[t.cardClass] = { team: cached.team };
+    } else {
+      toFetch.push(t);
+    }
+  }
+
+  if (toFetch.length) {
+    await Promise.allSettled(toFetch.map(async (t) => {
+      const url = `https://site.api.espn.com/apis/site/v2/sports/${encodeURIComponent(t.sport)}/${encodeURIComponent(t.leagueSlug)}/teams/${encodeURIComponent(t.id)}`;
+      try {
+        const data = await fetchJson(url, 4500);
+        if (data && data.team) {
+          const trimmed = trimQuickEspnTeam(data.team);
+          quickTeamCache.set(t.cardClass, { at: Date.now(), team: trimmed });
+          out[t.cardClass] = { team: trimmed };
+        }
+      } catch {
+        const stale = quickTeamCache.get(t.cardClass);
+        if (stale) out[t.cardClass] = { team: stale.team, stale: true };
+      }
+    }));
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({
+    generated_at: new Date().toISOString(),
+    teams: out
+  });
 });
 
 app.use('/Sports', express.static(path.join(__dirname, 'Sports')));

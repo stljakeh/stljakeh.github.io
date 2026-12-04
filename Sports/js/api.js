@@ -1096,14 +1096,14 @@ STL.api = {
     };
   },
 
-  readEspnCache: function(team) {
-    // Returns {team, events}, each half present only when fresher than TTL.
+  readEspnCache: function(team, allowStale) {
+    // Returns {team, events}, each half present when fresher than TTL (or any cached copy if allowStale).
     const out = { team: null, events: null };
     try {
       const raw = JSON.parse(localStorage.getItem(STL.api.espnCacheKey(team)));
       if (!raw) return out;
-      if (raw.team && raw.teamAt && Date.now() - raw.teamAt < STL.api.ESPN_CACHE_TTL_MS) out.team = raw.team;
-      if (raw.events && raw.eventsAt && Date.now() - raw.eventsAt < STL.api.ESPN_CACHE_TTL_MS) out.events = raw.events;
+      if (raw.team && (allowStale || (raw.teamAt && Date.now() - raw.teamAt < STL.api.ESPN_CACHE_TTL_MS))) out.team = raw.team;
+      if (raw.events && (allowStale || (raw.eventsAt && Date.now() - raw.eventsAt < STL.api.ESPN_CACHE_TTL_MS))) out.events = raw.events;
     } catch (e) {}
     return out;
   },
@@ -1289,7 +1289,39 @@ STL.api = {
     }
   },
 
-  fetchTeam: async function(team) {
+  fetchQuickTeams: async function(teams, isManual) {
+    const isStaticHost = typeof location !== 'undefined' &&
+      (/\.github\.io$/i.test(location.hostname) || location.protocol === 'file:');
+    if (isStaticHost) return;
+    const espnTeams = (teams || []).filter(function(t) {
+      return t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx;
+    });
+    if (!espnTeams.length) return;
+    const scope = window._useOtherTeams ? 'others' : 'dashboard';
+    const url = '/api/quick-teams?scope=' + scope + (isManual ? '&refresh=1' : '');
+    try {
+      const resp = await STL.api.fetchWithTimeout(url, 4800, { cache: 'no-store' });
+      if (!resp || !resp.ok) return;
+      const payload = await resp.json();
+      const map = payload && payload.teams;
+      if (!map) return;
+      await Promise.all(espnTeams.map(async function(t) {
+        const entry = map[t.cardClass];
+        if (!entry || !entry.team) return;
+        t._quickTeam = entry.team;
+        STL.api.writeEspnCache(t, entry.team, null);
+        const cached = STL.api.readEspnCache(t, true);
+        const evs = cached.events || [];
+        const st = STL.api._computeTeamState(t, evs);
+        await STL.render.renderTeam(t, { team: entry.team }, st.lastEvent, st.nextEvent, { skipNetwork: true });
+        t._renderedOnce = true;
+      }));
+      STL.api._notifyHeroPaint();
+    } catch (e) {}
+  },
+
+  fetchTeam: async function(team, opts) {
+    const force = !!(opts && opts.force);
     if (team.manual) {
       STL.render.renderManual(team);
       team._lastFetchOk = true;
@@ -1297,19 +1329,19 @@ STL.api = {
       return;
     }
     if (team.kbo) {
-      await STL.api.fetchKboLive(team);
+      await STL.api.fetchKboLive(team, opts);
       team._lastFetchOk = true;
       STL.api._notifyHeroPaint();
       return;
     }
     if (team.npbName) {
-      await STL.api.fetchAsiaBaseball(team);
+      await STL.api.fetchAsiaBaseball(team, opts);
       team._lastFetchOk = true;
       STL.api._notifyHeroPaint();
       return;
     }
     if (team.masl) {
-      await STL.api.fetchAmbush(team);
+      await STL.api.fetchAmbush(team, opts);
       return;
     }
     if (team.optimx) {
@@ -1318,9 +1350,9 @@ STL.api = {
     }
     const baseUrl = 'https://site.api.espn.com/apis/site/v2/sports/' + team.sport + '/' + team.leagueSlug + '/teams/' + team.id;
 
-    // Synchronous 0ms localStorage cache paint BEFORE awaiting network prefetch
-    // so warm reloads populate cards and hero headline instantaneously.
-    const earlyCached = !team._renderedOnce ? STL.api.readEspnCache(team) : { team: null, events: null };
+    // Synchronous 0ms localStorage cache paint (including stale snapshot) BEFORE awaiting network
+    // so cold/warm reloads populate cards, logo tiles, and hero headline instantaneously.
+    const earlyCached = !team._renderedOnce ? STL.api.readEspnCache(team, true) : { team: null, events: null };
     if (!team._renderedOnce && earlyCached.team) {
       const earlyState = STL.api._computeTeamState(team, earlyCached.events || []);
       await STL.render.renderTeam(team, { team: earlyCached.team }, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true, isEarlyCache: true });
@@ -1328,8 +1360,11 @@ STL.api = {
       STL.api._notifyHeroPaint();
     }
 
-    const pre = await STL.api.consumePrefetch(team);
-    let data = pre ? { team: pre.team } : null;
+    const pre = force ? null : await STL.api.consumePrefetch(team);
+    if (!pre && window._quickTeamsPromise) {
+      await window._quickTeamsPromise.catch(function() {});
+    }
+    let data = pre ? { team: pre.team } : (team._quickTeam ? { team: team._quickTeam } : null);
     let allEvents = pre ? (pre.events || []) : [];
     let loadError = null;
     if (pre) {
@@ -1338,41 +1373,49 @@ STL.api = {
     if (!pre) {
       // If localStorage missed on cold load, paint stale-prefetched snapshot
       // immediately so cards/hero don't wait on slow CORS proxies.
-      if (!team._renderedOnce) {
-        let earlyData = earlyCached.team ? { team: earlyCached.team } : null;
-        let earlyEvents = earlyCached.events || [];
-        if (!earlyData || !earlyEvents.length) {
-          const earlyStale = await STL.api.peekStalePrefetch(team);
-          if (earlyStale) {
-            if (!earlyData && earlyStale.team) earlyData = { team: earlyStale.team };
-            if (!earlyEvents.length && earlyStale.events) earlyEvents = earlyStale.events;
-          }
-        }
-        if (earlyData) {
-          const earlyState = STL.api._computeTeamState(team, earlyEvents);
-          await STL.render.renderTeam(team, earlyData, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true, isEarlyCache: true });
+      if (!team._renderedOnce && !data) {
+        const earlyStale = await STL.api.peekStalePrefetch(team);
+        if (earlyStale && earlyStale.team) {
+          const earlyState = STL.api._computeTeamState(team, earlyStale.events || []);
+          await STL.render.renderTeam(team, { team: earlyStale.team }, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true, isEarlyCache: true });
           team._renderedOnce = true;
           STL.api._notifyHeroPaint();
         }
       }
 
-      // Parallelize /teams/{id} and /schedule instead of awaiting sequentially.
-      const [teamRes, schedRes] = await Promise.all([
-        STL.api.fetchWithFallback(baseUrl).then(async function(resp) {
+      // Start /schedule and (only if /api/quick-teams hasn't already provided it) /teams/{id} in parallel.
+      // Whenever /teams/{id} resolves first, immediately paint the record/tile without waiting on /schedule!
+      const schedPromise = STL.api.fetchWithFallback(baseUrl + '/schedule').then(async function(schedResp) {
+        if (!schedResp.ok) return null;
+        return schedResp.json();
+      }).catch(function() { return null; });
+
+      let teamPromise;
+      if (data && data.team) {
+        teamPromise = Promise.resolve(data);
+      } else {
+        teamPromise = STL.api.fetchWithFallback(baseUrl).then(async function(resp) {
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          return resp.json();
+          const json = await resp.json();
+          if (json && json.team) {
+            data = json;
+            STL.api.writeEspnCache(team, json.team, null);
+            const fallbackEvs = STL.api.readEspnCache(team, true).events || [];
+            const quickState = STL.api._computeTeamState(team, fallbackEvs);
+            await STL.render.renderTeam(team, json, quickState.lastEvent, quickState.nextEvent, { skipNetwork: true });
+            team._renderedOnce = true;
+            STL.api._notifyHeroPaint();
+          }
+          return json;
         }).catch(function(e) {
           loadError = e;
           return null;
-        }),
-        STL.api.fetchWithFallback(baseUrl + '/schedule').then(async function(schedResp) {
-          if (!schedResp.ok) return null;
-          return schedResp.json();
-        }).catch(function() { return null; })
-      ]);
+        });
+      }
+
+      const [teamRes, schedRes] = await Promise.all([teamPromise, schedPromise]);
       if (teamRes && teamRes.team) {
         data = teamRes;
-        STL.api.writeEspnCache(team, teamRes.team, null);
       }
       if (schedRes) {
         allEvents = schedRes.events || [];
@@ -1381,7 +1424,7 @@ STL.api = {
     }
 
     if (!data || !allEvents.length) {
-      const cached = STL.api.readEspnCache(team);
+      const cached = STL.api.readEspnCache(team, true);
       if (!data && cached.team) data = { team: cached.team };
       if (!allEvents.length && cached.events) allEvents = cached.events;
     }
@@ -1404,13 +1447,7 @@ STL.api = {
     let nextEvent = state.nextEvent;
     const completedEvents = state.completedEvents;
 
-    // Wait for MLS standings only for MLS teams so non-MLS teams never block.
-    if (team.sport === 'soccer' && team.leagueSlug === 'usa.1' && window._mlsPromise) {
-      await window._mlsPromise.catch(function() {});
-    }
-
-    // Progressive core paint before secondary enrichments (boxscore, winprob,
-    // gameday lineup, offseason scoreboard scan).
+    // Paint core state + record immediately without blocking on MLS standings or secondary enrichments.
     await STL.render.renderTeam(team, data, lastEvent, nextEvent, { skipNetwork: true });
     team._renderedOnce = true;
     STL.api._notifyHeroPaint();
@@ -1419,6 +1456,10 @@ STL.api = {
     const enrichTasks = [];
     let didEnrich = false;
 
+    if (team.sport === 'soccer' && team.leagueSlug === 'usa.1' && window._mlsPromise) {
+      didEnrich = true;
+      enrichTasks.push(window._mlsPromise.catch(function() {}));
+    }
     if (completedEvents.length === 0 && team.sport === 'baseball') {
       didEnrich = true;
       enrichTasks.push(STL.api.fetchMlbPrevFinal(team));
@@ -2233,9 +2274,9 @@ STL.api = {
   /* Asia baseball: NPB and KBO via server/prefetched JSON (with official
      box scores, splits, streaks, and team stats) plus live worker/API fallback. */
 
-  fetchAsiaBaseball: async function(team) {
+  fetchAsiaBaseball: async function(team, opts) {
     try {
-      await STL.api.fetchNpb(team);
+      await STL.api.fetchNpb(team, opts);
     } catch (e) {
       STL.render.renderManual(team);
     }
@@ -2243,14 +2284,14 @@ STL.api = {
 
   _npbLast: null,
 
-  fetchNpbLastGame: async function() {
+  fetchNpbLastGame: async function(force) {
     const now = Date.now();
-    if (STL.api._npbLast && now - STL.api._npbLast.at < 15 * 60000) {
+    if (!force && STL.api._npbLast && now - STL.api._npbLast.at < 15 * 60000) {
       return STL.api._npbLast.data;
     }
     let data = null;
     try {
-      const apiResp = await STL.api.fetchWithTimeout('/api/npb-eagles', 6500);
+      const apiResp = await STL.api.fetchWithTimeout('/api/npb-eagles' + (force ? '?refresh=1' : ''), 5500, { cache: 'no-store' });
       if (apiResp.ok) data = await apiResp.json();
     } catch (e) {}
     if (!data) {
@@ -2262,10 +2303,22 @@ STL.api = {
     return data;
   },
 
-  fetchNpb: async function(team) {
+  fetchNpb: async function(team, opts) {
+    const force = !!(opts && opts.force);
+    const snapKey = 'stl_npb_card_v1';
+    if (!team._renderedOnce) {
+      try {
+        const snap = JSON.parse(localStorage.getItem(snapKey));
+        if (snap && snap.data) {
+          STL.render.renderAsiaCard(team, snap.data);
+          team._renderedOnce = true;
+        }
+      } catch (e) {}
+    }
+
     let pre = null;
     try {
-      pre = await STL.api.fetchNpbLastGame();
+      pre = await STL.api.fetchNpbLastGame(force);
     } catch (e) {}
 
     const cacheKey = 'npb_pl_standings';
@@ -2273,12 +2326,14 @@ STL.api = {
     let us = null;
     try {
       let rows = null;
-      try {
-        const cached = JSON.parse(localStorage.getItem(cacheKey));
-        if (cached && Date.now() < cached.expiry) rows = cached.data;
-      } catch (e) {}
+      if (!force) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey));
+          if (cached && Date.now() < cached.expiry) rows = cached.data;
+        } catch (e) {}
+      }
       if (!rows) {
-        const text = await STL.api.fetchTextWithTimeout('https://npb-result.ant-npb.workers.dev/api/pl', 6500);
+        const text = await STL.api.fetchTextWithTimeout('https://npb-result.ant-npb.workers.dev/api/pl', 5000);
         rows = JSON.parse(text);
         try { localStorage.setItem(cacheKey, JSON.stringify({ data: rows, expiry: Date.now() + ttlMs })); } catch (e) {}
       }
@@ -2316,18 +2371,20 @@ STL.api = {
     if (pre && pre.lastGame && pre.lastGame.text) st.lastGame = pre.lastGame;
     if (pre && pre.nextGame && pre.nextGame.text) st.nextGame = pre.nextGame;
     STL.render.renderAsiaCard(team, st);
+    team._renderedOnce = true;
+    try { localStorage.setItem(snapKey, JSON.stringify({ data: st, at: Date.now() })); } catch (e) {}
   },
 
   _kboLast: null,
 
-  fetchKboLastGame: async function() {
+  fetchKboLastGame: async function(force) {
     const now = Date.now();
-    if (STL.api._kboLast && now - STL.api._kboLast.at < 15 * 60000) {
+    if (!force && STL.api._kboLast && now - STL.api._kboLast.at < 15 * 60000) {
       return STL.api._kboLast.data;
     }
     let data = null;
     try {
-      const apiResp = await STL.api.fetchWithTimeout('/api/kbo-dinos', 6500);
+      const apiResp = await STL.api.fetchWithTimeout('/api/kbo-dinos' + (force ? '?refresh=1' : ''), 5500, { cache: 'no-store' });
       if (apiResp.ok) data = await apiResp.json();
     } catch (e) {}
     if (!data) {
@@ -2339,10 +2396,22 @@ STL.api = {
     return data;
   },
 
-  fetchKboLive: async function(team) {
+  fetchKboLive: async function(team, opts) {
+    const force = !!(opts && opts.force);
+    const snapKey = 'stl_kbo_card_v1';
+    if (!team._renderedOnce) {
+      try {
+        const snap = JSON.parse(localStorage.getItem(snapKey));
+        if (snap && snap.data) {
+          STL.render.renderAsiaCard(team, snap.data);
+          team._renderedOnce = true;
+        }
+      } catch (e) {}
+    }
+
     let pre = null;
     try {
-      const lg = await STL.api.fetchKboLastGame();
+      const lg = await STL.api.fetchKboLastGame(force);
       if (lg) pre = lg;
     } catch (e) {}
     const attachLast = function(st) {
@@ -2351,7 +2420,10 @@ STL.api = {
       return st;
     };
     if (pre && pre.standings && ((pre.standings.wins || 0) + (pre.standings.losses || 0) > 0)) {
-      STL.render.renderAsiaCard(team, attachLast(Object.assign({}, pre.standings)));
+      const cardData = attachLast(Object.assign({}, pre.standings));
+      STL.render.renderAsiaCard(team, cardData);
+      team._renderedOnce = true;
+      try { localStorage.setItem(snapKey, JSON.stringify({ data: cardData, at: Date.now() })); } catch (e) {}
       return;
     }
     const cacheKey = 'kbo_standings_html';
@@ -2365,12 +2437,14 @@ STL.api = {
     };
     try {
       let html = null;
-      try {
-        const cached = JSON.parse(localStorage.getItem(cacheKey));
-        if (cached && Date.now() < cached.expiry) html = cached.data;
-      } catch (e) {}
+      if (!force) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey));
+          if (cached && Date.now() < cached.expiry) html = cached.data;
+        } catch (e) {}
+      }
       if (!html) {
-        html = await STL.api.fetchTextWithTimeout('https://eng.koreabaseball.com/Standings/TeamStandings.aspx', 6500);
+        html = await STL.api.fetchTextWithTimeout('https://eng.koreabaseball.com/Standings/TeamStandings.aspx', 5000);
         try { localStorage.setItem(cacheKey, JSON.stringify({ data: html, expiry: Date.now() + ttlMs })); } catch (e) {}
       }
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -2388,14 +2462,16 @@ STL.api = {
         return c ? c.textContent.trim() : null;
       };
       const games = parseInt(val('GAMES')) || 0;
-      const st = {
+      const st = attachLast({
         wins: parseInt(val('W')), losses: parseInt(val('L')), ties: parseInt(val('D')) || 0,
         pct: val('PCT') ? String(val('PCT')).replace(/^0/, '') : '',
         rank: parseInt(val('RK')), leagueName: 'KBO League',
         gb: val('GB'), streak: val('STREAK'),
         remaining: games ? 144 - games : null
-      };
-      STL.render.renderAsiaCard(team, attachLast(st));
+      });
+      STL.render.renderAsiaCard(team, st);
+      team._renderedOnce = true;
+      try { localStorage.setItem(snapKey, JSON.stringify({ data: st, at: Date.now() })); } catch (e) {}
     } catch (e) {
       fallback();
     }
@@ -2405,16 +2481,17 @@ STL.api = {
      and localStorage fallback. Supports dynamic live-game refresh TTL. */
   _ambushCache: null,
 
-  fetchAmbushData: async function() {
+  fetchAmbushData: async function(force) {
     if (window.STL && STL.shared && STL.shared.fetchAmbush) {
-      return STL.shared.fetchAmbush({ need: ['standings', 'schedule', 'boxscore', 'stats'] });
+      return STL.shared.fetchAmbush({ need: ['standings', 'schedule', 'boxscore', 'stats'], force: !!force });
     }
     const resp = await STL.api.fetchWithTimeout('data/ambush.json', 5000, { cache: 'no-store' });
     if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'error'));
     return resp.json();
   },
 
-  fetchAmbush: async function(team) {
+  fetchAmbush: async function(team, opts) {
+    const force = !!(opts && opts.force);
     const cacheKey = 'stl_ambush_v1';
     let painted = !!team._renderedOnce;
     if (!painted) {
@@ -2429,7 +2506,7 @@ STL.api = {
       } catch (e) {}
     }
     try {
-      const data = await STL.api.fetchAmbushData();
+      const data = await STL.api.fetchAmbushData(force);
       if (!data || !data.ambushStanding) throw new Error('Ambush data unavailable');
       STL.render.renderAmbushCard(team, data);
       team._renderedOnce = true;
