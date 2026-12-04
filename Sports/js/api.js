@@ -274,6 +274,8 @@ STL.api = {
       const matches = await STL.api.fetchMlsMatches();
       if (!matches || !matches.length) return;
 
+      const finals = [];
+      let latestMs = 0;
       const std = {};
       for (const m of matches) {
         if (m.match_status !== 'finalWhistle') continue;
@@ -281,6 +283,9 @@ STL.api = {
         const hc = m.home_team_three_letter_code;
         const ac = m.away_team_three_letter_code;
         if (!hc || !ac) continue;
+        const ts = m.planned_kickoff_time ? new Date(m.planned_kickoff_time).getTime() : 0;
+        if (isFinite(ts) && ts > latestMs) latestMs = ts;
+        finals.push({ hc: hc, ac: ac, hg: m.home_team_goals, ag: m.away_team_goals, ts: isFinite(ts) ? ts : 0 });
         for (const id of [hc, ac]) {
           if (!std[id]) std[id] = { w: 0, l: 0, d: 0, pts: 0 };
         }
@@ -290,13 +295,50 @@ STL.api = {
       }
 
       const west = STL.config.MLSWEST.map(function(t) {
-        return { id: t.espn, pts: (std[t.code] || { pts: 0 }).pts };
+        return { id: t.espn, code: t.code, pts: (std[t.code] || { pts: 0 }).pts };
       });
       west.sort(function(a, b) { return b.pts - a.pts || a.id.localeCompare(b.id); });
+      const currRankMap = {};
       west.forEach(function(t, i) {
         window._mlsConfTeams.push({ id: t.id, pts: t.pts });
         window._mlsOverall[t.id] = (i + 1) + STL.utils.suffix(i + 1);
+        currRankMap[t.id] = i + 1;
       });
+
+      window._mlsPrevRanks = {};
+      if (latestMs > 0 && finals.length) {
+        const calcRanksAt = function(cutoffMs) {
+          const pPts = {};
+          let anyBefore = false;
+          for (const f of finals) {
+            if (f.ts && f.ts <= cutoffMs) {
+              anyBefore = true;
+              if (f.hg > f.ag) pPts[f.hc] = (pPts[f.hc] || 0) + 3;
+              else if (f.ag > f.hg) pPts[f.ac] = (pPts[f.ac] || 0) + 3;
+              else { pPts[f.hc] = (pPts[f.hc] || 0) + 1; pPts[f.ac] = (pPts[f.ac] || 0) + 1; }
+            }
+          }
+          if (!anyBefore) return null;
+          const prevWest = STL.config.MLSWEST.map(function(t) {
+            return { id: t.espn, pts: pPts[t.code] || 0 };
+          });
+          prevWest.sort(function(a, b) { return b.pts - a.pts || a.id.localeCompare(b.id); });
+          const out = {};
+          prevWest.forEach(function(t, i) { out[t.id] = i + 1; });
+          return out;
+        };
+        const r14 = calcRanksAt(latestMs - 14 * 86400000);
+        const r21 = calcRanksAt(latestMs - 21 * 86400000);
+        west.forEach(function(t) {
+          if (r14 && r14[t.id] && r14[t.id] !== currRankMap[t.id]) {
+            window._mlsPrevRanks[t.id] = r14[t.id];
+          } else if (r21 && r21[t.id]) {
+            window._mlsPrevRanks[t.id] = r21[t.id];
+          } else if (r14 && r14[t.id]) {
+            window._mlsPrevRanks[t.id] = r14[t.id];
+          }
+        });
+      }
     } catch (e) {}
   },
 
@@ -807,7 +849,7 @@ STL.api = {
   fetchMlbPrevFinal: async function(team) {
     const mlbamId = team.mlbamId;
     if (!mlbamId) return;
-    const cacheKey = 'mlb_prevfinal_v3_' + mlbamId;
+    const cacheKey = 'mlb_prevfinal_v4_' + mlbamId;
     const ttlMs = 6 * 3600000;
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey));
@@ -859,14 +901,14 @@ STL.api = {
           dateLabel = months[dt.getMonth()] + ' ' + dt.getDate();
         } catch (e) {}
         const [stData, boxData] = await Promise.all([
-          STL.api.fetchWithFallback('https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=' + yr + '&standingsTypes=regularSeason')
+          STL.api.fetchWithFallback('https://statsapi.mlb.com/api/v1/standings?leagueId=103,104&season=' + yr + '&standingsTypes=regularSeason&hydrate=division')
             .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
           g.gamePk
             ? STL.api.fetchWithFallback('https://statsapi.mlb.com/api/v1/game/' + g.gamePk + '/boxscore')
                 .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; })
             : Promise.resolve(null)
         ]);
-        let splits = null;
+        let splits = null, prevStanding = '', prevStreak = null, prevLastTen = null;
         try {
           if (stData) {
             outer: for (const div of (stData.records || [])) {
@@ -880,6 +922,17 @@ STL.api = {
                       home: hSr ? (hSr.wins + '-' + hSr.losses) : '',
                       away: aSr ? (aSr.wins + '-' + aSr.losses) : ''
                     };
+                  }
+                  const rk = parseInt(tr.divisionRank, 10);
+                  const divName = (div.division && (div.division.nameShort || div.division.name)) || team.leagueFull || team.league || 'MLB';
+                  if (isFinite(rk) && rk > 0) prevStanding = rk + STL.utils.suffix(rk) + ' in ' + divName;
+                  if (tr.streak && tr.streak.streakCode) {
+                    const sm = String(tr.streak.streakCode).match(/^(W|L)(\d+)$/i);
+                    if (sm) prevStreak = (sm[1].toUpperCase() === 'W' ? 1 : -1) * parseInt(sm[2], 10);
+                  }
+                  const l10 = srs.find(function(s) { return s.type === 'lastTen'; });
+                  if (l10 && l10.wins != null && l10.losses != null) {
+                    prevLastTen = { wins: l10.wins, losses: l10.losses, ties: 0, label: 'L10' };
                   }
                   break outer;
                 }
@@ -968,6 +1021,9 @@ STL.api = {
           season: yr,
           record: { wins: lr.wins || 0, losses: lr.losses || 0, ties: 0 },
           splits: splits,
+          standing: prevStanding,
+          streak: prevStreak,
+          lastTen: prevLastTen,
           boxScore: boxScore,
           lastGame: {
             text: res + ' ' + ourScore + '-' + oppScore + ' ' + (ours === home ? 'vs' : '@') + ' ' + oppAbbr +
@@ -1190,6 +1246,7 @@ STL.api = {
     let compWins = 0, compLosses = 0, compDraws = 0, compOtl = 0;
     const splitHome = { wins: 0, losses: 0, ties: 0, otLosses: 0 };
     const splitAway = { wins: 0, losses: 0, ties: 0, otLosses: 0 };
+    const recent = [];
     for (const ev of completedEvents) {
       if (STL.api.isPostseason(ev)) continue;
       const ha = ev.competitions[0].competitors.find(function(c) { return String(c.team.id) === String(team.id); });
@@ -1199,17 +1256,21 @@ STL.api = {
       if (ha.winner === true) {
         compWins++;
         if (bucket) bucket.wins++;
+        recent.push('W');
       } else if (opp.winner === true) {
         if (team.sport === 'hockey' && STL.api.isOvertimeGame(ev)) {
           compOtl++;
           if (bucket) bucket.otLosses++;
+          recent.push('OTL');
         } else {
           compLosses++;
           if (bucket) bucket.losses++;
+          recent.push('L');
         }
       } else {
         compDraws++;
         if (bucket) bucket.ties++;
+        recent.push('D');
       }
     }
     const computedRecord = { wins: compWins, losses: compLosses, ties: compDraws };
@@ -1217,6 +1278,7 @@ STL.api = {
     if (team.sport === 'soccer') computedRecord.points = compWins * 3 + compDraws;
     team._computedRecord = computedRecord;
     team._computedSplits = { home: splitHome, away: splitAway };
+    team._computedRecent = recent;
 
     return { lastEvent: lastEvent, nextEvent: nextEvent, completedEvents: completedEvents };
   },
@@ -1257,7 +1319,7 @@ STL.api = {
     const earlyCached = !team._renderedOnce ? STL.api.readEspnCache(team) : { team: null, events: null };
     if (!team._renderedOnce && earlyCached.team) {
       const earlyState = STL.api._computeTeamState(team, earlyCached.events || []);
-      await STL.render.renderTeam(team, { team: earlyCached.team }, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true });
+      await STL.render.renderTeam(team, { team: earlyCached.team }, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true, isEarlyCache: true });
       team._renderedOnce = true;
       STL.api._notifyHeroPaint();
     }
@@ -1284,7 +1346,7 @@ STL.api = {
         }
         if (earlyData) {
           const earlyState = STL.api._computeTeamState(team, earlyEvents);
-          await STL.render.renderTeam(team, earlyData, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true });
+          await STL.render.renderTeam(team, earlyData, earlyState.lastEvent, earlyState.nextEvent, { skipNetwork: true, isEarlyCache: true });
           team._renderedOnce = true;
           STL.api._notifyHeroPaint();
         }

@@ -3,6 +3,7 @@ window.STL = window.STL || {};
 window._lineupOpen = {};
 window._mlsOverall = {};
 window._mlsConfTeams = [];
+window._mlsPrevRanks = {};
 
 var refreshTimer = null;
 var isRefreshing = false;
@@ -64,6 +65,7 @@ STL.dashboard = {
     try {
       window._mlsOverall = {};
       window._mlsConfTeams = [];
+      window._mlsPrevRanks = {};
       const needsMls = teams.some(function(t) { return t.sport === 'soccer' && t.leagueSlug === 'usa.1'; });
       window._mlsPromise = needsMls ? STL.api.fetchMlsStandings() : null;
       const livePromise = STL.api.enrichLiveScores();

@@ -2,6 +2,20 @@ window.STL = window.STL || {};
 
 STL.render = {
 
+  trendArrowHtml: function(trend) {
+    if (!trend || !trend.headNote) return '';
+    const cls = trend.dir === 'up' ? 'trend-up' : 'trend-down';
+    const esc = STL.utils.escHtml;
+    return '<span class="trend-arrow ' + cls + '" title="' + esc(trend.title) + '" aria-label="' + esc(trend.title) + '">' + esc(trend.headNote) + '</span>';
+  },
+
+  trendInlineHtml: function(trend) {
+    if (!trend || !trend.rowNote) return '';
+    const cls = trend.dir === 'up' ? 'trend-up' : 'trend-down';
+    const esc = STL.utils.escHtml;
+    return ' <span class="trend-inline ' + cls + '" title="' + esc(trend.title) + '">' + esc(trend.rowNote) + '</span>';
+  },
+
   buildCards: function(teams) {
     const grid = document.getElementById('cardGrid');
     grid.innerHTML = '';
@@ -288,7 +302,6 @@ STL.render = {
     const record = t.record && t.record.items ? t.record.items[0] : null;
     const statsArr = record ? (record.stats || []) : [];
     let standingSummary = team.standingOverride || t.standingSummary || '';
-    standingSummary = standingSummary.replace('NL Cent', 'NL Central');
 
     const apiWins = STL.utils.findStat(statsArr, 'wins') || 0;
     const apiLosses = STL.utils.findStat(statsArr, 'losses') || 0;
@@ -300,6 +313,10 @@ STL.render = {
     // so prefer the pinned previous-season final, else the API record —
     // otherwise the card would wrongly show 0-0 instead of e.g. 77-85.
     const prev = (rcGames === 0) ? team._prevFinal : null;
+    if (!standingSummary && prev && prev.standing) {
+      standingSummary = prev.standing;
+    }
+    standingSummary = standingSummary.replace('NL Cent', 'NL Central');
     const wins = prev ? prev.record.wins : (rcGames > 0 ? rc.wins : apiWins);
     const losses = prev ? prev.record.losses : (rcGames > 0 ? rc.losses : apiLosses);
     const ties = prev ? (prev.record.ties || 0) : (rcGames > 0 ? rc.ties : apiTies);
@@ -316,8 +333,11 @@ STL.render = {
       regLosses = Math.max(0, losses - Math.max(0, dispOtl - detectedOtl));
     }
     const pts = rc && rc.points !== undefined ? rc.points : apiPts;
-    const streakVal = (team._computedStreak !== undefined && rcGames > 0) ? team._computedStreak : STL.utils.findStat(statsArr, 'streak');
+    const streakVal = (team._computedStreak !== undefined && rcGames > 0)
+      ? team._computedStreak
+      : (prev && prev.streak != null ? prev.streak : STL.utils.findStat(statsArr, 'streak'));
 
+    let usedRawMlsFallback = false;
     if (standingSummary.includes('in MLS') && team.sport === 'soccer') {
       if (rc && window._mlsConfTeams && window._mlsConfTeams.length) {
         var adjusted = window._mlsConfTeams.map(function(t) { return { id: t.id, pts: t.id === String(team.id) ? rc.points : t.pts }; });
@@ -325,6 +345,7 @@ STL.render = {
         var confRank = adjusted.findIndex(function(t) { return t.id === String(team.id); }) + 1;
         standingSummary = confRank + STL.utils.suffix(confRank) + ' in Western Conference';
       } else {
+        usedRawMlsFallback = true;
         standingSummary = standingSummary.replace('in MLS', 'in Western Conference');
       }
     }
@@ -414,8 +435,40 @@ STL.render = {
       if (r.statusText) { statusText = r.statusText; statusClass = r.statusClass; }
     }
 
+    let seasonRate = null;
+    if (totalDecisions > 0) {
+      if (team.sport === 'soccer') seasonRate = (wins * 3 + ties) / (totalDecisions * 3);
+      else if (team.sport === 'hockey') seasonRate = (wins * 2 + dispOtl) / (totalDecisions * 2);
+      else seasonRate = (wins + 0.5 * ties) / totalDecisions;
+    }
+    let mlsRankShift = null;
+    if (team.sport === 'soccer' && team.leagueSlug === 'usa.1' && !usedRawMlsFallback) {
+      const currMlsRank = STL.utils.parseStandingRank(standingSummary);
+      const prevMlsRank = window._mlsPrevRanks && window._mlsPrevRanks[String(team.id)];
+      if (currMlsRank && prevMlsRank && prevMlsRank !== currMlsRank) {
+        mlsRankShift = { delta: prevMlsRank - currMlsRank, curr: currMlsRank, prev: prevMlsRank };
+      }
+    }
+    const recentInput = (rcGames > 0 && Array.isArray(team._computedRecent) && team._computedRecent.length)
+      ? team._computedRecent
+      : (prev && prev.lastTen ? prev.lastTen : null);
+    const trend = STL.utils.computeTeamTrend({
+      cardClass: team.cardClass,
+      sport: team.sport,
+      standing: standingSummary,
+      rankShift: mlsRankShift,
+      skipSnapshot: !!(opts && opts.isEarlyCache) || usedRawMlsFallback,
+      seasonRate: seasonRate,
+      gp: totalDecisions,
+      recent: recentInput,
+      streak: streakVal
+    });
+
     document.getElementById('record-' + team.cardClass).textContent = recordStr;
-    if (headSub) headSub.textContent = recordStr;
+    if (headSub) {
+      const arrow = STL.render.trendArrowHtml(trend);
+      headSub.innerHTML = STL.utils.escHtml(recordStr) + (arrow ? ' ' + arrow : '');
+    }
     const headNext = document.getElementById('headNext-' + team.cardClass);
 
     const pointsRow = document.getElementById('pointsRow-' + team.cardClass);
@@ -432,7 +485,7 @@ STL.render = {
     const standingEl = document.getElementById('standing-' + team.cardClass);
     if (standingSummary) {
       standingRow.style.display = '';
-      standingEl.textContent = standingSummary;
+      standingEl.innerHTML = STL.utils.escHtml(standingSummary) + STL.render.trendInlineHtml(trend);
     } else {
       standingRow.style.display = 'none';
     }
@@ -628,10 +681,32 @@ STL.render = {
     let rec = w + '-' + l + '-' + t;
     if (st.pct) rec += ' (' + st.pct + ')';
     document.getElementById('record-' + team.cardClass).textContent = rec;
+    const wNum = Number(st.wins), lNum = Number(st.losses), tNum = Number(st.ties || 0);
+    const gpAsia = (isFinite(wNum) && isFinite(lNum)) ? (wNum + lNum + (isFinite(tNum) ? tNum : 0)) : 0;
+    const asiaRate = gpAsia > 0 ? (wNum + 0.5 * (isFinite(tNum) ? tNum : 0)) / gpAsia : null;
+    let asiaStreak = null;
+    if (st.streak) {
+      const sStr = String(st.streak).trim();
+      const sm1 = sStr.match(/^(W|L|Won|Lost)\s*(\d+)$/i);
+      const sm2 = !sm1 ? sStr.match(/^(\d+)\s*(W|L)$/i) : null;
+      if (sm1) asiaStreak = (/^W/i.test(sm1[1]) ? 1 : -1) * parseInt(sm1[2], 10);
+      else if (sm2) asiaStreak = (/^W/i.test(sm2[2]) ? 1 : -1) * parseInt(sm2[1], 10);
+    }
+    const asiaTrend = STL.utils.computeTeamTrend({
+      cardClass: team.cardClass,
+      sport: team.sport,
+      rank: st.rank != null ? parseInt(st.rank, 10) : null,
+      seasonRate: asiaRate,
+      gp: gpAsia,
+      streak: asiaStreak
+    });
     // Collapsed card header: show the record (and standing) like renderTeam
     // does — otherwise the header stays "—" with an empty sub-line.
     const headSub = document.getElementById('headSub-' + team.cardClass);
-    if (headSub) headSub.textContent = rec;
+    if (headSub) {
+      const arrow = STL.render.trendArrowHtml(asiaTrend);
+      headSub.innerHTML = esc(rec) + (arrow ? ' ' + arrow : '');
+    }
     const headNext = document.getElementById('headNext-' + team.cardClass);
     if (headNext) {
       let hn = '';
@@ -651,6 +726,7 @@ STL.render = {
       if (st.gb != null && String(st.gb) !== '-' && String(st.gb) !== '0' && String(st.gb) !== '0.0') {
         s += ' · ' + esc(st.gb) + ' GB';
       }
+      s += STL.render.trendInlineHtml(asiaTrend);
       if (st.note) s += '<br><span style="color:var(--card-mute);font-weight:400;">' + esc(st.note) + '</span>';
       standingEl.innerHTML = s;
     } else {
@@ -759,10 +835,6 @@ STL.render = {
       rec += ' (' + (w / gp).toFixed(3).replace(/^0/, '') + ')';
     }
 
-    const headSub = document.getElementById('headSub-' + team.cardClass);
-    if (headSub) headSub.textContent = rec;
-    document.getElementById('record-' + team.cardClass).textContent = rec;
-
     const rkNum = parseInt(std.rank, 10);
     let standingStr = '';
     if (isFinite(rkNum) && rkNum > 0) {
@@ -772,6 +844,41 @@ STL.render = {
       standingStr,
       (std.gf != null && std.ga != null) ? (std.gf + ' GF / ' + std.ga + ' GA' + (std.diff ? ' (' + std.diff + ' GD)' : '')) : ''
     ].filter(Boolean).join(' · ');
+
+    const rawAmbushStreak = String(std.streak || ts.streak || '').trim();
+    let ambushStreak = null;
+    const am1 = rawAmbushStreak.match(/^(W|L|OTL|OT)\s*(\d+)$/i);
+    const am2 = !am1 ? rawAmbushStreak.match(/^(\d+)\s*(W|L|OTL|OT)$/i) : null;
+    if (am1) ambushStreak = (/^W/i.test(am1[1]) ? 1 : -1) * parseInt(am1[2], 10);
+    else if (am2) ambushStreak = (/^W/i.test(am2[2]) ? 1 : -1) * parseInt(am2[1], 10);
+
+    let ambushRecent = [];
+    if (Array.isArray(data.schedule) && data.schedule.length) {
+      ambushRecent = data.schedule
+        .filter(function(g) { return g && g.isFinal && g.result && !/preseason/i.test(g.gameType || ''); })
+        .sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })
+        .map(function(g) { return g.result; });
+    } else if (lastGame && lastGame.isFinal && lastGame.result) {
+      ambushRecent = [lastGame.result];
+    }
+    const ambushRate = gp > 0 ? (std.points != null ? (std.points / (gp * 3)) : ((w * 3 + otl) / (gp * 3))) : null;
+    const ambushTrend = STL.utils.computeTeamTrend({
+      cardClass: team.cardClass,
+      sport: 'soccer',
+      isMasl: true,
+      rank: (isFinite(rkNum) && rkNum > 0) ? rkNum : null,
+      seasonRate: ambushRate,
+      gp: gp,
+      recent: ambushRecent,
+      streak: ambushStreak
+    });
+
+    const headSub = document.getElementById('headSub-' + team.cardClass);
+    if (headSub) {
+      const arrow = STL.render.trendArrowHtml(ambushTrend);
+      headSub.innerHTML = esc(rec) + (arrow ? ' ' + arrow : '');
+    }
+    document.getElementById('record-' + team.cardClass).textContent = rec;
 
     const pointsRow = document.getElementById('pointsRow-' + team.cardClass);
     const pointsEl = document.getElementById('points-' + team.cardClass);
@@ -789,7 +896,7 @@ STL.render = {
     if (standingRow && standingEl) {
       if (standingFull) {
         standingRow.style.display = '';
-        standingEl.textContent = standingFull;
+        standingEl.innerHTML = esc(standingFull) + STL.render.trendInlineHtml(ambushTrend);
       } else {
         standingRow.style.display = 'none';
       }

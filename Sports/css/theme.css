@@ -251,7 +251,21 @@ nav.stlnav { width: 100%; margin-top: 10px; }
 .trecord {
   margin-left: auto; font-family: var(--mono); font-weight: 800;
   font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+  display: inline-flex; align-items: baseline; gap: 5px; flex-shrink: 0;
 }
+.trend-arrow {
+  display: inline-flex; align-items: center; gap: 1px;
+  font-family: var(--mono); font-size: 0.72em; font-weight: 700;
+  line-height: 1; letter-spacing: 0.2px;
+}
+.trend-inline {
+  display: inline-flex; align-items: center; gap: 3px;
+  margin-left: 6px; font-size: 0.9em; font-weight: 700;
+  white-space: nowrap;
+}
+.trend-up { color: #1c7a35; }
+.trend-down { color: var(--danger); }
+html[data-theme="dark"] .trend-up { color: #5fd483; }
 .tsub { font-family: var(--mono); font-size: 0.74rem; color: var(--card-mute); margin-top: 3px; }
 .tstatus { display: inline-block; margin-top: 8px; font-family: var(--mono); font-size: 0.62rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 3px 0; }
 .status-live { color: var(--danger); }
