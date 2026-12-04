@@ -159,12 +159,15 @@ STL.config = {
       id: '23',
       name: 'Pittsburgh Steelers',
       heroName: 'Steelers',
+      tileName: 'Steelers',
+      tileSub: 'NFL',
       league: 'NFL',
       leagueFull: 'AFC North',
       sport: 'football',
       leagueSlug: 'nfl',
       cardClass: 'steelers',
       icon: 'PIT',
+      logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/pit.png',
       links: [
         { text: 'Official Site', href: 'https://www.steelers.com' },
         { text: 'Schedule', href: 'https://www.steelers.com/schedule' },
@@ -174,6 +177,8 @@ STL.config = {
     {
       id: '132',
       name: 'Bayern Munich',
+      tileName: 'Bayern',
+      tileSub: 'Bundesliga',
       noThe: true,
       league: 'Bundesliga',
       leagueFull: 'German Bundesliga',
@@ -181,6 +186,7 @@ STL.config = {
       leagueSlug: 'ger.1',
       cardClass: 'bayern',
       icon: 'FCB',
+      logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/132.png',
       links: [
         { text: 'Official Site', href: 'https://fcbayern.com' },
         { text: 'Schedule', href: 'https://fcbayern.com/en/matches/profis/schedule' },
@@ -190,6 +196,8 @@ STL.config = {
     {
       id: '393',
       name: 'Nottingham Forest',
+      tileName: 'Forest',
+      tileSub: 'EPL',
       noThe: true,
       league: 'EPL',
       leagueFull: 'English Premier League',
@@ -197,6 +205,7 @@ STL.config = {
       leagueSlug: 'eng.1',
       cardClass: 'forest',
       icon: 'NFO',
+      logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/393.png',
       links: [
         { text: 'Official Site', href: 'https://www.nottinghamforest.co.uk' },
         { text: 'Schedule', href: 'https://www.nottinghamforest.co.uk/fixtures' },
@@ -206,6 +215,8 @@ STL.config = {
     {
       id: '7108',
       name: 'Nagoya Grampus',
+      tileName: 'Grampus',
+      tileSub: 'J1 League',
       noThe: true,
       league: 'J1 League',
       leagueFull: 'Japanese J1 League',
@@ -223,6 +234,8 @@ STL.config = {
     {
       id: '22028',
       name: 'Al Kholood',
+      tileName: 'Al Kholood',
+      tileSub: 'SPL',
       noThe: true,
       league: 'SPL',
       leagueFull: 'Saudi Pro League',
@@ -230,6 +243,7 @@ STL.config = {
       leagueSlug: 'ksa.1',
       cardClass: 'kholood',
       icon: 'KHO',
+      logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/22028.png',
       links: [
         { text: 'Official Site', href: 'https://www.spl.com.sa/en/teams/3111/al-kholood/overview' },
         { text: 'Schedule', href: 'https://www.espn.com/soccer/team/fixtures/_/id/22028/al-kholood' },
@@ -239,12 +253,15 @@ STL.config = {
     {
       id: '660',
       name: 'USMNT',
+      tileName: 'USMNT',
+      tileSub: 'USA',
       league: 'International',
       leagueFull: "US Men's National Team",
       sport: 'soccer',
       leagueSlug: 'fifa.world',
       cardClass: 'usmnt',
       icon: 'USA',
+      logo: 'https://a.espncdn.com/i/teamlogos/countries/500/usa.png',
       hideWhenIdle: true,
       links: [
         { text: 'Official Site', href: 'https://www.ussoccer.com/mens-national-team' },
@@ -255,12 +272,15 @@ STL.config = {
     {
       id: '481',
       name: 'DFB',
+      tileName: 'DFB',
+      tileSub: 'Germany',
       league: 'International',
       leagueFull: "Germany Men's National Team",
       sport: 'soccer',
       leagueSlug: 'fifa.world',
       cardClass: 'germany',
       icon: 'GER',
+      logo: 'https://a.espncdn.com/i/teamlogos/countries/500/ger.png',
       hideWhenIdle: true,
       links: [
         { text: 'Official Site', href: 'https://www.dfb.de/en/national-teams/mens-national-team' },
@@ -271,12 +291,15 @@ STL.config = {
     {
       id: '2565',
       name: 'SIUE Cougars',
+      tileName: 'SIUE',
+      tileSub: 'MBB',
       league: "NCAA Men's Basketball",
       leagueFull: 'OVC',
       sport: 'basketball',
       leagueSlug: 'mens-college-basketball',
       cardClass: 'cougars',
       icon: 'SIUE',
+      logo: 'https://a.espncdn.com/i/teamlogos/ncaa/500/2565.png',
       links: [
         { text: 'Official Site', href: 'https://www.siuecougars.com/sports/mens-basketball' },
         { text: 'Schedule', href: 'https://www.siuecougars.com/sports/mens-basketball/schedule' },
@@ -286,12 +309,15 @@ STL.config = {
     {
       id: '17412',
       name: 'SIUE Cougars',
+      tileName: 'SIUE',
+      tileSub: 'Soccer',
       league: "NCAA Men's Soccer",
       leagueFull: 'OVC',
       sport: 'soccer',
       leagueSlug: 'usa.ncaa.m.1',
       cardClass: 'cougars-soccer',
       icon: 'SIUE',
+      logo: 'https://a.espncdn.com/i/teamlogos/ncaa/500/2565.png',
       links: [
         { text: 'Official Site', href: 'https://www.siuecougars.com/sports/mens-soccer' },
         { text: 'Schedule', href: 'https://www.siuecougars.com/sports/mens-soccer/schedule' },
@@ -302,6 +328,8 @@ STL.config = {
       id: 'k7jKWoy8UrOryizZ23iuaJJCzZJ3',
       name: 'SIUE Cougars',
       heroName: 'SIUE Club Hockey',
+      tileName: 'SIUE',
+      tileSub: 'Hockey',
       noThe: true,
       league: 'ACHA Club Hockey',
       leagueFull: 'MACHA',
@@ -309,6 +337,7 @@ STL.config = {
       leagueSlug: 'acha',
       cardClass: 'cougars-hockey',
       icon: 'SIUE',
+      logo: 'https://firebasestorage.googleapis.com/v0/b/optimx-sports.appspot.com/o/teams%2Fk7jKWoy8UrOryizZ23iuaJJCzZJ3%2FteamLogo_512_1600x900.png?alt=media&token=c78f38c9-ca09-41f5-9cea-f4e2fe52b528',
       optimx: true,
       links: [
         { text: 'Official Site', href: 'https://www.siuecougarshockey.com' },
@@ -320,6 +349,8 @@ STL.config = {
     {
       id: 'dinos',
       name: 'NC Dinos',
+      tileName: 'NC Dinos',
+      tileSub: 'KBO',
       league: 'KBO',
       leagueFull: 'KBO League',
       sport: 'baseball',
@@ -345,6 +376,8 @@ STL.config = {
     {
       id: 'eagles-npb',
       name: 'Rakuten Eagles',
+      tileName: 'Rakuten',
+      tileSub: 'NPB',
       league: 'NPB',
       leagueFull: 'Pacific League',
       sport: 'baseball',

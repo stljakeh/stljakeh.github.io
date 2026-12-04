@@ -16,11 +16,129 @@ STL.render = {
     return ' <span class="trend-inline ' + cls + '" title="' + esc(trend.title) + '">' + esc(trend.rowNote) + '</span>';
   },
 
+  isOthersMode: function() {
+    return !!(window._useOtherTeams && document.getElementById('logoGrid'));
+  },
+
+  selectOtherTeam: function(cardClass, opts) {
+    if (!STL.render.isOthersMode()) return;
+    const prev = window._selectedOtherTeam || null;
+    let next = cardClass || null;
+    if (next && next === prev && !(opts && opts.force)) {
+      next = null;
+    }
+    if (next) {
+      const targetTile = document.getElementById('logoTile-' + next);
+      const targetCard = document.getElementById('card-' + next);
+      if (!targetTile || !targetCard || targetCard.classList.contains('idle-hidden')) {
+        next = null;
+      }
+    }
+    window._selectedOtherTeam = next;
+
+    const logoGrid = document.getElementById('logoGrid');
+    if (logoGrid) {
+      logoGrid.querySelectorAll('.logo-tile').forEach(function(tile) {
+        const active = tile.dataset.card === next;
+        tile.classList.toggle('active', active);
+        tile.setAttribute('aria-expanded', active ? 'true' : 'false');
+      });
+    }
+
+    const grid = document.getElementById('cardGrid');
+    let selectedCard = null;
+    if (grid) {
+      grid.querySelectorAll('.teamcard').forEach(function(card) {
+        const sel = !!(next && card.id === 'card-' + next && !card.classList.contains('idle-hidden'));
+        card.classList.toggle('other-selected', sel);
+        card.classList.toggle('open', sel);
+        const btn = card.querySelector('.details-btn');
+        if (btn) btn.textContent = sel ? '\u2013 close' : '+ details';
+        if (sel) selectedCard = card;
+      });
+    }
+
+    const promptEl = document.getElementById('otherPrompt');
+    if (promptEl) {
+      promptEl.style.display = next ? 'none' : '';
+    }
+
+    if (selectedCard) {
+      if (window.STL && STL.dashboard && STL.dashboard.updateCountdowns) {
+        STL.dashboard.updateCountdowns();
+      }
+      if (!(opts && opts.skipScroll)) {
+        requestAnimationFrame(function() {
+          const rect = selectedCard.getBoundingClientRect();
+          if (rect.bottom > window.innerHeight - 12 || rect.top < 0) {
+            selectedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+    }
+  },
+
+  syncOtherTile: function(team, recText, statusClass) {
+    if (!STL.render.isOthersMode()) return;
+    const tile = document.getElementById('logoTile-' + team.cardClass);
+    if (!tile) return;
+    const isLive = String(statusClass || '').includes('status-live');
+    tile.classList.toggle('is-live', isLive);
+    tile.classList.toggle('is-offseason', String(statusClass || '').includes('status-offseason'));
+    const liveBadge = document.getElementById('tileLive-' + team.cardClass);
+    if (liveBadge) liveBadge.style.display = isLive ? '' : 'none';
+    const recEl = document.getElementById('tileRec-' + team.cardClass);
+    if (recEl) {
+      const compact = recText ? String(recText).replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
+      recEl.textContent = compact || '\u2014';
+    }
+  },
+
   buildCards: function(teams) {
     const grid = document.getElementById('cardGrid');
+    const logoGrid = document.getElementById('logoGrid');
+    const othersMode = STL.render.isOthersMode();
     grid.innerHTML = '';
+    if (logoGrid) logoGrid.innerHTML = '';
     const list = teams || STL.dashboard.teamList();
+    const esc = STL.utils.escHtml;
     list.forEach(t => {
+      if (othersMode && logoGrid) {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'logo-tile team-' + t.cardClass;
+        tile.id = 'logoTile-' + t.cardClass;
+        tile.dataset.card = t.cardClass;
+        tile.setAttribute('aria-expanded', 'false');
+        tile.setAttribute('aria-controls', 'card-' + t.cardClass);
+        const tileName = t.tileName || t.heroName || t.name;
+        const tileSub = t.tileSub || t.league;
+        const logoUrl = t.logo ? STL.utils.safeUrl(t.logo) : '';
+        tile.innerHTML =
+          '<span class="logo-tile-live" id="tileLive-' + esc(t.cardClass) + '" style="display:none">LIVE</span>' +
+          '<span class="logo-tile-crest">' +
+            (logoUrl && logoUrl !== '#'
+              ? '<img src="' + esc(logoUrl) + '" alt="' + esc(t.name) + '" loading="lazy" referrerpolicy="no-referrer">'
+              : '') +
+            '<span class="logo-tile-fallback"' + (logoUrl && logoUrl !== '#' ? ' style="display:none"' : '') + '>' + esc(t.icon || '') + '</span>' +
+          '</span>' +
+          '<span class="logo-tile-name">' + esc(tileName) + '</span>' +
+          '<span class="logo-tile-sub">' + esc(tileSub) + '</span>' +
+          '<span class="logo-tile-rec" id="tileRec-' + esc(t.cardClass) + '">&mdash;</span>';
+        const img = tile.querySelector('img');
+        const fb = tile.querySelector('.logo-tile-fallback');
+        if (img && fb) {
+          img.addEventListener('error', function() {
+            img.style.display = 'none';
+            fb.style.display = '';
+          });
+        }
+        tile.addEventListener('click', function() {
+          STL.render.selectOtherTeam(t.cardClass);
+        });
+        logoGrid.appendChild(tile);
+      }
+
       const art = document.createElement('article');
       art.className = 'teamcard team-' + t.cardClass;
       art.id = 'card-' + t.cardClass;
@@ -91,11 +209,18 @@ STL.render = {
     });
     grid.querySelectorAll('.details-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
+        if (STL.render.isOthersMode()) {
+          STL.render.selectOtherTeam(null);
+          return;
+        }
         const card = btn.closest('.teamcard');
         card.classList.toggle('open');
         btn.textContent = card.classList.contains('open') ? '\u2013 close' : '+ details';
       });
     });
+    if (othersMode && window._selectedOtherTeam) {
+      STL.render.selectOtherTeam(window._selectedOtherTeam, { force: true, skipScroll: true });
+    }
   },
 
   renderError: function(team, msg) {
@@ -642,6 +767,7 @@ STL.render = {
       badge.textContent = statusText;
       badge.className = 'tstatus ' + statusClass;
     }
+    STL.render.syncOtherTile(team, recordStr, statusClass);
   },
 
   renderManual: function(team) {
@@ -651,6 +777,7 @@ STL.render = {
     if (iconEl && !iconEl.querySelector('img')) iconEl.textContent = team.icon;
     const badge = document.getElementById('badge-' + team.cardClass);
     if (badge) { badge.textContent = 'Follow'; badge.className = 'tstatus status-active'; }
+    STL.render.syncOtherTile(team, '', 'status-active');
     document.getElementById('record-' + team.cardClass).innerHTML = '<span style="color:var(--card-mute);">live scores coming soon</span>';
     const lg = document.getElementById('lastGame-' + team.cardClass);
     if (lg && lg.parentElement) lg.parentElement.style.display = 'none';
@@ -812,6 +939,9 @@ STL.render = {
       const active = st.remaining == null || parseInt(st.remaining) > 0;
       badge.textContent = active ? 'Active' : 'Offseason';
       badge.className = 'tstatus ' + (active ? 'status-active' : 'status-offseason');
+      STL.render.syncOtherTile(team, rec, badge.className);
+    } else {
+      STL.render.syncOtherTile(team, rec, 'status-active');
     }
   },
 

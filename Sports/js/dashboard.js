@@ -102,7 +102,16 @@ STL.dashboard = {
             else if (cls.includes('status-active')) active.push(card);
             else offseason.push(card);
           }
-          [...live, ...playoffs, ...active, ...offseason].forEach(c => grid.appendChild(c));
+          const ordered = [...live, ...playoffs, ...active, ...offseason];
+          ordered.forEach(c => grid.appendChild(c));
+          const logoGrid = document.getElementById('logoGrid');
+          if (logoGrid) {
+            ordered.forEach(function(c) {
+              const cc = c.id.replace(/^card-/, '');
+              const tile = document.getElementById('logoTile-' + cc);
+              if (tile) logoGrid.appendChild(tile);
+            });
+          }
         }
         STL.dashboard.updateHero();
         STL.dashboard._paintedOnce = true;
@@ -138,10 +147,16 @@ STL.dashboard = {
   },
 
   applyHideWhenIdle: function() {
+    const othersMode = STL.render && STL.render.isOthersMode && STL.render.isOthersMode();
     if (STL.dashboard._idleHidden === false) {
       STL.dashboard.teamList().forEach(t => {
         const card = document.getElementById('card-' + t.cardClass);
-        if (card) card.style.display = '';
+        const tile = document.getElementById('logoTile-' + t.cardClass);
+        if (card) {
+          card.classList.remove('idle-hidden');
+          if (!othersMode) card.style.display = '';
+        }
+        if (tile) tile.style.display = '';
       });
       const note = document.getElementById('idleNote');
       if (note) note.remove();
@@ -150,15 +165,25 @@ STL.dashboard = {
     STL.dashboard.teamList().forEach(t => {
       if (!t.hideWhenIdle) return;
       const card = document.getElementById('card-' + t.cardClass);
+      const tile = document.getElementById('logoTile-' + t.cardClass);
       if (!card) return;
       const badge = card.querySelector('.tstatus');
       const isOff = badge && badge.className.includes('status-offseason');
       const hasNext = !!document.getElementById('nextGame-' + t.cardClass)?.textContent?.trim();
-      card.style.display = (isOff && !hasNext) ? 'none' : '';
+      const shouldHide = !!(isOff && !hasNext);
+      card.classList.toggle('idle-hidden', shouldHide);
+      if (othersMode) {
+        if (tile) tile.style.display = shouldHide ? 'none' : '';
+        if (shouldHide && window._selectedOtherTeam === t.cardClass) {
+          STL.render.selectOtherTeam(null, { skipScroll: true });
+        }
+      } else {
+        card.style.display = shouldHide ? 'none' : '';
+      }
     });
     const hidden = STL.dashboard.teamList().filter(t => {
       const card = document.getElementById('card-' + t.cardClass);
-      return card && card.style.display === 'none';
+      return card && (othersMode ? card.classList.contains('idle-hidden') : card.style.display === 'none');
     }).length;
     const total = STL.dashboard.teamList().length;
     if (hidden > 0 && hidden < total) {
