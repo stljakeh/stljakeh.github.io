@@ -38,10 +38,15 @@ html[data-theme="dark"] .skyline-foot {
 }
 
 /* ---- Others page: uncluttered logo grid + dropdown detail card ---- */
+.shell {
+  min-width: 0;
+}
 .other-logo-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
+  min-width: 0;
   margin-bottom: 12px;
 }
 .other-logo-grid:empty::after {
@@ -55,12 +60,21 @@ html[data-theme="dark"] .skyline-foot {
   color: var(--faint);
   padding: 24px 0;
 }
+.other-cards-stage {
+  width: 100%;
+  min-width: 0;
+}
 .other-cards-stage:empty::after {
   display: none;
 }
 
 .logo-tile {
   position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   appearance: none;
   -webkit-appearance: none;
   font: inherit;
@@ -69,21 +83,34 @@ html[data-theme="dark"] .skyline-foot {
   border: 1px solid rgba(var(--ink-rgb), 0.09);
   border-bottom: 4px solid var(--team, #999);
   border-radius: 14px;
-  padding: 11px 6px 9px;
-  min-height: 92px;
+  text-align: center;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(var(--ink-rgb), 0.07);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.logo-tile-inner {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  text-align: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 94px;
+  padding: 11px 6px 9px;
   gap: 2px;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(var(--ink-rgb), 0.07);
-  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  pointer-events: none;
 }
-.logo-tile:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(var(--ink-rgb), 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .logo-tile:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(var(--ink-rgb), 0.12);
+  }
 }
 .logo-tile:active {
   transform: scale(0.97);
@@ -95,8 +122,16 @@ html[data-theme="dark"] .skyline-foot {
 .logo-tile.active {
   z-index: 2;
   border-color: var(--team, var(--accent));
-  box-shadow: 0 6px 16px rgba(var(--ink-rgb), 0.15), inset 0 0 0 1px var(--team, var(--accent));
+  box-shadow: 0 6px 16px rgba(var(--ink-rgb), 0.15), inset 0 0 0 1.5px var(--team, var(--accent));
   background: linear-gradient(180deg, var(--card) 0%, rgba(var(--ink-rgb), 0.045) 100%);
+}
+.logo-tile.active .logo-tile-inner::after {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--team, var(--accent));
+  margin-top: 3px;
 }
 html[data-theme="dark"] .logo-tile.team-kholood,
 html[data-theme="dark"] .other-cards-stage .team-kholood {
@@ -105,18 +140,6 @@ html[data-theme="dark"] .other-cards-stage .team-kholood {
 html[data-theme="dark"] .logo-tile.team-usmnt,
 html[data-theme="dark"] .other-cards-stage .team-usmnt {
   --team: #7877c2;
-}
-.logo-tile.active::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid var(--team, var(--accent));
 }
 .logo-tile.is-offseason:not(.active) {
   opacity: 0.84;
@@ -131,11 +154,12 @@ html[data-theme="dark"] .other-cards-stage .team-usmnt {
   font-weight: 800;
   letter-spacing: 0.8px;
   color: var(--danger);
+  pointer-events: none;
 }
 
 .logo-tile-crest {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 11px;
   display: flex;
   align-items: center;
@@ -143,44 +167,59 @@ html[data-theme="dark"] .other-cards-stage .team-usmnt {
   margin-bottom: 4px;
   padding: 4px;
   background: rgba(var(--ink-rgb), 0.04);
-  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 html[data-theme="dark"] .logo-tile-crest {
   background: rgba(255, 255, 255, 0.08);
 }
 .logo-tile-crest img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
   display: block;
+  width: 34px;
+  height: 34px;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  flex: 0 0 auto;
 }
 .logo-tile-fallback {
   font-family: var(--mono);
   font-weight: 800;
   font-size: 0.72rem;
   letter-spacing: 0.5px;
+  line-height: 1;
   color: var(--team, var(--card-ink));
 }
 .logo-tile-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
   font-family: var(--serif);
   font-weight: 700;
   font-size: 0.82rem;
   line-height: 1.15;
   color: var(--card-ink);
-  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .logo-tile-sub {
+  display: block;
+  width: 100%;
+  min-width: 0;
   font-family: var(--mono);
   font-size: 0.56rem;
   letter-spacing: 0.9px;
   text-transform: uppercase;
   color: var(--card-mute);
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .logo-tile-rec {
+  display: block;
+  width: 100%;
+  min-width: 0;
   font-family: var(--mono);
   font-size: 0.6rem;
   font-weight: 700;
@@ -188,6 +227,9 @@ html[data-theme="dark"] .logo-tile-crest {
   color: var(--card-ink);
   opacity: 0.82;
   margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .other-prompt {
@@ -202,6 +244,8 @@ html[data-theme="dark"] .logo-tile-crest {
 
 .other-cards-stage .teamcard {
   display: none;
+  width: 100%;
+  min-width: 0;
 }
 .other-cards-stage .teamcard.other-selected:not(.idle-hidden) {
   display: block;
@@ -219,14 +263,20 @@ html[data-theme="dark"] .logo-tile-crest {
     gap: 8px;
   }
   .logo-tile {
+    border-radius: 12px;
+  }
+  .logo-tile-inner {
     padding: 9px 4px 8px;
     min-height: 86px;
-    border-radius: 12px;
   }
   .logo-tile-crest {
     width: 38px;
     height: 38px;
     border-radius: 9px;
+  }
+  .logo-tile-crest img {
+    width: 30px;
+    height: 30px;
   }
   .logo-tile-name {
     font-size: 0.76rem;

@@ -70,7 +70,7 @@ STL.render = {
       if (!(opts && opts.skipScroll)) {
         requestAnimationFrame(function() {
           const rect = selectedCard.getBoundingClientRect();
-          if (rect.bottom > window.innerHeight - 12 || rect.top < 0) {
+          if (rect.top > window.innerHeight - 110 || rect.top < 0) {
             selectedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         });
@@ -115,16 +115,18 @@ STL.render = {
         const tileSub = t.tileSub || t.league;
         const logoUrl = t.logo ? STL.utils.safeUrl(t.logo) : '';
         tile.innerHTML =
-          '<span class="logo-tile-live" id="tileLive-' + esc(t.cardClass) + '" style="display:none">LIVE</span>' +
-          '<span class="logo-tile-crest">' +
-            (logoUrl && logoUrl !== '#'
-              ? '<img src="' + esc(logoUrl) + '" alt="' + esc(t.name) + '" loading="lazy" referrerpolicy="no-referrer">'
-              : '') +
-            '<span class="logo-tile-fallback"' + (logoUrl && logoUrl !== '#' ? ' style="display:none"' : '') + '>' + esc(t.icon || '') + '</span>' +
-          '</span>' +
-          '<span class="logo-tile-name">' + esc(tileName) + '</span>' +
-          '<span class="logo-tile-sub">' + esc(tileSub) + '</span>' +
-          '<span class="logo-tile-rec" id="tileRec-' + esc(t.cardClass) + '">&mdash;</span>';
+          '<span class="logo-tile-inner">' +
+            '<span class="logo-tile-live" id="tileLive-' + esc(t.cardClass) + '" style="display:none">LIVE</span>' +
+            '<span class="logo-tile-crest">' +
+              (logoUrl && logoUrl !== '#'
+                ? '<img src="' + esc(logoUrl) + '" alt="' + esc(t.name) + '" width="34" height="34" decoding="async" referrerpolicy="no-referrer">'
+                : '') +
+              '<span class="logo-tile-fallback"' + (logoUrl && logoUrl !== '#' ? ' style="display:none"' : '') + '>' + esc(t.icon || '') + '</span>' +
+            '</span>' +
+            '<span class="logo-tile-name">' + esc(tileName) + '</span>' +
+            '<span class="logo-tile-sub">' + esc(tileSub) + '</span>' +
+            '<span class="logo-tile-rec" id="tileRec-' + esc(t.cardClass) + '">&mdash;</span>' +
+          '</span>';
         const img = tile.querySelector('img');
         const fb = tile.querySelector('.logo-tile-fallback');
         if (img && fb) {
