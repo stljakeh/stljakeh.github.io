@@ -1287,6 +1287,7 @@ STL.render = {
         badge.className = 'tstatus ' + (hasRem ? 'status-active' : 'status-offseason');
       }
     }
+    STL.render.syncOtherTile(team, rec, badge ? badge.className : 'status-active');
   },
 
   /* Affiliates dropdown: static rows render with the parent card; live
