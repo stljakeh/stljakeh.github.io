@@ -1,67 +1,67 @@
 {
-  "generated_at": "2026-12-04T21:01:54.589012+00:00",
+  "generated_at": "2026-12-05T08:07:27.922514+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
-        "wins": 6,
+        "wins": 7,
         "losses": 8,
         "otl": 2,
         "sol": 4,
-        "points": 18,
-        "streak": "0-1-0-1"
+        "points": 20,
+        "streak": "1-0-0-0"
       },
       "prospects": [
         {
           "name": "T.J. Tynan",
           "pos": "C",
-          "line": "4 G / 10 A / 14 PTS \u00b7 20 GP"
+          "line": "4 G / 12 A / 16 PTS \u00b7 21 GP"
         },
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "5 G / 6 A / 11 PTS \u00b7 20 GP"
+          "line": "6 G / 6 A / 12 PTS \u00b7 21 GP"
         },
         {
           "name": "Jakub \u0160tancl",
           "pos": "C",
-          "line": "3 G / 5 A / 8 PTS \u00b7 20 GP"
+          "line": "4 G / 5 A / 9 PTS \u00b7 21 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "L 1-5 @ Hartford \u00b7 Sun, Nov 29",
-      "nextGame": "vs Providence \u00b7 Fri, Dec 4 \u00b7 7:05 pm EST",
+      "lastGame": "W 4-1 vs Providence \u00b7 Fri, Dec 4",
+      "nextGame": "vs Utica \u00b7 Sat, Dec 5 \u00b7 6:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
     "Worcester Railers": {
       "record": {
         "wins": 9,
-        "losses": 7,
+        "losses": 8,
         "otl": 0,
         "sol": 0,
         "points": 18,
-        "streak": "3-0-0-0"
+        "streak": "0-1-0-0"
       },
       "prospects": [
         {
           "name": "Jordan Kaplan",
           "pos": "F",
-          "line": "4 G / 6 A / 10 PTS \u00b7 16 GP"
+          "line": "4 G / 6 A / 10 PTS \u00b7 17 GP"
         },
         {
           "name": "Sam Stange",
           "pos": "F",
-          "line": "3 G / 6 A / 9 PTS \u00b7 14 GP"
+          "line": "3 G / 7 A / 10 PTS \u00b7 15 GP"
         },
         {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "5 G / 3 A / 8 PTS \u00b7 16 GP"
+          "line": "5 G / 4 A / 9 PTS \u00b7 17 GP"
         }
       ],
       "standing": "7th North",
-      "lastGame": "W 4-2 @ Tulsa \u00b7 Nov. 29",
-      "nextGame": "@ Maine \u00b7 Dec. 4 \u00b7 6:30 pm EST",
+      "lastGame": "L 1-2 @ Maine \u00b7 Dec. 4",
+      "nextGame": "vs Maine \u00b7 Dec. 5 \u00b7 6:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
