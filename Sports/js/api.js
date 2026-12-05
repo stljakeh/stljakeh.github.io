@@ -1196,6 +1196,7 @@ STL.api = {
       if (Date.now() - Date.parse(b.generated_at) > STL.api.ESPN_CACHE_TTL_MS) return null;
       const entry = b.teams[team.cardClass];
       if (!entry || !entry.team) return null;
+      if (team.isNationalTeam && !entry.team.fifaRank) return null;
       delete b.teams[team.cardClass];
       return entry;
     } catch (e) { return null; }
@@ -1210,6 +1211,7 @@ STL.api = {
       if (!b || !b.teams) return null;
       const entry = b.teams[team.cardClass];
       if (!entry || !entry.team) return null;
+      if (team.isNationalTeam && !entry.team.fifaRank) return null;
       return entry;
     } catch (e) { return null; }
   },
@@ -1423,10 +1425,10 @@ STL.api = {
       STL.api._notifyHeroPaint();
     }
 
-    const pre = force ? null : await STL.api.consumePrefetch(team);
-    if (!pre && window._quickTeamsPromise) {
+    if (window._quickTeamsPromise) {
       await window._quickTeamsPromise.catch(function() {});
     }
+    const pre = (force || team._quickTeam) ? null : await STL.api.consumePrefetch(team);
     let data = pre ? { team: pre.team } : (team._quickTeam ? { team: team._quickTeam } : null);
     let allEvents = pre ? (pre.events || []) : (team._quickEvents || []);
     let loadError = null;
