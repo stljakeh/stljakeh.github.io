@@ -10,16 +10,17 @@
 .card { display: contents; }
 
 /* ---- bottom riverfront skyline endpiece ---- */
-.page-foot:has(+ .skyline-foot) {
-  padding-bottom: 14px;
-}
 .skyline-foot {
-  margin: 0 0 max(26px, calc(16px + env(safe-area-inset-bottom)));
+  margin: 18px 0 4px;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(var(--ink-rgb), 0.12);
   box-shadow: 0 6px 20px rgba(var(--ink-rgb), 0.14);
   background: #19070d;
+}
+.skyline-foot + .prefs + .page-foot,
+.skyline-foot + .page-foot {
+  margin-top: 6px;
 }
 html[data-theme="dark"] .skyline-foot {
   border-color: rgba(244, 236, 221, 0.14);

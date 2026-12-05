@@ -1089,11 +1089,15 @@ STL.api = {
 
   trimEspnTeam: function(t) {
     if (!t) return null;
-    return {
+    const out = {
       record: t.record || null,
       standingSummary: t.standingSummary || '',
       nextEvent: (t.nextEvent || []).map(function(e) { return STL.api.trimEspnEvent(e); }).filter(Boolean)
     };
+    if (t.fifaRank != null) out.fifaRank = t.fifaRank;
+    if (t.fifaPrevRank != null) out.fifaPrevRank = t.fifaPrevRank;
+    if (t.fifaPoints != null) out.fifaPoints = t.fifaPoints;
+    return out;
   },
 
   readEspnCache: function(team, allowStale) {
@@ -1243,12 +1247,19 @@ STL.api = {
     }
     team._computedStreak = streak;
 
+    const yearNow = new Date().getFullYear();
+    const isCalYear = !!team.calendarYearRecord;
     let compWins = 0, compLosses = 0, compDraws = 0, compOtl = 0;
     const splitHome = { wins: 0, losses: 0, ties: 0, otLosses: 0 };
     const splitAway = { wins: 0, losses: 0, ties: 0, otLosses: 0 };
     const recent = [];
     for (const ev of completedEvents) {
-      if (STL.api.isPostseason(ev)) continue;
+      if (isCalYear) {
+        const d = new Date(ev.date);
+        if (!isFinite(d) || d.getFullYear() !== yearNow) continue;
+      } else if (STL.api.isPostseason(ev)) {
+        continue;
+      }
       const ha = ev.competitions[0].competitors.find(function(c) { return String(c.team.id) === String(team.id); });
       const opp = ev.competitions[0].competitors.find(function(c) { return String(c.team.id) !== String(team.id); });
       if (!ha || !opp) continue;
@@ -1279,8 +1290,47 @@ STL.api = {
     team._computedRecord = computedRecord;
     team._computedSplits = { home: splitHome, away: splitAway };
     team._computedRecent = recent;
+    team._calendarYearReady = isCalYear && Array.isArray(allEvents) && allEvents.length > 0;
 
     return { lastEvent: lastEvent, nextEvent: nextEvent, completedEvents: completedEvents };
+  },
+
+  fetchFifaRankings: async function(force) {
+    const cacheKey = 'stl_fifa_rankings_v1';
+    try {
+      const saved = JSON.parse(localStorage.getItem(cacheKey));
+      if (saved && saved.map) {
+        window._fifaRankings = saved.map;
+        if (!force && saved.at && Date.now() - saved.at < 3600000) {
+          return saved.map;
+        }
+      }
+    } catch (e) {}
+    try {
+      const resp = await STL.api.fetchWithTimeout(
+        'https://api.fifa.com/api/v3/fifarankings/rankings/live?gender=1&sportType=0&language=en',
+        4500,
+        { cache: force ? 'no-store' : 'default' }
+      );
+      if (resp && resp.ok) {
+        const data = await resp.json();
+        const map = {};
+        (data.Results || []).forEach(function(r) {
+          if (!r || !r.IdCountry || !r.Rank) return;
+          map[String(r.IdCountry).toUpperCase()] = {
+            rank: Number(r.Rank),
+            prevRank: r.PrevRank != null ? Number(r.PrevRank) : null,
+            pts: r.TotalPoints != null ? Number(r.TotalPoints) : null
+          };
+        });
+        if (Object.keys(map).length) {
+          window._fifaRankings = map;
+          try { localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), map: map })); } catch (e) {}
+          return map;
+        }
+      }
+    } catch (e) {}
+    return window._fifaRankings || {};
   },
 
   _notifyHeroPaint: function() {
@@ -1309,9 +1359,22 @@ STL.api = {
         const entry = map[t.cardClass];
         if (!entry || !entry.team) return;
         t._quickTeam = entry.team;
-        STL.api.writeEspnCache(t, entry.team, null);
+        if (entry.team.fifaRank && t.fifaCode) {
+          window._fifaRankings = window._fifaRankings || {};
+          window._fifaRankings[t.fifaCode] = {
+            rank: entry.team.fifaRank,
+            prevRank: entry.team.fifaPrevRank != null ? entry.team.fifaPrevRank : null,
+            pts: entry.team.fifaPoints != null ? entry.team.fifaPoints : null
+          };
+        }
+        if (Array.isArray(entry.events) && entry.events.length) {
+          t._quickEvents = entry.events;
+          STL.api.writeEspnCache(t, entry.team, entry.events);
+        } else {
+          STL.api.writeEspnCache(t, entry.team, null);
+        }
         const cached = STL.api.readEspnCache(t, true);
-        const evs = cached.events || [];
+        const evs = (entry.events && entry.events.length) ? entry.events : (cached.events || []);
         const st = STL.api._computeTeamState(t, evs);
         await STL.render.renderTeam(t, { team: entry.team }, st.lastEvent, st.nextEvent, { skipNetwork: true });
         t._renderedOnce = true;
@@ -1365,7 +1428,7 @@ STL.api = {
       await window._quickTeamsPromise.catch(function() {});
     }
     let data = pre ? { team: pre.team } : (team._quickTeam ? { team: team._quickTeam } : null);
-    let allEvents = pre ? (pre.events || []) : [];
+    let allEvents = pre ? (pre.events || []) : (team._quickEvents || []);
     let loadError = null;
     if (pre) {
       STL.api.writeEspnCache(team, pre.team, pre.events || []);
@@ -1385,10 +1448,28 @@ STL.api = {
 
       // Start /schedule and (only if /api/quick-teams hasn't already provided it) /teams/{id} in parallel.
       // Whenever /teams/{id} resolves first, immediately paint the record/tile without waiting on /schedule!
-      const schedPromise = STL.api.fetchWithFallback(baseUrl + '/schedule').then(async function(schedResp) {
-        if (!schedResp.ok) return null;
-        return schedResp.json();
-      }).catch(function() { return null; });
+      let schedPromise;
+      if (allEvents.length && team._quickEvents) {
+        schedPromise = Promise.resolve({ events: allEvents });
+      } else if (team.isNationalTeam) {
+        const pastP = STL.api.fetchWithFallback(baseUrl + '/schedule').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+        const fixP = STL.api.fetchWithFallback(baseUrl + '/schedule?fixture=true').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+        schedPromise = Promise.all([pastP, fixP]).then(function(pair) {
+          const seen = {};
+          const merged = [];
+          [pair[0] && pair[0].events, pair[1] && pair[1].events].forEach(function(list) {
+            (list || []).forEach(function(ev) {
+              if (ev && ev.id && !seen[ev.id]) { seen[ev.id] = true; merged.push(ev); }
+            });
+          });
+          return merged.length ? { events: merged } : null;
+        });
+      } else {
+        schedPromise = STL.api.fetchWithFallback(baseUrl + '/schedule').then(async function(schedResp) {
+          if (!schedResp.ok) return null;
+          return schedResp.json();
+        }).catch(function() { return null; });
+      }
 
       let teamPromise;
       if (data && data.team) {
@@ -1456,6 +1537,10 @@ STL.api = {
     const enrichTasks = [];
     let didEnrich = false;
 
+    if (team.fifaCode && window._fifaRankPromise) {
+      didEnrich = true;
+      enrichTasks.push(window._fifaRankPromise.catch(function() {}));
+    }
     if (team.sport === 'soccer' && team.leagueSlug === 'usa.1' && window._mlsPromise) {
       didEnrich = true;
       enrichTasks.push(window._mlsPromise.catch(function() {}));

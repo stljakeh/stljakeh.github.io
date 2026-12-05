@@ -469,14 +469,28 @@ STL.render = {
     // Offseason: the computed record is empty (no games in ESPN's schedule),
     // so prefer the pinned previous-season final, else the API record —
     // otherwise the card would wrongly show 0-0 instead of e.g. 77-85.
-    const prev = (rcGames === 0) ? team._prevFinal : null;
+    const prev = (rcGames === 0 && !team.calendarYearRecord) ? team._prevFinal : null;
+    const useComputed = rcGames > 0 || (!!team.calendarYearRecord && !!team._calendarYearReady);
     if (!standingSummary && prev && prev.standing) {
       standingSummary = prev.standing;
     }
-    standingSummary = standingSummary.replace('NL Cent', 'NL Central');
-    const wins = prev ? prev.record.wins : (rcGames > 0 ? rc.wins : apiWins);
-    const losses = prev ? prev.record.losses : (rcGames > 0 ? rc.losses : apiLosses);
-    const ties = prev ? (prev.record.ties || 0) : (rcGames > 0 ? rc.ties : apiTies);
+    standingSummary = standingSummary.replace(/\bNL Cent\b/, 'NL Central');
+    let fifaRankShift = null;
+    if (team.fifaCode) {
+      const fifaLive = (window._fifaRankings && window._fifaRankings[String(team.fifaCode).toUpperCase()]) || null;
+      const fifaInfo = fifaLive || (t.fifaRank ? { rank: t.fifaRank, prevRank: t.fifaPrevRank, pts: t.fifaPoints } : null);
+      if (fifaInfo && fifaInfo.rank) {
+        standingSummary = fifaInfo.rank + STL.utils.suffix(fifaInfo.rank) + ' in FIFA World Ranking';
+        if (fifaInfo.prevRank && fifaInfo.prevRank !== fifaInfo.rank) {
+          fifaRankShift = { delta: fifaInfo.prevRank - fifaInfo.rank, curr: fifaInfo.rank, prev: fifaInfo.prevRank };
+        }
+      } else if (!/FIFA/i.test(standingSummary)) {
+        standingSummary = '';
+      }
+    }
+    const wins = prev ? prev.record.wins : (useComputed ? rc.wins : apiWins);
+    const losses = prev ? prev.record.losses : (useComputed ? rc.losses : apiLosses);
+    const ties = prev ? (prev.record.ties || 0) : (useComputed ? rc.ties : apiTies);
     const otLosses = STL.utils.findStat(statsArr, 'otLosses') || 0;
     // Hockey is W-L-OTL, but the API 'losses' stat bundles OT losses in,
     // while the computed record (api.js) already splits detected OT losses
@@ -613,7 +627,7 @@ STL.render = {
       cardClass: team.cardClass,
       sport: team.sport,
       standing: standingSummary,
-      rankShift: mlsRankShift,
+      rankShift: mlsRankShift || fifaRankShift,
       skipSnapshot: !!(opts && opts.isEarlyCache) || usedRawMlsFallback,
       seasonRate: seasonRate,
       gp: totalDecisions,
@@ -630,7 +644,7 @@ STL.render = {
 
     const pointsRow = document.getElementById('pointsRow-' + team.cardClass);
     const pointsEl = document.getElementById('points-' + team.cardClass);
-    const showPoints = (team.sport === 'hockey' || team.sport === 'soccer') && pts !== null;
+    const showPoints = (team.sport === 'hockey' || (team.sport === 'soccer' && !team.isNationalTeam)) && pts !== null;
     if (showPoints) {
       pointsRow.style.display = '';
       pointsEl.textContent = Math.round(pts);

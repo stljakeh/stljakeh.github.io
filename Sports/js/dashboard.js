@@ -53,7 +53,7 @@ STL.dashboard = {
     isRefreshing = true;
     const force = !!isManual;
     const teams = STL.dashboard.teamList();
-    teams.forEach(t => { t._liveEvent = null; t._liveScoreData = null; t._liveStatus = null; t._lineupData = null; t._liveBoxScore = null; t._quickTeam = null; });
+    teams.forEach(t => { t._liveEvent = null; t._liveScoreData = null; t._liveStatus = null; t._lineupData = null; t._liveBoxScore = null; t._quickTeam = null; t._quickEvents = null; });
     const btn = document.getElementById('refreshBtn');
     const spinner = document.getElementById('spinner');
     const label = document.getElementById('btnLabel');
@@ -68,7 +68,9 @@ STL.dashboard = {
       window._mlsConfTeams = [];
       window._mlsPrevRanks = {};
       const needsMls = teams.some(function(t) { return t.sport === 'soccer' && t.leagueSlug === 'usa.1'; });
+      const needsFifa = teams.some(function(t) { return !!t.fifaCode; });
       window._mlsPromise = needsMls ? STL.api.fetchMlsStandings() : null;
+      window._fifaRankPromise = (needsFifa && STL.api.fetchFifaRankings) ? STL.api.fetchFifaRankings(force) : null;
       window._quickTeamsPromise = STL.api.fetchQuickTeams ? STL.api.fetchQuickTeams(teams, force) : Promise.resolve();
       const livePromise = STL.api.enrichLiveScores();
       // Higher concurrency (6): /teams/{id} records load via one parallel
@@ -76,6 +78,7 @@ STL.dashboard = {
       await STL.api.mapLimit(teams, 6, function(t) { return STL.api.fetchTeam(t, { force: force }); });
       if (window._quickTeamsPromise) await window._quickTeamsPromise.catch(function() {});
       if (window._mlsPromise) await window._mlsPromise.catch(function() {});
+      if (window._fifaRankPromise) await window._fifaRankPromise.catch(function() {});
       STL.dashboard.applyHideWhenIdle();
       STL.dashboard.adjustRefreshInterval();
       STL.dashboard.startCountdownTimer();
@@ -151,57 +154,17 @@ STL.dashboard = {
 
   applyHideWhenIdle: function() {
     const othersMode = STL.render && STL.render.isOthersMode && STL.render.isOthersMode();
-    if (STL.dashboard._idleHidden === false) {
-      STL.dashboard.teamList().forEach(t => {
-        const card = document.getElementById('card-' + t.cardClass);
-        const tile = document.getElementById('logoTile-' + t.cardClass);
-        if (card) {
-          card.classList.remove('idle-hidden');
-          if (!othersMode) card.style.display = '';
-        }
-        if (tile) tile.style.display = '';
-      });
-      const note = document.getElementById('idleNote');
-      if (note) note.remove();
-      return;
-    }
     STL.dashboard.teamList().forEach(t => {
-      if (!t.hideWhenIdle) return;
       const card = document.getElementById('card-' + t.cardClass);
       const tile = document.getElementById('logoTile-' + t.cardClass);
-      if (!card) return;
-      const badge = card.querySelector('.tstatus');
-      const isOff = badge && badge.className.includes('status-offseason');
-      const hasNext = !!document.getElementById('nextGame-' + t.cardClass)?.textContent?.trim();
-      const shouldHide = !!(isOff && !hasNext);
-      card.classList.toggle('idle-hidden', shouldHide);
-      if (othersMode) {
-        if (tile) tile.style.display = shouldHide ? 'none' : '';
-        if (shouldHide && window._selectedOtherTeam === t.cardClass) {
-          STL.render.selectOtherTeam(null, { skipScroll: true });
-        }
-      } else {
-        card.style.display = shouldHide ? 'none' : '';
+      if (card) {
+        card.classList.remove('idle-hidden');
+        if (!othersMode) card.style.display = '';
       }
+      if (tile) tile.style.display = '';
     });
-    const hidden = STL.dashboard.teamList().filter(t => {
-      const card = document.getElementById('card-' + t.cardClass);
-      return card && (othersMode ? card.classList.contains('idle-hidden') : card.style.display === 'none');
-    }).length;
-    const total = STL.dashboard.teamList().length;
-    if (hidden > 0 && hidden < total) {
-      let note = document.getElementById('idleNote');
-      if (!note) {
-        note = document.createElement('div');
-        note.id = 'idleNote';
-        note.className = 'idle-note';
-        document.getElementById('cardGrid').after(note);
-      }
-      note.textContent = hidden + ' idle national-team card' + (hidden > 1 ? 's' : '') + ' hidden (offseason)';
-    } else {
-      const note = document.getElementById('idleNote');
-      if (note) note.remove();
-    }
+    const note = document.getElementById('idleNote');
+    if (note) note.remove();
   },
 
   updateHero: function() {

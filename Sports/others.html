@@ -12,9 +12,9 @@
 <link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
-<link rel="stylesheet" href="css/theme.css?v=20261204a">
-<link rel="stylesheet" href="css/dashboard.css?v=20261204a">
-<link rel="stylesheet" href="css/nav.css?v=20261204a">
+<link rel="stylesheet" href="css/theme.css?v=20261205c">
+<link rel="stylesheet" href="css/dashboard.css?v=20261205c">
+<link rel="stylesheet" href="css/nav.css?v=20261205c">
 </head>
 <body class="themed">
 <script src="js/theme.js"></script>
@@ -31,12 +31,12 @@
   <nav class="stlnav">
     <div class="nav-links" id="sitenav">
       <a href="dashboard.html">Dashboard</a>
+      <a class="current" href="others.html">Others</a>
       <a href="coaches.html">Coaches</a>
       <a href="news.html">News</a>
       <a href="standings.html">Standings</a>
       <a href="rosters.html">Rosters</a>
       <a href="stats.html">Stats</a>
-      <a class="current" href="others.html">Others</a>
       <a href="FPR.html">FPR</a>
       <button class="nav-theme-btn" type="button" data-theme-toggle>Dark mode</button>
     </div>
@@ -102,7 +102,6 @@
 
   <div class="prefs" id="prefs">
     <label><input type="checkbox" id="prefWaves" checked> River watermark in hero</label>
-    <label><input type="checkbox" id="prefIdle" checked> Hide idle national-team cards</label>
   </div>
   <div class="page-foot">
     <span>Data: ESPN, HockeyTech, MLB Stats API, FootyAccess</span>
@@ -112,13 +111,13 @@
 </div>
 
 <script>window._useOtherTeams = true;</script>
-<script src="js/shared.js?v=20261204a"></script>
-<script src="js/config.js?v=20261204a"></script>
-<script src="js/utils.js?v=20261204a"></script>
-<script src="js/toggle.js?v=20261204a"></script>
-<script src="js/render.js?v=20261204a"></script>
-<script src="js/api.js?v=20261204a"></script>
-<script src="js/dashboard.js?v=20261204a"></script>
+<script src="js/shared.js?v=20261205c"></script>
+<script src="js/config.js?v=20261205c"></script>
+<script src="js/utils.js?v=20261205c"></script>
+<script src="js/toggle.js?v=20261205c"></script>
+<script src="js/render.js?v=20261205c"></script>
+<script src="js/api.js?v=20261205c"></script>
+<script src="js/dashboard.js?v=20261205c"></script>
 <script>
 STL.dashboard.init();
 document.getElementById('refreshBtn').addEventListener('click', function() { STL.dashboard.refresh(true); });
@@ -134,10 +133,6 @@ document.getElementById('prefsBtn').addEventListener('click', function() {
 });
 document.getElementById('prefWaves').addEventListener('change', function(e) {
   document.getElementById('heroWaves').style.display = e.target.checked ? '' : 'none';
-});
-document.getElementById('prefIdle').addEventListener('change', function(e) {
-  STL.dashboard._idleHidden = e.target.checked;
-  STL.dashboard.applyHideWhenIdle();
 });
 </script>
 </body>

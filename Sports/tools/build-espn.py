@@ -39,11 +39,39 @@ TEAMS = [
     ("forest", "soccer", "eng.1", "393"),
     ("grampus", "soccer", "jpn.1", "7108"),
     ("kholood", "soccer", "ksa.1", "22028"),
-    ("usmnt", "soccer", "fifa.world", "660"),
-    ("germany", "soccer", "fifa.world", "481"),
+    ("usmnt", "soccer", "all", "660"),
+    ("germany", "soccer", "all", "481"),
     ("cougars", "basketball", "mens-college-basketball", "2565"),
     ("cougars-soccer", "soccer", "usa.ncaa.m.1", "17412"),
 ]
+
+FIFA_CODES = {"usmnt": "USA", "germany": "GER"}
+
+
+def ordinal_suffix(n):
+    v = n % 100
+    if 11 <= v <= 13:
+        return "th"
+    return {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+
+
+def get_fifa_rankings():
+    url = "https://api.fifa.com/api/v3/fifarankings/rankings/live?gender=1&sportType=0&language=en"
+    try:
+        data = get(url)
+        out = {}
+        for r in (data.get("Results") or []):
+            code = str(r.get("IdCountry") or "").upper()
+            rank = r.get("Rank")
+            if code and rank:
+                out[code] = {
+                    "rank": int(rank),
+                    "prevRank": int(r["PrevRank"]) if r.get("PrevRank") is not None else None,
+                    "pts": float(r["TotalPoints"]) if r.get("TotalPoints") is not None else None,
+                }
+        return out
+    except Exception:
+        return {}
 
 
 def get(url):
@@ -86,22 +114,48 @@ def trim_event(e):
 def trim_team(t):
     if not t:
         return None
-    return {
+    out = {
         "record": t.get("record"),
         "standingSummary": t.get("standingSummary") or "",
         "nextEvent": [e for e in
                       (trim_event(x) for x in (t.get("nextEvent") or [])) if e],
     }
+    if t.get("fifaRank") is not None:
+        out["fifaRank"] = t.get("fifaRank")
+    if t.get("fifaPrevRank") is not None:
+        out["fifaPrevRank"] = t.get("fifaPrevRank")
+    if t.get("fifaPoints") is not None:
+        out["fifaPoints"] = t.get("fifaPoints")
+    return out
 
 
 def main():
     out = {"generated_at": datetime.now(timezone.utc).isoformat(), "teams": {}}
     failed = []
+    fifa_map = get_fifa_rankings()
     for card_class, sport, slug, tid in TEAMS:
         base = "%s/%s/%s/teams/%s" % (BASE, sport, slug, tid)
         try:
             team = (get(base).get("team") or {})
             events = get(base + "/schedule").get("events") or []
+            if card_class in FIFA_CODES:
+                try:
+                    fix = get(base + "/schedule?fixture=true").get("events") or []
+                    seen = {str(e.get("id")) for e in events if e.get("id")}
+                    for fe in fix:
+                        if fe.get("id") and str(fe.get("id")) not in seen:
+                            events.append(fe)
+                            seen.add(str(fe.get("id")))
+                except Exception:
+                    pass
+                f = fifa_map.get(FIFA_CODES[card_class])
+                if f:
+                    team["fifaRank"] = f["rank"]
+                    team["fifaPrevRank"] = f["prevRank"]
+                    team["fifaPoints"] = f["pts"]
+                    team["standingSummary"] = "%d%s in FIFA World Ranking" % (f["rank"], ordinal_suffix(f["rank"]))
+                else:
+                    team["standingSummary"] = ""
             out["teams"][card_class] = {
                 "team": trim_team(team),
                 "events": [e for e in (trim_event(x) for x in events) if e],

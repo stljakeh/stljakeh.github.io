@@ -930,7 +930,50 @@ app.get('/api/ambush', async (req, res) => {
 
 const QUICK_TEAMS_TTL_MS = 45 * 1000;
 const quickTeamCache = new Map();
+const FIFA_RANKINGS_TTL_MS = 15 * 60 * 1000;
+let fifaRankingsCache = { at: 0, map: null };
+let fifaRankingsInFlight = null;
 let configuredTeamsCache = null;
+
+function ordinalSuffix(n) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
+
+async function getFifaRankings(forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && fifaRankingsCache.map && now - fifaRankingsCache.at < FIFA_RANKINGS_TTL_MS) {
+    return fifaRankingsCache.map;
+  }
+  if (!forceRefresh && fifaRankingsInFlight) return fifaRankingsInFlight;
+  fifaRankingsInFlight = (async () => {
+    try {
+      const data = await fetchJson(
+        'https://api.fifa.com/api/v3/fifarankings/rankings/live?gender=1&sportType=0&language=en',
+        4000
+      );
+      const map = {};
+      for (const r of (data?.Results || [])) {
+        if (!r || !r.IdCountry || !r.Rank) continue;
+        map[String(r.IdCountry).toUpperCase()] = {
+          rank: Number(r.Rank),
+          prevRank: r.PrevRank != null ? Number(r.PrevRank) : null,
+          pts: r.TotalPoints != null ? Number(r.TotalPoints) : null
+        };
+      }
+      if (Object.keys(map).length > 0) {
+        fifaRankingsCache = { at: Date.now(), map };
+      }
+      return fifaRankingsCache.map || map;
+    } catch {
+      return fifaRankingsCache.map || {};
+    } finally {
+      fifaRankingsInFlight = null;
+    }
+  })();
+  return fifaRankingsInFlight;
+}
 
 function getConfiguredTeams() {
   if (configuredTeamsCache) return configuredTeamsCache;
@@ -974,12 +1017,37 @@ function trimQuickEspnEvent(e) {
 
 function trimQuickEspnTeam(t) {
   if (!t) return null;
-  return {
+  const out = {
     id: t.id != null ? String(t.id) : undefined,
     record: t.record || null,
     standingSummary: t.standingSummary || '',
     nextEvent: (t.nextEvent || []).map(trimQuickEspnEvent).filter(Boolean)
   };
+  if (t.fifaRank != null) out.fifaRank = t.fifaRank;
+  if (t.fifaPrevRank != null) out.fifaPrevRank = t.fifaPrevRank;
+  if (t.fifaPoints != null) out.fifaPoints = t.fifaPoints;
+  return out;
+}
+
+function computeCalendarYearSummary(teamId, events) {
+  const yearNow = new Date().getFullYear();
+  let wins = 0;
+  let losses = 0;
+  let ties = 0;
+  for (const ev of (events || [])) {
+    const c = ev.competitions?.[0];
+    const st = c?.status?.type;
+    if (!st || st.completed !== true) continue;
+    const d = new Date(ev.date);
+    if (!Number.isFinite(d.getTime()) || d.getFullYear() !== yearNow) continue;
+    const us = (c.competitors || []).find((x) => String(x.team?.id) === String(teamId));
+    const opp = (c.competitors || []).find((x) => String(x.team?.id) !== String(teamId));
+    if (!us || !opp) continue;
+    if (us.winner === true) wins++;
+    else if (opp.winner === true) losses++;
+    else ties++;
+  }
+  return { wins, losses, ties };
 }
 
 app.get('/api/quick-teams', async (req, res) => {
@@ -997,17 +1065,64 @@ app.get('/api/quick-teams', async (req, res) => {
   for (const t of espnTeams) {
     const cached = quickTeamCache.get(t.cardClass);
     if (!forceRefresh && cached && now - cached.at < QUICK_TEAMS_TTL_MS) {
-      out[t.cardClass] = { team: cached.team };
+      out[t.cardClass] = cached.events
+        ? { team: cached.team, events: cached.events }
+        : { team: cached.team };
     } else {
       toFetch.push(t);
     }
   }
 
   if (toFetch.length) {
+    const needsFifa = toFetch.some((t) => !!t.fifaCode);
+    const fifaPromise = needsFifa ? getFifaRankings(forceRefresh) : Promise.resolve({});
+
     await Promise.allSettled(toFetch.map(async (t) => {
-      const url = `https://site.api.espn.com/apis/site/v2/sports/${encodeURIComponent(t.sport)}/${encodeURIComponent(t.leagueSlug)}/teams/${encodeURIComponent(t.id)}`;
+      const baseUrl = `https://site.api.espn.com/apis/site/v2/sports/${encodeURIComponent(t.sport)}/${encodeURIComponent(t.leagueSlug)}/teams/${encodeURIComponent(t.id)}`;
       try {
-        const data = await fetchJson(url, 4500);
+        if (t.isNationalTeam) {
+          const [teamData, schedPast, schedFix, fifaMap] = await Promise.all([
+            fetchJson(baseUrl, 4500),
+            fetchJson(`${baseUrl}/schedule`, 4500).catch(() => null),
+            fetchJson(`${baseUrl}/schedule?fixture=true`, 4500).catch(() => null),
+            fifaPromise
+          ]);
+          const mergedMap = new Map();
+          for (const src of [schedPast?.events || [], schedFix?.events || []]) {
+            for (const ev of src) {
+              const trimmedEv = trimQuickEspnEvent(ev);
+              if (trimmedEv && trimmedEv.id) mergedMap.set(String(trimmedEv.id), trimmedEv);
+            }
+          }
+          const events = Array.from(mergedMap.values());
+          const trimmed = trimQuickEspnTeam(teamData?.team || { id: t.id, nextEvent: [] });
+          if (events.length) {
+            const rec = computeCalendarYearSummary(t.id, events);
+            trimmed.record = {
+              items: [{
+                summary: `${rec.wins}-${rec.losses}-${rec.ties}`,
+                stats: [
+                  { name: 'wins', value: rec.wins },
+                  { name: 'losses', value: rec.losses },
+                  { name: 'ties', value: rec.ties }
+                ]
+              }]
+            };
+          }
+          const fifa = t.fifaCode && fifaMap ? fifaMap[String(t.fifaCode).toUpperCase()] : null;
+          if (fifa && fifa.rank) {
+            trimmed.fifaRank = fifa.rank;
+            trimmed.fifaPrevRank = fifa.prevRank;
+            trimmed.fifaPoints = fifa.pts;
+            trimmed.standingSummary = `${fifa.rank}${ordinalSuffix(fifa.rank)} in FIFA World Ranking`;
+          } else {
+            trimmed.standingSummary = '';
+          }
+          quickTeamCache.set(t.cardClass, { at: Date.now(), team: trimmed, events });
+          out[t.cardClass] = { team: trimmed, events };
+          return;
+        }
+        const data = await fetchJson(baseUrl, 4500);
         if (data && data.team) {
           const trimmed = trimQuickEspnTeam(data.team);
           quickTeamCache.set(t.cardClass, { at: Date.now(), team: trimmed });
@@ -1015,7 +1130,11 @@ app.get('/api/quick-teams', async (req, res) => {
         }
       } catch {
         const stale = quickTeamCache.get(t.cardClass);
-        if (stale) out[t.cardClass] = { team: stale.team, stale: true };
+        if (stale) {
+          out[t.cardClass] = stale.events
+            ? { team: stale.team, events: stale.events, stale: true }
+            : { team: stale.team, stale: true };
+        }
       }
     }));
   }
