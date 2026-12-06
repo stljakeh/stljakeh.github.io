@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>FPR</title>
 <style>
-  :root { --bg: #12181a; --amber: #f2b134; --text: #e8e4d9; --muted: #8a9490; }
+  :root { --bg: #12181a; --amber: #f2b134; --text: #e8e4d9; --muted: #9aa5a0; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
@@ -24,14 +24,14 @@
   }
   .lock {
     width: 100%;
-    max-width: 320px;
+    max-width: 340px;
     padding: 32px;
     text-align: center;
   }
   .lock .eyebrow {
-    letter-spacing: 0.25em;
+    letter-spacing: 0.2em;
     color: var(--amber);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
   }
   .lock h1 {
@@ -47,12 +47,17 @@
     padding: 12px 14px;
     min-height: 46px;
     border-radius: 8px;
-    border: 1px solid #2c3b34;
+    border: 1px solid #394b43;
     background: #0d1210;
     color: var(--text);
     text-align: center;
     margin-bottom: 12px;
     -webkit-appearance: none;
+  }
+  .lock input:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+    border-color: var(--amber);
   }
   .lock button {
     width: 100%;
@@ -68,18 +73,25 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
+  .lock button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
   .lock button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .err { display: none; font-size: 12px; color: #e8a3a3; margin-top: 12px; }
-  .sub { font-size: 11px; color: var(--muted); margin-top: 18px; }
+  .err { display: none; font-size: 13px; color: #f2b4b4; margin-top: 12px; }
+  .sub { font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 18px; }
+  @media (max-width: 380px) {
+    .lock { padding: 24px 20px; }
+  }
 </style>
 </head>
 <body>
   <div class="lock">
     <div class="eyebrow">PERSONAL</div>
     <h1>Forest Park Rangers</h1>
-    <input type="password" id="pw" placeholder="Password" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go">
-    <button id="unlockBtn">Unlock</button>
-    <div class="err" id="err">Wrong password.</div>
+    <input type="password" id="pw" aria-label="Password" placeholder="Password" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go">
+    <button id="unlockBtn" type="button">Unlock</button>
+    <div class="err" id="err" role="alert">Wrong password.</div>
     <div class="sub">Content is encrypted. Enter the password to decrypt.</div>
   </div>
 <script>

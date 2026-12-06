@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/34-0.css">
-<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/34-0.css?v=20261205e">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
 </head>
 <body>
 
 <nav>
-  <button class="hamburger" onclick="this.nextElementSibling.classList.toggle('open')">&#9776;</button>
-  <div class="nav-links">
+  <button class="hamburger" id="navBtn34" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav34">&#9776;</button>
+  <div class="nav-links" id="nav34">
     <a href="dashboard.html">Dashboard</a>
     <a href="others.html">Others</a>
     <a href="coaches.html">Coaches</a>
@@ -33,6 +33,27 @@
   </div>
   <div class="site-label">Draft &middot; Sim &middot; Conquer</div>
 </nav>
+<script>
+(function() {
+  var btn = document.getElementById('navBtn34');
+  var nav = document.getElementById('nav34');
+  if (!btn || !nav) return;
+  function sync(open) {
+    nav.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function() { sync(!nav.classList.contains('open')); });
+  document.addEventListener('click', function(e) {
+    if (!nav.classList.contains('open')) return;
+    if (btn.contains(e.target)) return;
+    if (nav.contains(e.target) && (!e.target.closest || !e.target.closest('a'))) return;
+    sync(false);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && nav.classList.contains('open')) sync(false);
+  });
+})();
+</script>
 
 <div id="app"></div>
 <div id="modal" class="modal-overlay"></div>

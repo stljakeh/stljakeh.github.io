@@ -12,7 +12,7 @@
 <link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
-<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/theme.css?v=20261205e">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 #app { width: 100%; }
@@ -48,11 +48,11 @@
   margin-bottom: 8px;
 }
 .news-team-badge {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 20px;
   flex-shrink: 0;
 }
@@ -67,9 +67,12 @@
   text-decoration: none;
   display: block;
   line-height: 1.4;
+  padding: 2px 0;
   margin-bottom: 6px;
+  overflow-wrap: anywhere;
 }
 .news-headline:hover { color: var(--card-ink); text-decoration: underline; }
+.news-headline:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .news-description {
   font-size: 0.85rem;
   color: var(--card-mute);
@@ -111,7 +114,9 @@
 }
 .tx-strip {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
   background: var(--card);
   color: var(--card-ink);
   border: 1px solid var(--line);
@@ -123,13 +128,14 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 6px 10px;
   background: rgba(var(--ink-rgb), 0.06);
-  border-right: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   font-family: var(--mono);
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.1px;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--accent);
@@ -153,17 +159,18 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 22px;
-  padding: 8px 22px 8px 0;
+  gap: 20px;
+  padding: 4px 20px 4px 4px;
 }
 .tx-item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
   max-width: 360px;
   color: var(--card-ink);
   font-family: var(--sans);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -174,8 +181,8 @@
 .tx-meta {
   color: var(--card-mute);
   font-family: var(--mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.5px;
+  font-size: 0.7rem;
+  letter-spacing: 0.4px;
 }
 .tx-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-item:hover .tx-text { text-decoration: underline; }
@@ -183,17 +190,20 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+@media (max-width: 640px) {
+  .tx-item { max-width: 280px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tx-viewport { overflow-x: auto; }
   .tx-track { animation: none; }
   .tx-group[aria-hidden="true"] { display: none; }
 }
 </style>
-<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
 </head>
 <body class="themed">
 
-<script src="js/theme.js"></script>
+<script src="js/theme.js?v=20261205e"></script>
 
 <div class="shell">
   <header class="masthead">
@@ -201,7 +211,7 @@
       <div class="wm-kicker">ST. LOUIS</div>
       <div class="wm-title">Sports <em>Ledger</em></div>
     </a>
-    <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitenav" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
   </header>
 
   <nav class="stlnav">
@@ -240,9 +250,9 @@
 var TEAMS = [
   { id: '24', name: 'St. Louis Cardinals', sport: 'baseball', league: 'mlb', color: '#C41E3A' },
   { id: '19', name: 'St. Louis Blues', sport: 'hockey', league: 'nhl', color: '#003087' },
-  { id: '21812', name: 'CITY SC', sport: 'soccer', league: 'usa.1', color: '#E80A4D' },
+  { id: '21812', name: 'CITY SC', sport: 'soccer', league: 'usa.1', color: '#D10844' },
   { id: '112651', name: 'St. Louis Battlehawks', sport: 'football', league: 'ufl', color: '#00529B' },
-  { id: '680522', name: 'St. Louis Ambush', sport: 'masl', league: 'masl', color: '#018c9e', masl: true },
+  { id: '680522', name: 'St. Louis Ambush', sport: 'masl', league: 'masl', color: '#016f7d', masl: true },
   { id: '17412', name: 'SIUE Soccer', sport: 'soccer', league: 'usa.ncaa.m.1', color: '#C8102E' },
 ];
 

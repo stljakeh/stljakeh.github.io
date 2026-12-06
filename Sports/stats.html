@@ -12,12 +12,12 @@
 <link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
+<link rel="stylesheet" href="css/theme.css?v=20261205e">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
 <style>
 /* Page chrome (body, masthead, nav, mini-hero) is handled by css/theme.css. */
 * { margin: 0; padding: 0; box-sizing: border-box; }
-/* nav handled by css/theme.css (.stlnav) + css/nav.css */
 #app { width: 100%; }
-/* title block uses .mini-hero from css/theme.css */
 .section {
   background: var(--card);
   color: var(--card-ink);
@@ -30,7 +30,8 @@
 .section-header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 16px;
   padding-bottom: 8px;
   border-bottom: 2px solid rgba(var(--ink-rgb),.1);
@@ -51,8 +52,8 @@
 }
 .stat-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 .stat-table th {
-  text-align: left; padding: 6px 10px; font-size: 0.7rem;
-  color: var(--card-mute); text-transform: uppercase; letter-spacing: 1px;
+  text-align: left; padding: 6px 10px; font-size: 0.72rem;
+  color: var(--card-mute); text-transform: uppercase; letter-spacing: 0.9px;
   border-bottom: 1px solid rgba(var(--ink-rgb),.1); font-weight: 600;
 }
 .stat-table th.num, .stat-table td.num { text-align: right; }
@@ -63,18 +64,70 @@
 .stat-table tr:hover td { background: rgba(var(--ink-rgb),.045); }
 .stat-label { color: var(--card-mute); }
 .stat-val { color: var(--card-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.player-row { display: flex; justify-content: space-between; padding: 4px 10px; font-size: 0.85rem; }
+.player-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 10px; font-size: 0.85rem; }
 .player-row:nth-child(even) { background: rgba(var(--ink-rgb),.03); }
-.player-name { color: var(--card-ink); }
+.player-name { color: var(--card-ink); min-width: 0; }
 .player-val { color: var(--card-ink); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .empty-note { color: var(--card-mute); font-size: 0.8rem; padding: 8px 10px; font-style: italic; }
-.stat-group-note { color: var(--card-mute); font-size: 0.72rem; padding: 8px 10px 0; }
+.stat-group-note { color: var(--card-mute); font-size: 0.74rem; padding: 8px 10px 0; }
+.ufl-head-neutral { border-bottom-color: var(--card-mute) !important; }
+.ufl-head-neutral h2 { color: var(--card-mute) !important; }
+.ufl-frac { margin-bottom: 16px; }
+.ufl-frac:last-child { margin-bottom: 0; }
+.ufl-frac-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--frac-color, var(--card-ink));
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.ufl-frac-logo { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+.ufl-meta { color: var(--card-mute); font-size: 0.75rem; font-weight: 400; }
+.ufl-pfpa { color: var(--card-mute); font-size: 0.75rem; font-weight: 400; margin-right: 10px; }
+.ufl-subteam { color: var(--card-mute); font-size: 0.75rem; padding-left: 14px; }
+.ufl-current { font-weight: 600; }
+.ufl-total { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 6px; font-weight: 700; color: var(--card-ink); }
+.ufl-total .player-name { font-size: 0.82rem; color: var(--card-ink); }
+[data-frac="battlehawks"] { --frac-color: #00529B; }
+[data-frac="orlando"] { --frac-color: #c23d00; }
+[data-frac="louisville"] { --frac-color: #466e00; }
+[data-frac="dc"] { --frac-color: #c8102e; }
+[data-frac="columbus"], [data-frac="dallas"] { --frac-color: #0d5c9e; }
+[data-frac="rhode-island"] { --frac-color: #0052b0; }
+[data-frac="colorado"] { --frac-color: #B45309; }
+html[data-theme="dark"] [data-frac="battlehawks"] { --frac-color: #5a9eff; }
+html[data-theme="dark"] [data-frac="orlando"] { --frac-color: #ff7a33; }
+html[data-theme="dark"] [data-frac="louisville"] { --frac-color: #97d700; }
+html[data-theme="dark"] [data-frac="dc"] { --frac-color: #ff5c77; }
+html[data-theme="dark"] [data-frac="columbus"],
+html[data-theme="dark"] [data-frac="dallas"] { --frac-color: #69b3e7; }
+html[data-theme="dark"] [data-frac="rhode-island"] { --frac-color: #5fa8ff; }
+html[data-theme="dark"] [data-frac="colorado"] { --frac-color: #E08B4C; }
+html[data-theme="dark"] #sec-24 .section-header { border-bottom-color: #ff5c77 !important; }
+html[data-theme="dark"] #sec-24 .section-header h2 { color: #ff5c77 !important; }
+html[data-theme="dark"] #sec-19 .section-header { border-bottom-color: #FCB514 !important; }
+html[data-theme="dark"] #sec-19 .section-header h2 { color: #FCB514 !important; }
+html[data-theme="dark"] #sec-21812 .section-header { border-bottom-color: #ff4d82 !important; }
+html[data-theme="dark"] #sec-21812 .section-header h2 { color: #ff4d82 !important; }
+html[data-theme="dark"] #sec-112651 .section-header,
+html[data-theme="dark"] #attendance .section-header { border-bottom-color: #5a9eff !important; }
+html[data-theme="dark"] #sec-112651 .section-header h2,
+html[data-theme="dark"] #attendance .section-header h2 { color: #5a9eff !important; }
+html[data-theme="dark"] #sec-680522 .section-header { border-bottom-color: #14b8cc !important; }
+html[data-theme="dark"] #sec-680522 .section-header h2 { color: #14b8cc !important; }
 @media (max-width: 640px) {
-  .player-row { flex-wrap: wrap; gap: 2px 8px; }
-  .player-val { margin-left: auto; }
+  .player-row { flex-wrap: wrap; gap: 3px 10px; padding: 6px 8px; }
+  .player-val { margin-left: auto; white-space: normal; }
 }
 @media (max-width: 400px) {
-  .player-row { font-size: 0.81rem; }
+  .player-row { font-size: 0.82rem; }
+  .ufl-pfpa { display: inline-block; margin-right: 6px; }
 }
 .error-msg { text-align: center; color: var(--danger); padding: 40px; }
 .loading { text-align: center; color: var(--card-mute); padding: 40px; }
@@ -110,14 +163,15 @@
 }
 .tooltip .att { color: #5a9eff; font-weight: 700; font-size: 0.95rem; }
 .tooltip .opp { color: #f4ecdd; }
-.tooltip .date { color: #c9a9b0; font-size: 0.72rem; }
+.tooltip .date { color: #c9a9b0; font-size: 0.74rem; }
 .legend {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   flex-wrap: wrap;
   justify-content: center;
   margin: 12px 0 0;
   font-size: 0.78rem;
+  color: var(--card-ink);
 }
 .legend-item { display: flex; align-items: center; gap: 6px; }
 .legend-dot {
@@ -140,16 +194,23 @@
   border-top: 1px solid rgba(var(--ink-rgb),.1);
   font-size: 0.8rem;
 }
+.att-stats .stat-item { text-align: center; min-width: 0; }
+.att-stats .num { color: #00529B; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+html[data-theme="dark"] .att-stats .num { color: #66a8ff; }
+.att-stats .lbl {
+  color: var(--card-mute);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  margin-top: 2px;
+  line-height: 1.3;
+}
 .att-data-src {
   margin-top: 12px;
   font-size: 0.75rem;
   color: var(--card-mute);
   text-align: center;
 }
-[data-frac="colorado"] { --frac-color: #B45309; }
-html[data-theme="dark"] [data-frac="colorado"] { --frac-color: #E08B4C; }
-html[data-theme="dark"] #sec-680522 .section-header { border-bottom-color: #14b8cc !important; }
-html[data-theme="dark"] #sec-680522 .section-header h2 { color: #14b8cc !important; }
 @media (max-width: 540px) {
   .section { padding: 14px; }
   .chart-wrap { padding: 14px 10px 12px; }
@@ -163,12 +224,10 @@ html[data-theme="dark"] #sec-680522 .section-header h2 { color: #14b8cc !importa
   }
 }
 </style>
-<link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/nav.css">
 </head>
 <body class="themed">
 
-<script src="js/theme.js"></script>
+<script src="js/theme.js?v=20261205e"></script>
 
 <div class="shell">
 <header class="masthead">
@@ -176,7 +235,7 @@ html[data-theme="dark"] #sec-680522 .section-header h2 { color: #14b8cc !importa
     <div class="wm-kicker">ST. LOUIS</div>
     <div class="wm-title">Sports <em>Ledger</em></div>
   </a>
-  <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitenav" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
 </header>
 
 <nav class="stlnav">
@@ -216,7 +275,7 @@ var TEAMS = [
 
 var UFL_FRANCHISES = [
   {
-    name: 'St. Louis Battlehawks', color: '#00529B', currentId: '112651',
+    name: 'St. Louis Battlehawks', slug: 'battlehawks', color: '#00529B', currentId: '112651',
     coach2026: 'Ricky Proehl',
     coach2027: 'Ricky Proehl',
     history: [
@@ -227,19 +286,19 @@ var UFL_FRANCHISES = [
     ]
   },
   {
-    name: 'Orlando Storm', color: '#fe5000', currentId: '132263',
+    name: 'Orlando Storm', slug: 'orlando', color: '#fe5000', currentId: '132263',
     coach2026: 'Anthony Becht',
     coach2027: 'Anthony Becht',
     history: []
   },
   {
-    name: 'Louisville Kings', color: '#97d700', currentId: '132262',
+    name: 'Louisville Kings', slug: 'louisville', color: '#97d700', currentId: '132262',
     coach2026: 'Chris Redman', champ2026: true,
     coach2027: 'Chris Redman',
     history: []
   },
   {
-    name: 'DC Defenders', color: '#c8102e', currentId: '112646',
+    name: 'DC Defenders', slug: 'dc', color: '#c8102e', currentId: '112646',
     coach2026: 'Shannon Harris',
     coach2027: 'Shannon Harris',
     history: [
@@ -250,13 +309,13 @@ var UFL_FRANCHISES = [
     ]
   },
   {
-    name: 'Columbus Aviators', color: '#69B3E7', currentId: '132261',
+    name: 'Columbus Aviators', slug: 'columbus', color: '#69B3E7', currentId: '132261',
     coach2026: 'Ted Ginn Jr.',
     coach2027: 'Ted Ginn Jr.',
     history: []
   },
   {
-    name: 'Dallas Renegades', color: '#69b3e7', currentId: '112647',
+    name: 'Dallas Renegades', slug: 'dallas', color: '#69b3e7', currentId: '112647',
     coach2026: 'Rick Neuheisel',
     coach2027: 'Kevin Sumlin',
     history: [
@@ -267,7 +326,7 @@ var UFL_FRANCHISES = [
     ]
   },
   {
-    name: 'Rhode Island Breakers', color: '#0061c8', logo: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MC45MyA2NS43MyI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBmaWxsOiAjMDA2MWM4OwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICMwYjIzNDA7CiAgICAgIH0KCiAgICAgIC5jbHMtNCB7CiAgICAgICAgZmlsbDogIzAwNjFjODsKICAgICAgfQoKICAgICAgLmNscy01IHsKICAgICAgICBmaWxsOiAjZTZmZjAwOwogICAgICB9CgogICAgICAuY2xzLTYgewogICAgICAgIGZpbGw6ICNmZmY7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnIGlkPSJBcnQiPgogICAgPGc+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtNiIgZD0iTTM3LjA0LDkuODFjMS44OC40OSwyLjk4LjgyLDQuMSwxLjJoMHY0LjI0aDQuMTJsOC42Nyw1LjA0LjUyLDEyLjQ4LTMuOTUsMi4zNSw0Ljc5LDMuMDIuMzYsOC40Myw0LjkxLDIuNjcuMzYsOC41OGgtMTYuNDR2Ny45SDE1Ljc1di02LjI4bDIuMzItMS42MkgwbC4zNi04LjM1LDQuMi0yLjMuOTctMjIuNzEtMi44MS0xLjUzLjMzLTcuNjloMTYuMDZ2LTQuMjRjMS4xMi0uMzgsMi4yMi0uNzEsNC4xLTEuMmwuMTItNC4wOEwzMC4xMiwwbDYuOCw1LjczLjEyLDQuMDhoMFoiLz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTEiIHBvaW50cz0iMjAuMDQgMzIuODIgMjMuNDMgMzIuODIgMjMuNzcgMjQuMjYgMjAuMjQgMjQuMjYgMjAuMDQgMzIuODIiLz4KICAgICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM2LjgsMzIuODJoLjcxYzEuNjIsMCwyLjkzLTEuMzMsMi45LTIuOTVsLS4wNS0yLjY1Yy0uMDMtMS42NC0xLjM3LTIuOTYtMy4wMi0yLjk2aC0uODgiLz4KICAgICAgICAgIDxnPgogICAgICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTEiIHBvaW50cz0iMjAuMDQgMzIuODIgMjMuNDMgMzIuODIgMjMuNzcgMjQuMjYgMjAuMjQgMjQuMjYgMjAuMDQgMzIuODIiLz4KICAgICAgICAgICAgPHBhdGggY2xhc3M9ImNscy0zIiBkPSJNMzcuMDYsMzkuMzdoMS42OGwxLjQ3LDEuNDcuMjcsMTEuOTMsNC45OSwzLjQyaDEzLjc1bC0uMjUtNS45NS00LjkxLTIuNjctLjM2LTguNDktNi4zMy0zLjk5LDUuNDEtMy4yMi0uNDQtMTAuNjEtNy41MS00LjM3aC04LjY0bC4yOSw3LjM3aC44OGMxLjY0LDAsMi45OSwxLjMyLDMuMDIsMi45NmwuMDUsMi42NWMuMDMsMS42Mi0xLjI4LDIuOTUtMi45LDIuOTVoLTkuODVsLjEtNi4zMWg1LjA2bC0uMTMtNi40OWgtNC43OWwuMTEtNi40OWg0LjU3czMuNTIsMS4xMiwzLjUyLDEuMTJsLjAzLjg0aDBjMS4wMi0uMTcsMi40MS0uNDQsMy4zNy0uODN2LS41NXMtMS4wNi0uMjItMi41OS0uNjJ2LTEuOTVzLTEuNDctLjMyLTEuNDctLjMybC0xLjY0LS4zMy0uMTYtNC4zNC00LjEzLTMuODgtNC41OCwzLjg1LS4xNCw0LjdjLTIuMjYuNDctNC4wNi45Ny00LjA2Ljk3djIuNDhjLjk3LjM5LDIuMzUuNjYsMy4zNy44M2wtLjA1LDEuNDFINC42MWwtLjIyLDUuMSwyLjgxLDEuNTMtMS4wNSwyNC42NS00LjIsMi4zLS4yNCw1LjcyaDE3LjhsLjM4LTE2LjgyaDMuMjlsLS42OCwxNy4zNi01LjEyLDMuNTd2My43OGgyNS40NnYtMy43OGwtNS4xMi0zLjU3LTQuMzgtLjgyaC02LjEybC4xNy05LjM1aDUuNzhsLS4xMy03LjJoNC4wMU0yMy40MywzMi44MmgtMy4zOWwuMTktOC41NmgzLjUzbC0uMzMsOC41NloiLz4KICAgICAgICAgIDwvZz4KICAgICAgICA8L2c+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjMyLjY5IDIwLjAyIDI3Ljg5IDIwLjAyIDI4LjAxIDEzLjUyIDMyLjU3IDEzLjUyIDMyLjY5IDIwLjAyIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy00IiBwb2ludHM9IjMyLjkyIDMyLjgyIDI3LjY2IDMyLjgyIDI3Ljc2IDI2LjUxIDMyLjgyIDI2LjUxIDMyLjkyIDMyLjgyIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy01IiBwb2ludHM9IjM2LjM1IDIxLjE4IDMyLjY5IDIwLjAyIDMyLjU3IDEzLjUyIDM2LjA5IDE0LjY0IDM2LjEzIDE1LjQ4IDM2LjM1IDIxLjE4Ii8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjM2LjYgMjcuNjQgMzIuODIgMjYuNTEgMzIuNjkgMjAuMDIgMzYuMzUgMjEuMTggMzYuNiAyNy42NCIvPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNSIgcG9pbnRzPSIzNi44IDMyLjgyIDMyLjkyIDMyLjgyIDMyLjgyIDI2LjUxIDM2LjYgMjcuNjQgMzYuOCAzMi44MiIvPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMiIgcG9pbnRzPSIzNy4zNiA0Ny4xMyAzMy4xOCA0Ni41NyAzMy4wNCAzOS4zNyAzNy4wNiAzOS4zNyAzNy4zNiA0Ny4xMyIvPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMiIgcG9pbnRzPSIzMy4zNSA1NS45MiAyNy4yMyA1NS45MiAyNy40IDQ2LjU3IDMzLjE4IDQ2LjU3IDMzLjM1IDU1LjkyIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy01IiBwb2ludHM9IjM3LjczIDU2LjczIDMzLjM1IDU1LjkyIDMzLjE4IDQ2LjU3IDM3LjM2IDQ3LjEzIDM3LjczIDU2LjczIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjUyLjc3IDMxLjg3IDUyLjMzIDIxLjI2IDQ0LjgxIDE2Ljg5IDM2LjE4IDE2Ljg5IDM2LjI1IDE4LjczIDQ0LjQ0IDE4LjczIDUwLjY5IDIyLjMyIDUwLjg3IDMwLjI3IDUyLjc3IDMxLjg3Ii8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjU5LjIyIDU2LjE5IDU4Ljk3IDUwLjI0IDU0LjA1IDQ3LjU3IDUzLjY5IDM5LjA4IDQ3LjM3IDM1LjA5IDQ0LjIzIDM1LjMgNTEuNyA0MC4wMSA1MS45IDQ4LjkgNTYuNjYgNTEuNDcgNTYuNzIgNTMuOTQgNTkuMjIgNTYuMTkiLz4KICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTIiIHBvaW50cz0iNC42MSAxNi44OSA2LjU3IDE4LjczIDIzLjk4IDE4LjczIDI0LjA1IDE2Ljg5IDQuNjEgMTYuODkiLz4KICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTIiIHBvaW50cz0iMTkuODkgMzkuMzcgMTguMSAzNy41MyAxNy43MSA1NC40OCAxOS41MSA1Ni4xOSAxOS44OSAzOS4zNyIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTM5LjYxLDMxLjkzYy0uNTMuNTUtMS4yNy45LTIuMS45aC0xNy40N2wuMTktOC41Ni0xLjgtMS43Ni0uMjcsMTIuMTZoMHMxOC45NiwwLDE4Ljk2LDBjLjc5LS4wOCwyLjkzLS4wOCw0LjE1LTEuMzFsLTEuNjctMS40MloiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTUiIGQ9Ik0zMS43Myw4LjU0Yy4wMi43OC4wNCwxLjUyLjA2LDIuMzEtMS4xMi0uMDctMi4yMy0uMDctMy4zNSwwLC4wMi0uNzkuMDUtMS41My4wNi0yLjMxLjA1LTIuMzUsMy4xNy0yLjM0LDMuMjMsMFoiLz4KICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTIiIHBvaW50cz0iMzMuOCAxMC44NyAzNS40NCAxMS4yIDM1LjMgNi41MSAzMC4xMiAyLjE0IDI5LjUxIDIuNjUgMzMuNjQgNi41MyAzMy44IDEwLjg3Ii8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0yIiBkPSJNMzkuNSwxNC4xdi0xLjkycy0xLjA5LS4zLTIuNTktLjY1djEuOTVjMS41Mi40MSwyLjU5LjYyLDIuNTkuNjJaIi8+CiAgICAgIDwvZz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=',
+    name: 'Rhode Island Breakers', slug: 'rhode-island', color: '#0061c8', logo: 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MC45MyA2NS43MyI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBmaWxsOiAjMDA2MWM4OwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICMwYjIzNDA7CiAgICAgIH0KCiAgICAgIC5jbHMtNCB7CiAgICAgICAgZmlsbDogIzAwNjFjODsKICAgICAgfQoKICAgICAgLmNscy01IHsKICAgICAgICBmaWxsOiAjZTZmZjAwOwogICAgICB9CgogICAgICAuY2xzLTYgewogICAgICAgIGZpbGw6ICNmZmY7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnIGlkPSJBcnQiPgogICAgPGc+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtNiIgZD0iTTM3LjA0LDkuODFjMS44OC40OSwyLjk4LjgyLDQuMSwxLjJoMHY0LjI0aDQuMTJsOC42Nyw1LjA0LjUyLDEyLjQ4LTMuOTUsMi4zNSw0Ljc5LDMuMDIuMzYsOC40Myw0LjkxLDIuNjcuMzYsOC41OGgtMTYuNDR2Ny45SDE1Ljc1di02LjI4bDIuMzItMS42MkgwbC4zNi04LjM1LDQuMi0yLjMuOTctMjIuNzEtMi44MS0xLjUzLjMzLTcuNjloMTYuMDZ2LTQuMjRjMS4xMi0uMzgsMi4yMi0uNzEsNC4xLTEuMmwuMTItNC4wOEwzMC4xMiwwbDYuOCw1LjczLjEyLDQuMDhoMFoiLz4KICAgICAgPGc+CiAgICAgICAgPGc+CiAgICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTEiIHBvaW50cz0iMjAuMDQgMzIuODIgMjMuNDMgMzIuODIgMjMuNzcgMjQuMjYgMjAuMjQgMjQuMjYgMjAuMDQgMzIuODIiLz4KICAgICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM2LjgsMzIuODJoLjcxYzEuNjIsMCwyLjkzLTEuMzMsMi45LTIuOTVsLS4wNS0yLjY1Yy0uMDMtMS42NC0xLjM3LTIuOTYtMy4wMi0yLjk2aC0uODgiLz4KICAgICAgICAgIDxnPgogICAgICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTEiIHBvaW50cz0iMjAuMDQgMzIuODIgMjMuNDMgMzIuODIgMjMuNzcgMjQuMjYgMjAuMjQgMjQuMjYgMjAuMDQgMzIuODIiLz4KICAgICAgICAgICAgPHBhdGggY2xhc3M9ImNscy0zIiBkPSJNMzcuMDYsMzkuMzdoMS42OGwxLjQ3LDEuNDcuMjcsMTEuOTMsNC45OSwzLjQyaDEzLjc1bC0uMjUtNS45NS00LjkxLTIuNjctLjM2LTguNDktNi4zMy0zLjk5LDUuNDEtMy4yMi0uNDQtMTAuNjEtNy41MS00LjM3aC04LjY0bC4yOSw3LjM3aC44OGMxLjY0LDAsMi45OSwxLjMyLDMuMDIsMi45NmwuMDUsMi42NWMuMDMsMS42Mi0xLjI4LDIuOTUtMi45LDIuOTVoLTkuODVsLjEtNi4zMWg1LjA2bC0uMTMtNi40OWgtNC43OWwuMTEtNi40OWg0LjU3czMuNTIsMS4xMiwzLjUyLDEuMTJsLjAzLjg0aDBjMS4wMi0uMTcsMi40MS0uNDQsMy4zNy0uODN2LS41NXMtMS4wNi0uMjItMi41OS0uNjJ2LTEuOTVzLTEuNDctLjMyLTEuNDctLjMybC0xLjY0LS4zMy0uMTYtNC4zNC00LjEzLTMuODgtNC41OCwzLjg1LS4xNCw0LjdjLTIuMjYuNDctNC4wNi45Ny00LjA2Ljk3djIuNDhjLjk3LjM5LDIuMzUuNjYsMy4zNy44M2wtLjA1LDEuNDFINC42MWwtLjIyLDUuMSwyLjgxLDEuNTMtMS4wNSwyNC42NS00LjIsMi4zLS4yNCw1LjcySDE3LjhsLjM4LTE2LjgyaDMuMjlsLS42OCwxNy4zNi01LjEyLDMuNTd2My43OGgyNS40NnYtMy43OGwtNS4xMi0zLjU3LTQuMzgtLjgyaC02LjEybC4xNy05LjM1aDUuNzhsLS4xMy03LjJoNC4wMU0yMy40MywzMi44MmgtMy4zOWwuMTktOC41NmgzLjUzbC0uMzMsOC41NloiLz4KICAgICAgICAgIDwvZz4KICAgICAgICA8L2c+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjMyLjY5IDIwLjAyIDI3Ljg5IDIwLjAyIDI4LjAxIDEzLjUyIDMyLjU3IDEzLjUyIDMyLjY5IDIwLjAyIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy00IiBwb2ludHM9IjMyLjkyIDMyLjgyIDI3LjY2IDMyLjgyIDI3Ljc2IDI2LjUxIDMyLjgyIDI2LjUxIDMyLjkyIDMyLjgyIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy01IiBwb2ludHM9IjM2LjM1IDIxLjE4IDMyLjY5IDIwLjAyIDMyLjU3IDEzLjUyIDM2LjA5IDE0LjY0IDM2LjEzIDE1LjQ4IDM2LjM1IDIxLjE4Ii8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjM2LjYgMjcuNjQgMzIuODIgMjYuNTEgMzIuNjkgMjAuMDIgMzYuMzUgMjEuMTggMzYuNiAyNy42NCIvPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNSIgcG9pbnRzPSIzNi44IDMyLjgyIDMyLjkyIDMyLjgyIDMyLjgyIDI2LjUxIDM2LjYgMjcuNjQgMzYuOCAzMi44MiIvPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMiIgcG9pbnRzPSIzNy4zNiA0Ny4xMyAzMy4xOCA0Ni41NyAzMy4wNCAzOS4zNyAzNy4wNiAzOS4zNyAzNy4zNiA0Ny4xMyIvPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMiIgcG9pbnRzPSIzMy4zNSA1NS45MiAyNy4yMyA1NS45MiAyNy40IDQ2LjU3IDMzLjE4IDQ2LjU3IDMzLjM1IDU1LjkyIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy01IiBwb2ludHM9IjM3LjczIDU2LjczIDMzLjM1IDU1LjkyIDMzLjE4IDQ2LjU3IDM3LjM2IDQ3LjEzIDM3LjczIDU2LjczIi8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjUyLjc3IDMxLjg3IDUyLjMzIDIxLjI2IDQ0LjgxIDE2Ljg5IDM2LjE4IDE2Ljg5IDM2LjI1IDE4LjczIDQ0LjQ0IDE4LjczIDUwLjY5IDIyLjMyIDUwLjg3IDMwLjI3IDUyLjc3IDMxLjg3Ii8+CiAgICAgICAgPHBvbHlnb24gY2xhc3M9ImNscy0yIiBwb2ludHM9IjU5LjIyIDU2LjE5IDU4Ljk3IDUwLjI0IDU0LjA1IDQ3LjU3IDUzLjY5IDM5LjA4IDQ3LjM3IDM1LjA5IDQ0LjIzIDM1LjMgNTEuNyA0MC4wMSA1MS45IDQ4LjkgNTYuNjYgNTEuNDcgNTYuNzIgNTMuOTQgNTkuMjIgNTYuMTkiLz4KICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTIiIHBvaW50cz0iNC42MSAxNi44OSA2LjU3IDE4LjczIDIzLjk4IDE4LjczIDI0LjA1IDE2Ljg5IDQuNjEgMTYuODkiLz4KICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTIiIHBvaW50cz0iMTkuODkgMzkuMzcgMTguMSAzNy41MyAxNy43MSA1NC40OCAxOS41MSA1Ni4xOSAxOS44OSAzOS4zNyIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTM5LjYxLDMxLjkzYy0uNTMuNTUtMS4yNy45LTIuMS45aC0xNy40N2wuMTktOC41Ni0xLjgtMS43Ni0uMjcsMTIuMTZoMHMxOC45NiwwLDE4Ljk2LDBjLjc5LS4wOCwyLjkzLS4wOCw0LjE1LTEuMzFsLTEuNjctMS40MloiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTUiIGQ9Ik0zMS43Myw4LjU0Yy4wMi43OC4wNCwxLjUyLjA2LDIuMzEtMS4xMi0uMDctMi4yMy0uMDctMy4zNSwwLC4wMi0uNzkuMDUtMS41My4wNi0yLjMxLjA1LTIuMzUsMy4xNy0yLjM0LDMuMjMsMFoiLz4KICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTIiIHBvaW50cz0iMzMuOCAxMC44NyAzNS40NCAxMS4yIDM1LjMgNi41MSAzMC4xMiAyLjE0IDI5LjUxIDIuNjUgMzMuNjQgNi41MyAzMy44IDEwLjg3Ii8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0yIiBkPSJNMzkuNSwxNC4xdi0xLjkycy0xLjA5LS4zLTIuNTktLjY1djEuOTVjMS41Mi40MSwyLjU5LjYyLDIuNTkuNjJaIi8+CiAgICAgIDwvZz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=',
     coach2027: 'AJ McCarron',
     history: []
   },
@@ -550,8 +609,8 @@ async function loadUFLCoaching() {
     if (t.logos && t.logos.length) logoMap[String(t.id)] = t.logos[0].href;
   }
   var html = '<div class="section">' +
-    '<div class="section-header" style="border-bottom-color:#888;">' +
-      '<h2 style="color:#888;">Spring Football Franchise Records</h2>' +
+    '<div class="section-header ufl-head-neutral">' +
+      '<h2>Spring Football Franchise Records</h2>' +
     '</div>' +
     '<div class="stat-group">' +
       '<div class="stat-group-title">XFL \u00B7 USFL \u00B7 UFL</div>';
@@ -564,20 +623,20 @@ async function loadUFLCoaching() {
   });
   for (var f = 0; f < sorted.length; f++) {
     var frac = sorted[f];
-    html += '<div style="margin-bottom:16px;">' +
-      '<div data-frac="' + (frac.slug || '') + '" style="display:flex;align-items:center;gap:8px;font-size:0.75rem;font-weight:600;color:var(--frac-color,' + frac.color + ');text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #1a1a1a;">' +
-        ((logoMap[frac.currentId] || frac.logo) ? '<img src="' + (logoMap[frac.currentId] || frac.logo) + '" style="width:24px;height:24px;object-fit:contain;">' : '') +
+    html += '<div class="ufl-frac">' +
+      '<div class="ufl-frac-head" data-frac="' + escHtml(frac.slug || '') + '">' +
+        ((logoMap[frac.currentId] || frac.logo) ? '<img class="ufl-frac-logo" src="' + escHtml(logoMap[frac.currentId] || frac.logo) + '" alt="" loading="lazy">' : '') +
         escHtml(frac.name) +
       '</div>';
     for (var h = 0; h < frac.history.length; h++) {
       var rec = frac.history[h];
       var yearLabel = '(' + rec.year + (rec.league ? ' ' + rec.league : '') + ')';
       html += '<div class="player-row">' +
-        '<span class="player-name">' + escHtml(rec.coach) + ' <span style="color:#666;font-size:0.75rem;">' + yearLabel + (rec.champ ? ' \uD83C\uDFC6' : '') + '</span></span>' +
-        '<span class="player-val">' + (rec.pf != null ? '<span style="color:#666;font-size:0.75rem;margin-right:12px;">PF ' + rec.pf + ' | PA ' + rec.pa + ' | ' + (rec.pf - rec.pa > 0 ? '+' : '') + (rec.pf - rec.pa) + '</span> ' : '') + rec.w + '-' + rec.l + '</span>' +
+        '<span class="player-name">' + escHtml(rec.coach) + ' <span class="ufl-meta">' + escHtml(yearLabel) + (rec.champ ? ' \uD83C\uDFC6' : '') + '</span></span>' +
+        '<span class="player-val">' + (rec.pf != null ? '<span class="ufl-pfpa">PF ' + rec.pf + ' | PA ' + rec.pa + ' | ' + (rec.pf - rec.pa > 0 ? '+' : '') + (rec.pf - rec.pa) + '</span> ' : '') + rec.w + '-' + rec.l + '</span>' +
       '</div>';
       if (rec.teamName) {
-        html += '<div class="player-row"><span class="player-name" style="color:#555;font-size:0.75rem;padding-left:16px;">' + escHtml(rec.teamName) + '</span><span class="player-val"></span></div>';
+        html += '<div class="player-row"><span class="player-name ufl-subteam">' + escHtml(rec.teamName) + '</span><span class="player-val"></span></div>';
       }
     }
     var curW = 0, curL = 0;
@@ -586,26 +645,26 @@ async function loadUFLCoaching() {
       cur = teamMap[frac.currentId];
       curW = cur ? cur.w : 0;
       curL = cur ? cur.l : 0;
-      html += '<div class="player-row" style="font-weight:600;">' +
-        '<span class="player-name">' + escHtml(frac.coach2026) + ' <span style="color:#666;font-size:0.75rem;">(2026 UFL)' + (frac.champ2026 ? ' \uD83C\uDFC6' : '') + '</span></span>' +
-        '<span class="player-val">' + (cur && cur.pf != null ? '<span style="color:#666;font-size:0.75rem;margin-right:12px;">PF ' + cur.pf + ' | PA ' + cur.pa + ' | ' + (cur.diff > 0 ? '+' : '') + cur.diff + '</span> ' : '') + curW + '-' + curL + '</span>' +
+      html += '<div class="player-row ufl-current">' +
+        '<span class="player-name">' + escHtml(frac.coach2026) + ' <span class="ufl-meta">(2026 UFL)' + (frac.champ2026 ? ' \uD83C\uDFC6' : '') + '</span></span>' +
+        '<span class="player-val">' + (cur && cur.pf != null ? '<span class="ufl-pfpa">PF ' + cur.pf + ' | PA ' + cur.pa + ' | ' + (cur.diff > 0 ? '+' : '') + cur.diff + '</span> ' : '') + curW + '-' + curL + '</span>' +
       '</div>';
     }
     if (frac.coach2027) {
       // 2027 hasn't been played: static 0-0 with zero PF/PA. Deliberately not
       // sourced from teamMap — a currentId would show that team's stale 2026 numbers.
-      html += '<div class="player-row" style="font-weight:600;">' +
-        '<span class="player-name">' + escHtml(frac.coach2027) + ' <span style="color:#666;font-size:0.75rem;">(2027 UFL)</span></span>' +
-        '<span class="player-val"><span style="color:#666;font-size:0.75rem;margin-right:12px;">PF 0 | PA 0 | 0</span> 0-0</span>' +
+      html += '<div class="player-row ufl-current">' +
+        '<span class="player-name">' + escHtml(frac.coach2027) + ' <span class="ufl-meta">(2027 UFL)</span></span>' +
+        '<span class="player-val"><span class="ufl-pfpa">PF 0 | PA 0 | 0</span> 0-0</span>' +
       '</div>';
     }
     var totW = 0, totL = 0, totPF = 0, totPA = 0;
     for (var j = 0; j < frac.history.length; j++) { totW += frac.history[j].w; totL += frac.history[j].l; if (frac.history[j].pf != null) { totPF += frac.history[j].pf; totPA += frac.history[j].pa; } }
     if (cur && cur.pf != null) { totPF += cur.pf; totPA += cur.pa; }
     totW += curW; totL += curL;
-      html += '<div class="player-row" style="border-top:1px solid #2a2a2a;color:#aaa;">' +
-        '<span class="player-name" style="color:#aaa;font-size:0.8rem;">Franchise Total</span>' +
-        '<span class="player-val" style="color:#aaa;"><span style="color:#888;font-size:0.75rem;margin-right:12px;">PF ' + totPF + ' | PA ' + totPA + ' | ' + (totPF - totPA > 0 ? '+' : '') + (totPF - totPA) + '</span> ' + totW + '-' + totL + '</span>' +
+      html += '<div class="player-row ufl-total">' +
+        '<span class="player-name">Franchise Total</span>' +
+        '<span class="player-val"><span class="ufl-pfpa">PF ' + totPF + ' | PA ' + totPA + ' | ' + (totPF - totPA > 0 ? '+' : '') + (totPF - totPA) + '</span> ' + totW + '-' + totL + '</span>' +
       '</div>';
     html += '</div>';
   }
@@ -660,13 +719,13 @@ function renderAttendanceChart() {
   if (!attCanvas || !attChartWrap) return;
   var ctx = attCanvas.getContext('2d');
 
-  var BLUE = '#00529B';
-  var BLUE_GLOW = 'rgba(0, 82, 155, 0.25)';
   // Canvas can't resolve var() — snapshot the active theme per draw. The
   // chart redraws on the global 'stl:theme' event (listener at the bottom).
   var DARKMODE = document.documentElement.getAttribute('data-theme') === 'dark';
+  var BLUE = DARKMODE ? '#4d9bff' : '#00529B';
+  var BLUE_GLOW = DARKMODE ? 'rgba(77, 155, 255, 0.25)' : 'rgba(0, 82, 155, 0.25)';
   var GRID_COLOR = DARKMODE ? 'rgba(244,236,221,.14)' : 'rgba(42,21,27,.15)';
-  var TEXT_COLOR = DARKMODE ? '#c79aa4' : '#8d6f75';
+  var TEXT_COLOR = DARKMODE ? '#c79aa4' : '#6b4c53';
   var PAPER = DARKMODE ? '#231a20' : '#fffdf8';
   var FAINT_LINE = DARKMODE ? 'rgba(244,236,221,.35)' : 'rgba(42,21,27,.35)';
   var SEP_LINE = DARKMODE ? 'rgba(244,236,221,.25)' : 'rgba(42,21,27,.25)';
@@ -745,7 +804,7 @@ function renderAttendanceChart() {
   }
 
   // Least-squares trendline over game order (0..n-1 vs attendance)
-  var TREND_COLOR = '#ff9f43';
+  var TREND_COLOR = DARKMODE ? '#ff9f43' : '#b85600';
   var trendN = flatData.length;
   var trendSumX = 0, trendSumY = 0, trendSumXY = 0, trendSumX2 = 0;
   flatData.forEach(function(g, i) {
@@ -804,7 +863,7 @@ function renderAttendanceChart() {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = TEXT_COLOR;
-    ctx.font = '10px -apple-system, sans-serif';
+    ctx.font = '11px -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.fillText('Avg ' + formatAtt(avgAtt), W - PAD.right - 4, avgY - 4);
@@ -845,7 +904,7 @@ function renderAttendanceChart() {
     ctx.restore();
     ctx.setLineDash([]);
     ctx.fillStyle = TREND_COLOR;
-    ctx.font = '10px -apple-system, sans-serif';
+    ctx.font = '11px -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.fillText('Trend (' + trendDir + ')', W - PAD.right - 4, scaleY(trendAt(trendN - 1)) - 4);
@@ -991,17 +1050,19 @@ function renderAttendanceChart() {
     var bestGame = allGames.filter(function(g) { return g.attendance === bestAtt; })[0];
     var worstGame = allGames.filter(function(g) { return g.attendance === worstAtt; })[0];
     attStatsEl.innerHTML =
-      '<div class="stat-item"><div class="num" style="color:#5a9eff;font-weight:700;font-size:1rem;">' + allGames.length + '</div><div class="lbl" style="color:var(--card-mute);font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Home Games</div></div>' +
-      '<div class="stat-item" style="text-align:center;"><div class="num" style="color:#5a9eff;font-weight:700;font-size:1rem;">' + formatAtt(avgAtt) + '</div><div class="lbl" style="color:var(--card-mute);font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Avg Attendance</div></div>' +
-      '<div class="stat-item" style="text-align:center;"><div class="num" style="color:#5a9eff;font-weight:700;font-size:1rem;">' + formatAtt(bestAtt) + '</div><div class="lbl" style="color:var(--card-mute);font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Best (vs ' + escHtml(bestGame.opponent) + ', ' + escHtml(bestGame.date) + ')</div></div>' +
-      '<div class="stat-item" style="text-align:center;"><div class="num" style="color:#5a9eff;font-weight:700;font-size:1rem;">' + formatAtt(worstAtt) + '</div><div class="lbl" style="color:var(--card-mute);font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;margin-top:2px;">Worst (vs ' + escHtml(worstGame.opponent) + ', ' + escHtml(worstGame.date) + ')</div></div>';
+      '<div class="stat-item"><div class="num">' + allGames.length + '</div><div class="lbl">Home Games</div></div>' +
+      '<div class="stat-item"><div class="num">' + formatAtt(avgAtt) + '</div><div class="lbl">Avg Attendance</div></div>' +
+      '<div class="stat-item"><div class="num">' + formatAtt(bestAtt) + '</div><div class="lbl">Best (vs ' + escHtml(bestGame.opponent) + ', ' + escHtml(bestGame.date) + ')</div></div>' +
+      '<div class="stat-item"><div class="num">' + formatAtt(worstAtt) + '</div><div class="lbl">Worst (vs ' + escHtml(worstGame.opponent) + ', ' + escHtml(worstGame.date) + ')</div></div>';
   }
 
   draw();
 
   function resizeAttCanvas() {
     var rect = attChartWrap.getBoundingClientRect();
-    var maxW = Math.min(920, rect.width - 32);
+    var cs = window.getComputedStyle ? window.getComputedStyle(attChartWrap) : null;
+    var padX = cs ? ((parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)) : 32;
+    var maxW = Math.min(920, rect.width - padX);
     if (maxW <= 0) return;
     attCanvas.style.width = maxW + 'px';
     attCanvas.style.height = (maxW / W * H) + 'px';
@@ -1111,13 +1172,15 @@ async function loadStats() {
     paintCount();
   }
 
+  // Bump stats cache version to v3 so refreshed HTML uses updated theme classes cleanly
   async function paintCoaching() {
-    var cached = readStatsCache('ufl-coaching');
+    var htmlCacheKey = 'ufl-coaching-v3';
+    var cached = readStatsCache(htmlCacheKey);
     if (cached) setSection('sec-coaching', cached);
     try {
       var html = await loadUFLCoaching();
       if (html) {
-        writeStatsCache('ufl-coaching', html);
+        writeStatsCache(htmlCacheKey, html);
         setSection('sec-coaching', html);
       } else if (!cached) {
         setSection('sec-coaching', '<div class="error-msg">Could not load coaching records.</div>');

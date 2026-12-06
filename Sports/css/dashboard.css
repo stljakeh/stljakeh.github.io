@@ -158,9 +158,10 @@ html[data-theme="dark"] .other-cards-stage .team-battlehawks {
   top: 5px;
   right: 6px;
   font-family: var(--mono);
-  font-size: 0.52rem;
+  font-size: 0.6875rem;
   font-weight: 800;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.4px;
+  line-height: 1;
   color: var(--danger);
   pointer-events: none;
 }
@@ -203,7 +204,7 @@ html[data-theme="dark"] .logo-tile-crest {
   min-width: 0;
   font-family: var(--serif);
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   line-height: 1.15;
   color: var(--card-ink);
   white-space: nowrap;
@@ -215,8 +216,8 @@ html[data-theme="dark"] .logo-tile-crest {
   width: 100%;
   min-width: 0;
   font-family: var(--mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.9px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
   color: var(--card-mute);
   line-height: 1.2;
@@ -229,12 +230,12 @@ html[data-theme="dark"] .logo-tile-crest {
   width: 100%;
   min-width: 0;
   font-family: var(--mono);
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--card-ink);
-  opacity: 0.82;
-  margin-top: 1px;
+  opacity: 0.88;
+  margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,8 +244,8 @@ html[data-theme="dark"] .logo-tile-crest {
 .other-prompt {
   text-align: center;
   font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 1.2px;
+  font-size: 0.72rem;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
   padding: 6px 0 4px;
@@ -267,18 +268,17 @@ html[data-theme="dark"] .logo-tile-crest {
 }
 
 @media (max-width: 540px) {
-  .other-logo-grid {
-    gap: 8px;
-  }
+  .other-logo-grid,
   .other-logo-grid.logo-grid-5 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
   .logo-tile {
     border-radius: 12px;
   }
   .logo-tile-inner {
-    padding: 9px 4px 8px;
-    min-height: 86px;
+    padding: 10px 6px 9px;
+    min-height: 92px;
   }
   .logo-tile-crest {
     width: 38px;
@@ -290,7 +290,7 @@ html[data-theme="dark"] .logo-tile-crest {
     height: 30px;
   }
   .logo-tile-name {
-    font-size: 0.76rem;
+    font-size: 0.8rem;
   }
   .other-cards-stage .teamcard.other-selected:not(.idle-hidden) {
     border-left-width: 7px;
@@ -298,9 +298,10 @@ html[data-theme="dark"] .logo-tile-crest {
   }
 }
 
-@media (max-width: 359px) {
-  .other-logo-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 339px) {
+  .other-logo-grid,
+  .other-logo-grid.logo-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

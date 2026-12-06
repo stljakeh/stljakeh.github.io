@@ -12,12 +12,12 @@
 <link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
-<link rel="stylesheet" href="css/theme.css?v=20261205c">
-<link rel="stylesheet" href="css/dashboard.css?v=20261205c">
-<link rel="stylesheet" href="css/nav.css?v=20261205c">
+<link rel="stylesheet" href="css/theme.css?v=20261205e">
+<link rel="stylesheet" href="css/dashboard.css?v=20261205e">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
 </head>
 <body class="themed">
-<script src="js/theme.js"></script>
+<script src="js/theme.js?v=20261205e"></script>
 
 <div class="shell">
   <header class="masthead">
@@ -25,7 +25,7 @@
       <div class="wm-kicker">ST. LOUIS</div>
       <div class="wm-title">Sports <em>Ledger</em></div>
     </a>
-    <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitenav" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
   </header>
 
   <nav class="stlnav">
@@ -80,7 +80,7 @@
       <span id="liveDate"></span>
       <span>&middot;</span>
       <span id="updateTime">auto-updates every 60s</span>
-      <button class="refresh-btn2" id="refreshBtn">
+      <button class="refresh-btn2" id="refreshBtn" type="button">
         <span class="spinner hidden" id="spinner"></span>
         <span id="btnLabel">Refresh</span>
       </button>
@@ -105,19 +105,19 @@
   </div>
   <div class="page-foot">
     <span>Data: ESPN, HockeyTech, MLB Stats API, FootyAccess</span>
-    <button id="shareBtn">Share</button>
-    <button id="prefsBtn">Display</button>
+    <button id="shareBtn" type="button">Share</button>
+    <button id="prefsBtn" type="button" aria-expanded="false" aria-controls="prefs">Display</button>
   </div>
 </div>
 
 <script>window._useOtherTeams = true;</script>
-<script src="js/shared.js?v=20261205d"></script>
-<script src="js/config.js?v=20261205d"></script>
-<script src="js/utils.js?v=20261205d"></script>
-<script src="js/toggle.js?v=20261205d"></script>
-<script src="js/render.js?v=20261205d"></script>
-<script src="js/api.js?v=20261205d"></script>
-<script src="js/dashboard.js?v=20261205d"></script>
+<script src="js/shared.js?v=20261205e"></script>
+<script src="js/config.js?v=20261205e"></script>
+<script src="js/utils.js?v=20261205e"></script>
+<script src="js/toggle.js?v=20261205e"></script>
+<script src="js/render.js?v=20261205e"></script>
+<script src="js/api.js?v=20261205e"></script>
+<script src="js/dashboard.js?v=20261205e"></script>
 <script>
 STL.dashboard.init();
 document.getElementById('refreshBtn').addEventListener('click', function() { STL.dashboard.refresh(true); });
@@ -129,7 +129,8 @@ document.getElementById('shareBtn').addEventListener('click', async function() {
   } catch (e) {}
 });
 document.getElementById('prefsBtn').addEventListener('click', function() {
-  document.getElementById('prefs').classList.toggle('open');
+  var open = document.getElementById('prefs').classList.toggle('open');
+  this.setAttribute('aria-expanded', open ? 'true' : 'false');
 });
 document.getElementById('prefWaves').addEventListener('change', function(e) {
   document.getElementById('heroWaves').style.display = e.target.checked ? '' : 'none';

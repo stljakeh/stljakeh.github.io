@@ -11,8 +11,8 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
 <link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
-<link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/theme.css?v=20261205e">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
 <style>
 #app { width: 100%; }
 
@@ -35,11 +35,11 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 1px;
+  font-size: 0.72rem;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
   color: var(--page-ink);
-  padding: 5px 13px;
+  padding: 6px 14px;
   min-height: 36px;
   cursor: pointer;
   display: inline-flex;
@@ -48,6 +48,7 @@
   transition: background 0.16s, transform 0.1s ease;
 }
 .expand-all-btn:hover { background: rgba(var(--ink-rgb), 0.06); }
+.expand-all-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .expand-all-btn:active { transform: scale(0.96); }
 .expand-all-btn:disabled { opacity: 0.55; cursor: wait; }
 
@@ -98,7 +99,7 @@ html[data-theme="dark"] .team-blues .coach-mono {
   color: #171114;
 }
 
-.coach-title-wrap { min-width: 0; }
+.coach-title-wrap { min-width: 0; overflow-wrap: anywhere; }
 
 .coach-record-wrap {
   margin-left: auto;
@@ -108,11 +109,11 @@ html[data-theme="dark"] .team-blues .coach-mono {
 
 .coach-record-label {
   font-family: var(--mono);
-  font-size: 0.58rem;
-  letter-spacing: 1.2px;
+  font-size: 0.7rem;
+  letter-spacing: 0.9px;
   text-transform: uppercase;
   color: var(--card-mute);
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .coach-change-banner {
@@ -139,15 +140,15 @@ html[data-theme="dark"] .team-blues .coach-mono {
 
 .coach-metric-label {
   font-family: var(--mono);
-  font-size: 0.58rem;
-  letter-spacing: 1.2px;
+  font-size: 0.7rem;
+  letter-spacing: 0.9px;
   text-transform: uppercase;
   color: var(--card-mute);
 }
 
 .coach-metric-val {
   font-family: var(--mono);
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--card-ink);
   margin-top: 2px;
@@ -156,9 +157,9 @@ html[data-theme="dark"] .team-blues .coach-mono {
 
 .coach-metric-sub {
   font-family: var(--mono);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   color: var(--card-mute);
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .coach-summary {
@@ -178,8 +179,8 @@ html[data-theme="dark"] .team-blues .coach-mono {
 
 .coach-note-tag {
   font-family: var(--mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.7px;
   text-transform: uppercase;
   color: var(--team, var(--accent));
   font-weight: 700;
@@ -187,9 +188,9 @@ html[data-theme="dark"] .team-blues .coach-mono {
 
 .coach-subhead {
   font-family: var(--mono);
-  font-size: 0.64rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 1.6px;
+  letter-spacing: 1.3px;
   text-transform: uppercase;
   color: var(--card-mute);
   margin: 14px 0 6px;
@@ -214,8 +215,8 @@ html[data-theme="dark"] .team-blues .coach-mono {
 .coach-table th {
   text-align: left;
   padding: 7px 9px;
-  font-size: 0.62rem;
-  letter-spacing: 1px;
+  font-size: 0.7rem;
+  letter-spacing: 0.9px;
   text-transform: uppercase;
   color: var(--card-mute);
   border-bottom: 1px solid var(--line);
@@ -249,8 +250,8 @@ html[data-theme="dark"] .team-blues .coach-mono {
 
 .coach-live-pill {
   display: inline-block;
-  font-size: 0.58rem;
-  letter-spacing: 0.8px;
+  font-size: 0.7rem;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
   color: #1c7a35;
   font-weight: 700;
@@ -333,8 +334,8 @@ html[data-theme="dark"] .team-hawks { --team: #f87171; }
 
 .lb-sub {
   font-family: var(--mono);
-  font-size: 0.62rem;
-  letter-spacing: 1.3px;
+  font-size: 0.72rem;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--card-mute);
   margin-top: 3px;
@@ -346,23 +347,25 @@ html[data-theme="dark"] .team-hawks { --team: #f87171; }
   border-radius: 999px;
   overflow: hidden;
   background: rgba(var(--ink-rgb), 0.03);
+  max-width: 100%;
 }
 
 .lb-tab {
   background: none;
   border: none;
   font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.9px;
+  font-size: 0.72rem;
+  letter-spacing: 0.7px;
   text-transform: uppercase;
   color: var(--card-mute);
-  padding: 6px 13px;
-  min-height: 34px;
+  padding: 6px 14px;
+  min-height: 36px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, transform 0.1s ease;
 }
 .lb-tab + .lb-tab { border-left: 1px solid var(--line); }
 .lb-tab:hover { color: var(--card-ink); background: rgba(var(--ink-rgb), 0.05); }
+.lb-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .lb-tab:active { transform: scale(0.96); }
 .lb-tab.active {
   background: var(--card-ink);
@@ -427,14 +430,16 @@ html[data-theme="dark"] .team-hawks { --team: #f87171; }
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--card-ink);
+  overflow-wrap: anywhere;
 }
 
 .lb-meta {
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: var(--card-mute);
   margin-top: 2px;
-  line-height: 1.35;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
 }
 
 .lb-bar-track {
@@ -465,32 +470,41 @@ html[data-theme="dark"] .team-hawks { --team: #f87171; }
 
 .lb-days-unit {
   display: block;
-  font-size: 0.58rem;
+  font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
   color: var(--card-mute);
   margin-top: 1px;
 }
 
 @media (pointer: coarse) {
-  .expand-all-btn { min-height: 40px; padding: 6px 14px; }
-  .lb-tab { min-height: 40px; padding: 6px 15px; }
+  .expand-all-btn { min-height: 44px; padding: 6px 14px; }
+  .lb-tab { min-height: 44px; padding: 6px 15px; }
 }
 
 @media (max-width: 540px) {
+  .coaches-head { align-items: flex-start; }
   .coach-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .coach-metrics > :last-child { grid-column: 1 / -1; }
   .trow1 { flex-wrap: wrap; }
   .coach-record-wrap { margin-left: 57px; text-align: left; }
+  .coach-actions { flex-wrap: wrap; }
   .lb-card { padding: 14px; }
+  .lb-head { align-items: flex-start; }
   .lb-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px 10px; }
   .lb-days { font-size: 0.82rem; }
+}
+@media (max-width: 420px) {
+  .coach-metrics { grid-template-columns: 1fr; }
+  .coach-record-wrap { margin-left: 0; width: 100%; }
+  .coach-table { font-size: 0.72rem; }
+  .coach-table th, .coach-table td { padding: 6px 7px; }
 }
 </style>
 </head>
 <body class="themed">
-<script src="js/theme.js"></script>
+<script src="js/theme.js?v=20261205e"></script>
 
 <div class="shell">
   <header class="masthead">
@@ -498,7 +512,7 @@ html[data-theme="dark"] .team-hawks { --team: #f87171; }
       <div class="wm-kicker">ST. LOUIS</div>
       <div class="wm-title">Sports <em>Ledger</em></div>
     </a>
-    <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitenav" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
   </header>
 
   <nav class="stlnav">
