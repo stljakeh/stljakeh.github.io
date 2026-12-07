@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T20:35:38.927041+00:00",
+  "generated_at": "2026-12-07T08:20:34.131947+00:00",
   "coaches": [
     {
       "id": "montgomery",
@@ -24,10 +24,10 @@
       "birthPlace": "Montreal, Quebec, Canada",
       "almaMater": "University of Maine (NCAA)",
       "contractNote": "5-year contract (through 2028–29)",
-      "headlineRecord": "87–62–22",
+      "headlineRecord": "88–62–22",
       "headlineLabel": "STL REG. SEASON",
-      "rateValue": ".573 PTS%",
-      "rateSub": "171 games coached",
+      "rateValue": ".576 PTS%",
+      "rateSub": "172 games coached",
       "postseasonValue": "3–4 Playoffs",
       "postseasonSub": "Jack Adams Winner ('23)",
       "highlightTag": "3rd Season in STL",
@@ -55,19 +55,19 @@
         },
         {
           "season": "2026–27",
-          "record": "15–11–3",
-          "rate": ".569",
-          "finish": "In progress (29 GP)",
+          "record": "16–11–3",
+          "rate": ".583",
+          "finish": "In progress (30 GP)",
           "live": true,
-          "w": 15,
+          "w": 16,
           "l": 11,
           "t": 3
         }
       ],
       "seasonTotal": {
-        "record": "87–62–22",
-        "rate": ".573",
-        "finish": "171 GP · 3–4 Postseason"
+        "record": "88–62–22",
+        "rate": ".576",
+        "finish": "172 GP · 3–4 Postseason"
       },
       "careerRows": [
         {
@@ -286,7 +286,7 @@
       "rateValue": "54 PTS",
       "rateSub": "1.59 PPG · 3rd West",
       "postseasonValue": "Open Cup 🏆",
-      "postseasonSub": "2–1–0 Playoffs (Advanced)",
+      "postseasonSub": "3–1–0 Playoffs (Advanced)",
       "highlightTag": "COY Finalist '26",
       "bio": "Transformed CITY SC in his debut 2026 campaign, engineering an MLS-record 21-match unbeaten run across all competitions and capturing the club’s first-ever major silverware in the U.S. Open Cup. Followed the cup triumph with St. Louis’s first postseason win over LAFC.",
       "seasons": [
@@ -302,17 +302,17 @@
         },
         {
           "season": "2026 Playoffs",
-          "record": "2–1–0",
-          "rate": "2–1 vs LAFC",
-          "finish": "Round One Won (2–1) · Advanced",
+          "record": "3–1–0",
+          "rate": "2–0 vs DAL",
+          "finish": "Semifinals Won (1–0) · Advanced",
           "live": true,
-          "w": 2,
+          "w": 3,
           "l": 1,
           "t": 0
         }
       ],
       "seasonTotal": {
-        "record": "17–11–9",
+        "record": "18–11–9",
         "rate": "MLS + PO",
         "finish": "2026 U.S. Open Cup Champions"
       },
