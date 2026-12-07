@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T20:45:18.071047+00:00",
+  "generated_at": "2026-12-07T08:40:01.518488+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
@@ -35,33 +35,33 @@
     },
     "Worcester Railers": {
       "record": {
-        "wins": 9,
+        "wins": 10,
         "losses": 9,
         "otl": 0,
         "sol": 0,
-        "points": 18,
-        "streak": "0-2-0-0"
+        "points": 20,
+        "streak": "1-0-0-0"
       },
       "prospects": [
         {
           "name": "Jordan Kaplan",
           "pos": "F",
-          "line": "4 G / 7 A / 11 PTS \u00b7 18 GP"
-        },
-        {
-          "name": "Sam Stange",
-          "pos": "F",
-          "line": "3 G / 7 A / 10 PTS \u00b7 16 GP"
+          "line": "4 G / 7 A / 11 PTS \u00b7 19 GP"
         },
         {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "5 G / 4 A / 9 PTS \u00b7 18 GP"
+          "line": "6 G / 4 A / 10 PTS \u00b7 19 GP"
+        },
+        {
+          "name": "Sam Stange",
+          "pos": "F",
+          "line": "3 G / 7 A / 10 PTS \u00b7 17 GP"
         }
       ],
-      "standing": "7th North",
-      "lastGame": "L 1-2 vs Maine \u00b7 Dec. 5",
-      "nextGame": "vs Reading \u00b7 Dec. 6 \u00b7 00:00 1st",
+      "standing": "6th North",
+      "lastGame": "W 3-2 vs Reading \u00b7 Dec. 6",
+      "nextGame": "@ Reading \u00b7 Dec. 9 \u00b7 7:00 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
