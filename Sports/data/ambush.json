@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T03:43:38.803439+00:00",
+  "generated_at": "2026-12-09T20:43:50.947801+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -1380,6 +1380,13 @@
   ],
   "news": [
     {
+      "headline": "AMBUSH HOST BALTIMORE SATURDAY AT FAMILY ARENA",
+      "link": "https://www.stlambush.com/news/ambush-host-baltimore-saturday-at-family-arena",
+      "published": "2026-12-09T19:27:00+00:00",
+      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-faf45221-06c9-4aa0-81ee-a638fc63b08b/1796844739-list.png",
+      "description": "St. Charles, Missouri (December 9, 2026 ) – The St. Louis Ambush are back in action Saturday, December 12, 2026 when they host the Baltimore Blast at 6:05 p.m. CST at The Family Arena. Saturday’s contest is the second game of the..."
+    },
+    {
       "headline": "TWO AMBUSH PLAYERS EARN PLAYER OF THE WEEK HONORS",
       "link": "https://www.stlambush.com/news/two-ambush-players-earn-player-of-the-week-honors",
       "published": "2026-12-03T14:30:00+00:00",
@@ -1476,13 +1483,6 @@
       "published": "2026-10-27T16:00:00+00:00",
       "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-da0f59e1-a3ba-46de-8cdc-bf0f01bd66c1/1793064048-list.png",
       "description": "St. Charles, Missouri (October 27, 2026) – The St. Louis Ambush have re-signed goalkeeper Eduardo “Pollo” Cortes for the 2026-27 season, the team announced today. The 2026-27 season is Cortes’ seventh in the Major Arena Soccer League..."
-    },
-    {
-      "headline": "AMBUSH RE-SIGN VETERAN LUCAS ALMEIDA",
-      "link": "https://www.stlambush.com/news/ambush-re-sign-veteran-lucas-almeida",
-      "published": "2026-10-20T16:00:00+00:00",
-      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-b6edb7e6-b3b5-4c83-9bf6-652e0e01498f/1792434490-list.png",
-      "description": "St. Charles, Missouri (October 20, 2026) – The St. Louis Ambush have re-signed veteran midfielder Lucas Almeida for the upcoming 2026-27 seasonn, the team announced today. Almeida is a veteran of twelve seasons in the Major Arena Soccer..."
     }
   ]
 }
