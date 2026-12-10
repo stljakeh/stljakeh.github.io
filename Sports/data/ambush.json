@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T20:43:50.947801+00:00",
+  "generated_at": "2026-12-10T14:21:17.104999+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -382,6 +382,23 @@
       {
         "number": "9",
         "name": "Brett St. Martin",
+        "pos": "D",
+        "gp": 0,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 0,
+        "bs": 0
+      },
+      {
+        "number": "13",
+        "name": "Cole Stephens",
         "pos": "D",
         "gp": 0,
         "g": 0,
@@ -1168,6 +1185,19 @@
       "age": 29,
       "hometown": "Edinburgh, Scotland",
       "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-3478163-mario-falsone-1796405604223869769-140.png"
+    },
+    {
+      "number": "13",
+      "name": "Cole Stephens",
+      "pos": "D",
+      "height": "5' 11\"",
+      "htIn": 71,
+      "weight": "170 lbs",
+      "wtLb": 170,
+      "birthdate": "2000-02-21",
+      "age": 26,
+      "hometown": "Milwaukee, WI",
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-1370619-cole-stephens-1795622829050868942-140.png"
     },
     {
       "number": "14",
