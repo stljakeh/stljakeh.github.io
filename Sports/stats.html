@@ -254,6 +254,10 @@ html[data-theme="dark"] .att-stats .num { color: #66a8ff; }
 }
 .tk-input, .tk-select, .tk-textarea {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: block;
+  box-sizing: border-box;
   background: var(--page);
   color: var(--card-ink);
   border: 1px solid var(--line);
@@ -262,6 +266,11 @@ html[data-theme="dark"] .att-stats .num { color: #66a8ff; }
   font-size: 0.84rem;
   padding: 8px 10px;
   min-height: 40px;
+}
+.tk-input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
 }
 .tk-input:focus-visible, .tk-select:focus-visible, .tk-textarea:focus-visible,
 .tk-btn:focus-visible, .tk-filter-btn:focus-visible, .tk-file-label:focus-visible {
@@ -614,7 +623,7 @@ html[data-theme="dark"] .tk-filter-btn[aria-pressed="true"] {
   line-height: 1.5;
 }
 @media (max-width: 640px) {
-  .tk-controls-grid { grid-template-columns: 1fr; }
+  .tk-controls-grid { grid-template-columns: minmax(0, 1fr); }
   .tk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
   .tk-input, .tk-select, .tk-btn, .tk-file-label, .tk-filter-btn, .tk-sort-select {
     min-height: 44px;
@@ -1707,9 +1716,14 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
   var topKeys = Array.isArray(root) ? ['[array:' + root.length + ']'] : Object.keys(root).slice(0, 8);
   var payloads = [];
   if (Array.isArray(root)) {
-    payloads = [{ facets: root }];
+    if (root.length && typeof root[0] === 'string' && root[0].indexOf('~') !== -1) {
+      payloads = [{ data: root, header: '' }];
+    } else {
+      payloads = [{ facets: root }];
+    }
   } else {
-    var candidate = root.venueAvailability || (root.data && (root.data.venueAvailability || root.data)) || root.availability || root;
+    var dataObj = (root.data && typeof root.data === 'object' && !Array.isArray(root.data)) ? root.data : null;
+    var candidate = root.venueAvailability || (dataObj && (dataObj.venueAvailability || dataObj)) || root.availability || root;
     if (Array.isArray(candidate.pages) && candidate.pages.length) {
       payloads = candidate.pages;
     } else {
@@ -1768,11 +1782,37 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
     };
   }
 
+  // Optional price-code -> dollar map if present alongside Account Manager section tables
+  var priceCodeMap = Object.create(null);
+  function ingestPriceCodes(source) {
+    if (!source || typeof source !== 'object') return;
+    if (Array.isArray(source)) {
+      source.forEach(function(item) {
+        if (!item || typeof item !== 'object') return;
+        var code = item.priceCode || item.code || item.priceLevel || item.id;
+        var p = tkParsePrice(item.price != null ? item.price : (item.listPrice != null ? item.listPrice : (item.faceValue != null ? item.faceValue : (item.minPrice != null ? item.minPrice : item.amount))));
+        if (code != null && p != null) priceCodeMap[String(code).trim()] = p;
+      });
+    } else {
+      Object.keys(source).forEach(function(k) {
+        var val = source[k];
+        var p = tkParsePrice(val);
+        if (p != null) priceCodeMap[String(k).trim()] = p;
+      });
+    }
+  }
+  ingestPriceCodes(root.priceLevels || root.priceCodes || root.priceCodeInfo || root.prices);
+  payloads.forEach(function(p) {
+    if (!p || typeof p !== 'object') return;
+    ingestPriceCodes(p.priceLevels || p.priceCodes || p.priceCodeInfo || p.prices);
+  });
+
   var secAcc = Object.create(null);
+  var globalPriceCodeCounts = Object.create(null);
   var sourceShapes = Object.create(null);
   var currency = 'USD';
 
-  function addEntry(sectionName, count, isResale, minP, avgP, maxP, shapeTag) {
+  function addEntry(sectionName, count, isResale, minP, avgP, maxP, shapeTag, priceCodeCounts, adaCount) {
     var qty = Number(count);
     if (!isFinite(qty) || qty <= 0) return;
     qty = Math.round(qty);
@@ -1785,16 +1825,34 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
         available: 0,
         primary: 0,
         resale: 0,
+        ada: 0,
         minPrice: null,
         maxPrice: null,
         weightedPriceSum: 0,
-        pricedSeats: 0
+        pricedSeats: 0,
+        priceCodes: Object.create(null)
       };
     }
     var bucket = secAcc[sec];
     bucket.available += qty;
     if (isResale) bucket.resale += qty;
     else bucket.primary += qty;
+    if (adaCount && isFinite(Number(adaCount)) && Number(adaCount) > 0) {
+      bucket.ada += Math.round(Number(adaCount));
+    }
+
+    if (priceCodeCounts && typeof priceCodeCounts === 'object') {
+      Object.keys(priceCodeCounts).forEach(function(code) {
+        var cQty = Number(priceCodeCounts[code]);
+        if (!code) return;
+        bucket.priceCodes[code] = (bucket.priceCodes[code] || 0) + (isFinite(cQty) && cQty > 0 ? Math.round(cQty) : 0);
+        if (isFinite(cQty) && cQty > 0) {
+          globalPriceCodeCounts[code] = (globalPriceCodeCounts[code] || 0) + Math.round(cQty);
+        } else if (globalPriceCodeCounts[code] == null) {
+          globalPriceCodeCounts[code] = 0;
+        }
+      });
+    }
 
     var pLow = tkParsePrice(minP);
     var pHigh = tkParsePrice(maxP != null ? maxP : minP);
@@ -1813,6 +1871,112 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
       bucket.pricedSeats += qty;
     }
     if (shapeTag) sourceShapes[shapeTag] = true;
+  }
+
+  function parseDelimitedSectionTable(tableObj, shapeTag) {
+    if (!tableObj || !Array.isArray(tableObj.data) || !tableObj.data.length) return false;
+    var headerStr = typeof tableObj.header === 'string' ? tableObj.header : '';
+    var firstStr = '';
+    for (var fi = 0; fi < tableObj.data.length; fi++) {
+      if (typeof tableObj.data[fi] === 'string' && tableObj.data[fi].trim()) {
+        firstStr = tableObj.data[fi];
+        break;
+      }
+    }
+    var delim = '~';
+    if (headerStr.indexOf('~') === -1 && firstStr.indexOf('~') === -1) {
+      if (headerStr.indexOf('|') !== -1 || firstStr.indexOf('|') !== -1) delim = '|';
+      else if (headerStr.indexOf(',') !== -1) delim = ',';
+      else return false;
+    }
+
+    var colIdx = Object.create(null);
+    if (headerStr) {
+      headerStr.split(delim).forEach(function(col, idx) {
+        var norm = String(col || '').trim().toLowerCase();
+        if (norm) colIdx[norm] = idx;
+      });
+    }
+    function pickCol(names, fallbackIdx) {
+      for (var i = 0; i < names.length; i++) {
+        if (colIdx[names[i]] != null) return colIdx[names[i]];
+      }
+      return fallbackIdx;
+    }
+
+    var iSec = pickCol(['sectionname', 'section', 'secname', 'sec', 'name'], 0);
+    var iTotal = pickCol(['totalavailableseat', 'totalavailableseats', 'availableseat', 'availableseats', 'available', 'count'], 1);
+    var iPriceCode = pickCol(['pricecode', 'pricecodes', 'pricelevel'], headerStr ? -1 : 2);
+    var iAda = pickCol(['adaseatcount', 'adacount', 'ada'], -1);
+    var iResale = pickCol(['resaleseatscount', 'resaleseatcount', 'resalecount', 'resale'], -1);
+    var iPtx = pickCol(['ptxseatcount', 'ptxseatscount'], -1);
+    var iParentCounts = pickCol(['parentpricecodeavailcount', 'pricecodeavailcount'], -1);
+    var iMinPrice = pickCol(['minprice', 'listprice', 'price'], -1);
+    var iMaxPrice = pickCol(['maxprice'], -1);
+
+    var matched = 0;
+    tableObj.data.forEach(function(row) {
+      if (typeof row !== 'string' || !row.trim()) return;
+      var cols = row.split(delim);
+      var secRaw = iSec >= 0 && cols[iSec] != null ? cols[iSec].trim() : '';
+      if (!secRaw) return;
+
+      var parentCounts = [];
+      if (iParentCounts >= 0 && cols[iParentCounts]) {
+        cols[iParentCounts].split(',').forEach(function(v) {
+          var n = parseInt(String(v).trim(), 10);
+          parentCounts.push(isFinite(n) && n >= 0 ? n : 0);
+        });
+      }
+      var parentSum = parentCounts.reduce(function(a, b) { return a + b; }, 0);
+
+      var totalVal = iTotal >= 0 && cols[iTotal] !== '' && cols[iTotal] != null ? parseInt(cols[iTotal].trim(), 10) : NaN;
+      if (!isFinite(totalVal) || totalVal < 0) totalVal = parentSum;
+
+      var resaleVal = iResale >= 0 && cols[iResale] ? (parseInt(cols[iResale].trim(), 10) || 0) : 0;
+      var ptxVal = iPtx >= 0 && cols[iPtx] ? (parseInt(cols[iPtx].trim(), 10) || 0) : 0;
+      var adaVal = iAda >= 0 && cols[iAda] ? (parseInt(cols[iAda].trim(), 10) || 0) : 0;
+      var combinedResale = Math.max(0, resaleVal) + Math.max(0, ptxVal);
+
+      var codeMap = null;
+      var minP = iMinPrice >= 0 ? tkParsePrice(cols[iMinPrice]) : null;
+      var maxP = iMaxPrice >= 0 ? tkParsePrice(cols[iMaxPrice]) : null;
+      var avgP = null;
+
+      if (iPriceCode >= 0 && cols[iPriceCode]) {
+        var codes = cols[iPriceCode].split(',').map(function(c) { return c.trim(); }).filter(Boolean);
+        if (codes.length) {
+          codeMap = Object.create(null);
+          var wSum = 0, wSeats = 0;
+          codes.forEach(function(code, ci) {
+            var cnt = parentCounts[ci] != null ? parentCounts[ci] : (codes.length === 1 ? totalVal : 0);
+            codeMap[code] = (codeMap[code] || 0) + cnt;
+            var mappedPrice = priceCodeMap[code];
+            if (mappedPrice != null) {
+              minP = minP == null ? mappedPrice : Math.min(minP, mappedPrice);
+              maxP = maxP == null ? mappedPrice : Math.max(maxP, mappedPrice);
+              if (cnt > 0) {
+                wSum += mappedPrice * cnt;
+                wSeats += cnt;
+              }
+            }
+          });
+          if (wSeats > 0) avgP = wSum / wSeats;
+        }
+      }
+
+      if (totalVal <= 0 && combinedResale > 0) {
+        addEntry(secRaw, combinedResale, true, minP, avgP, maxP, shapeTag, codeMap, adaVal);
+        matched++;
+      } else if (totalVal > 0) {
+        var resQty = Math.min(totalVal, combinedResale);
+        var priQty = totalVal - resQty;
+        if (priQty > 0) addEntry(secRaw, priQty, false, minP, avgP, maxP, shapeTag, codeMap, adaVal);
+        if (resQty > 0) addEntry(secRaw, resQty, true, minP, avgP, maxP, shapeTag, priQty > 0 ? null : codeMap, priQty > 0 ? 0 : adaVal);
+        matched++;
+      }
+    });
+    return matched > 0;
   }
 
   function parseSeatString(seatStr) {
@@ -1924,8 +2088,20 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
       }
     }
 
-    // Shape 3: sectionAvailability / sections / areas map or array (only if facets didn't already capture them)
-    var secSource = (!facets || !facets.length) ? (p.sectionAvailability || p.sections || p.areas) : null;
+    // Shape 0: Ticketmaster Account Manager / Archtics delimited section table ({ section: { header, data: [...] } })
+    var delimitedMatched = false;
+    if (p.section && typeof p.section === 'object' && Array.isArray(p.section.data)) {
+      delimitedMatched = parseDelimitedSectionTable(p.section, 'section-table');
+    } else if (Array.isArray(p.data) && typeof p.header === 'string') {
+      delimitedMatched = parseDelimitedSectionTable(p, 'section-table');
+    } else if (p.sections && !Array.isArray(p.sections) && typeof p.sections === 'object' && Array.isArray(p.sections.data)) {
+      delimitedMatched = parseDelimitedSectionTable(p.sections, 'section-table');
+    } else if (p.row && typeof p.row === 'object' && Array.isArray(p.row.data)) {
+      delimitedMatched = parseDelimitedSectionTable(p.row, 'row-table');
+    }
+
+    // Shape 3: sectionAvailability / sections / areas map or array (only if facets & delimited table didn't already capture them)
+    var secSource = (!delimitedMatched && (!facets || !facets.length)) ? (p.sectionAvailability || p.sections || p.areas) : null;
     if (secSource && typeof secSource === 'object') {
       if (Array.isArray(secSource)) {
         secSource.forEach(function(s) {
@@ -1958,16 +2134,21 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
 
   var sections = Object.keys(secAcc).map(function(k) {
     var b = secAcc[k];
+    var codeList = Object.keys(b.priceCodes).sort().map(function(code) {
+      return { code: code, count: b.priceCodes[code] };
+    });
     return {
       section: b.section,
       bowl: b.bowl,
       available: b.available,
       primary: b.primary,
       resale: b.resale,
+      ada: b.ada || 0,
       minPrice: b.minPrice != null ? Math.round(b.minPrice * 100) / 100 : null,
       avgPrice: b.pricedSeats > 0 ? Math.round((b.weightedPriceSum / b.pricedSeats) * 100) / 100 : null,
       maxPrice: b.maxPrice != null ? Math.round(b.maxPrice * 100) / 100 : null,
-      pricedSeats: b.pricedSeats
+      pricedSeats: b.pricedSeats,
+      priceCodes: codeList
     };
   });
 
@@ -2014,6 +2195,11 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
   var firstPayload = payloads[0] || {};
   var autoLabel = firstPayload.eventName || firstPayload.name || root.eventName || 'Battlehawks Home Check';
 
+  var priceCodeSummary = Object.keys(globalPriceCodeCounts).sort().map(function(code) {
+    return { code: code, count: globalPriceCodeCounts[code] };
+  });
+  var totalAda = sections.reduce(function(sum, s) { return sum + (s.ada || 0); }, 0);
+
   return {
     timestamp: Date.now(),
     label: String(labelOverride || '').trim() || String(autoLabel),
@@ -2021,6 +2207,8 @@ function normalizeTicketmasterPayload(rawInput, labelOverride) {
     totalAvailable: totalAvailable,
     primaryAvailable: primaryAvailable,
     resaleAvailable: resaleAvailable,
+    totalAda: totalAda,
+    priceCodeSummary: priceCodeSummary,
     priceStats: {
       min: globalMin,
       avg: globalPricedSeats > 0 ? Math.round((globalPriceSum / globalPricedSeats) * 100) / 100 : null,
@@ -2261,6 +2449,36 @@ function initTicketTracker() {
 
     var html = '<div class="tk-meta-strip">' + escHtml(metaParts.join(' \u00B7 ')) + '</div>';
 
+    var hasPrices = cur.priceStats && (cur.priceStats.min != null || cur.priceStats.avg != null || cur.priceStats.max != null);
+    var priceCodeSummary = Array.isArray(cur.priceCodeSummary) ? cur.priceCodeSummary : [];
+    var usePriceCodes = !hasPrices && priceCodeSummary.length > 0;
+    var hasAda = Number(cur.totalAda || 0) > 0;
+
+    var priceKpiHtml = '';
+    if (usePriceCodes) {
+      var firstCode = priceCodeSummary[0].code;
+      var lastCode = priceCodeSummary[priceCodeSummary.length - 1].code;
+      var codeRange = priceCodeSummary.length > 1 ? (firstCode + '\u2013' + lastCode) : firstCode;
+      var topCode = priceCodeSummary.slice().sort(function(a, b) { return b.count - a.count; })[0];
+      priceKpiHtml = '<div class="tk-kpi">' +
+        '<div class="tk-kpi-lbl">Price Tiers</div>' +
+        '<div class="tk-kpi-val">' + escHtml(codeRange) + ' (' + priceCodeSummary.length + ')</div>' +
+        '<div class="tk-kpi-sub">' +
+          (topCode && topCode.count > 0 ? ('Most: ' + escHtml(topCode.code) + ' (' + fmtNum(topCode.count) + ') \u00B7 ') : '') +
+          'No $ in payload' +
+        '</div>' +
+      '</div>';
+    } else {
+      priceKpiHtml = '<div class="tk-kpi">' +
+        '<div class="tk-kpi-lbl">Get-In / Avg / Max</div>' +
+        '<div class="tk-kpi-val">' + escHtml(fmtMoney(cur.priceStats.min)) + ' / ' + escHtml(fmtMoney(cur.priceStats.avg)) + '</div>' +
+        '<div class="tk-kpi-sub">' +
+          (minPriceDelta != null ? ('Get-in ' + fmtDeltaHtml(minPriceDelta, { money: true }) + ' \u00B7 ') : '') +
+          'Max ' + escHtml(fmtMoney(cur.priceStats.max)) +
+        '</div>' +
+      '</div>';
+    }
+
     html += '<div class="tk-kpis">' +
       '<div class="tk-kpi">' +
         '<div class="tk-kpi-lbl">Available Seats</div>' +
@@ -2272,14 +2490,7 @@ function initTicketTracker() {
         '<div class="tk-kpi-val">' + fmtNum(proj.estSold) + ' (' + proj.capPct + '%)</div>' +
         '<div class="tk-kpi-sub">' + (soldDelta != null ? fmtDeltaHtml(soldDelta, { unit: ' sold since last' }) : 'Cap ' + fmtNum(capInfo.cap) + ' (excl. resale)') + '</div>' +
       '</div>' +
-      '<div class="tk-kpi">' +
-        '<div class="tk-kpi-lbl">Get-In / Avg / Max</div>' +
-        '<div class="tk-kpi-val">' + escHtml(fmtMoney(cur.priceStats.min)) + ' / ' + escHtml(fmtMoney(cur.priceStats.avg)) + '</div>' +
-        '<div class="tk-kpi-sub">' +
-          (minPriceDelta != null ? ('Get-in ' + fmtDeltaHtml(minPriceDelta, { money: true }) + ' \u00B7 ') : '') +
-          'Max ' + escHtml(fmtMoney(cur.priceStats.max)) +
-        '</div>' +
-      '</div>' +
+      priceKpiHtml +
       '<div class="tk-kpi">' +
         '<div class="tk-kpi-lbl">Primary vs Resale</div>' +
         '<div class="tk-kpi-val">' + fmtNum(cur.primaryAvailable) + ' / ' + fmtNum(cur.resaleAvailable) + '</div>' +
@@ -2335,7 +2546,7 @@ function initTicketTracker() {
           '<option value="section"' + (activeSort === 'section' ? ' selected' : '') + '>Section #</option>' +
           '<option value="avail-desc"' + (activeSort === 'avail-desc' ? ' selected' : '') + '>Most Available</option>' +
           '<option value="drop-desc"' + (activeSort === 'drop-desc' ? ' selected' : '') + '>Biggest Drop</option>' +
-          '<option value="price-asc"' + (activeSort === 'price-asc' ? ' selected' : '') + '>Lowest Get-In</option>' +
+          (hasPrices ? ('<option value="price-asc"' + (activeSort === 'price-asc' ? ' selected' : '') + '>Lowest Get-In</option>') : '') +
         '</select>' +
       '</label>' +
     '</div>';
@@ -2360,7 +2571,7 @@ function initTicketTracker() {
         var bd = b.delta != null ? b.delta : 0;
         return ad - bd || (b.row.available - a.row.available);
       }
-      if (activeSort === 'price-asc') {
+      if (activeSort === 'price-asc' && hasPrices) {
         var ap = a.row.minPrice != null ? a.row.minPrice : 999999;
         var bp = b.row.minPrice != null ? b.row.minPrice : 999999;
         return ap - bp || (b.row.available - a.row.available);
@@ -2373,6 +2584,14 @@ function initTicketTracker() {
       return av.suffix.localeCompare(bv.suffix);
     });
 
+    function fmtSectionCodes(codes) {
+      if (!Array.isArray(codes) || !codes.length) return '\u2014';
+      if (codes.length === 1) return codes[0].code;
+      return codes.map(function(c) {
+        return c.count > 0 ? (c.code + ' (' + c.count + ')') : c.code;
+      }).join(', ');
+    }
+
     if (!filtered.length) {
       html += '<div class="tk-empty">No sections match this filter in the current snapshot.</div>';
     } else {
@@ -2382,9 +2601,9 @@ function initTicketTracker() {
           '<th class="num">Avail</th>' +
           '<th class="num">&Delta; Prev</th>' +
           '<th class="num">Pri / Res</th>' +
-          '<th class="num">Get-In</th>' +
-          '<th class="num">Avg</th>' +
-          '<th class="num">Max</th>' +
+          (usePriceCodes
+            ? ('<th class="num">Price Tiers</th>' + (hasAda ? '<th class="num">ADA</th>' : ''))
+            : '<th class="num">Get-In</th><th class="num">Avg</th><th class="num">Max</th>') +
         '</tr></thead><tbody>' +
         filtered.map(function(item) {
           var s = item.row;
@@ -2393,9 +2612,11 @@ function initTicketTracker() {
             '<td class="num">' + fmtNum(s.available) + '</td>' +
             '<td class="num">' + (item.delta != null ? fmtDeltaHtml(item.delta, { invertColor: true }) : '\u2014') + '</td>' +
             '<td class="num">' + fmtNum(s.primary) + ' / ' + fmtNum(s.resale) + '</td>' +
-            '<td class="num">' + escHtml(fmtMoney(s.minPrice)) + '</td>' +
-            '<td class="num">' + escHtml(fmtMoney(s.avgPrice)) + '</td>' +
-            '<td class="num">' + escHtml(fmtMoney(s.maxPrice)) + '</td>' +
+            (usePriceCodes
+              ? ('<td class="num">' + escHtml(fmtSectionCodes(s.priceCodes)) + '</td>' + (hasAda ? ('<td class="num">' + (s.ada ? fmtNum(s.ada) : '\u2014') + '</td>') : ''))
+              : ('<td class="num">' + escHtml(fmtMoney(s.minPrice)) + '</td>' +
+                 '<td class="num">' + escHtml(fmtMoney(s.avgPrice)) + '</td>' +
+                 '<td class="num">' + escHtml(fmtMoney(s.maxPrice)) + '</td>')) +
           '</tr>';
         }).join('') +
       '</tbody></table></div>';
