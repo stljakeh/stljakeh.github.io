@@ -116,9 +116,11 @@ html[data-theme="dark"] #sec-19 .section-header h2 { color: #FCB514 !important; 
 html[data-theme="dark"] #sec-21812 .section-header { border-bottom-color: #ff4d82 !important; }
 html[data-theme="dark"] #sec-21812 .section-header h2 { color: #ff4d82 !important; }
 html[data-theme="dark"] #sec-112651 .section-header,
-html[data-theme="dark"] #attendance .section-header { border-bottom-color: #5a9eff !important; }
+html[data-theme="dark"] #attendance .section-header,
+html[data-theme="dark"] #ticketTracker .section-header { border-bottom-color: #5a9eff !important; }
 html[data-theme="dark"] #sec-112651 .section-header h2,
-html[data-theme="dark"] #attendance .section-header h2 { color: #5a9eff !important; }
+html[data-theme="dark"] #attendance .section-header h2,
+html[data-theme="dark"] #ticketTracker .section-header h2 { color: #5a9eff !important; }
 html[data-theme="dark"] #sec-680522 .section-header { border-bottom-color: #14b8cc !important; }
 html[data-theme="dark"] #sec-680522 .section-header h2 { color: #14b8cc !important; }
 @media (max-width: 640px) {
@@ -221,6 +223,405 @@ html[data-theme="dark"] .att-stats .num { color: #66a8ff; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 12px;
     text-align: center;
+  }
+}
+
+/* ---- Battlehawks Ticket Tracker ---- */
+.tk-subline {
+  font-size: 0.78rem;
+  color: var(--card-mute);
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+.tk-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+.tk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.tk-field label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--card-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tk-input, .tk-select, .tk-textarea {
+  width: 100%;
+  background: var(--page);
+  color: var(--card-ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  padding: 8px 10px;
+  min-height: 40px;
+}
+.tk-input:focus-visible, .tk-select:focus-visible, .tk-textarea:focus-visible,
+.tk-btn:focus-visible, .tk-filter-btn:focus-visible, .tk-file-label:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tk-dropzone {
+  border: 1.5px dashed rgba(var(--ink-rgb), .24);
+  border-radius: 11px;
+  padding: 12px;
+  background: rgba(var(--ink-rgb), .025);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tk-dropzone.dragover {
+  border-color: #00529B;
+  background: rgba(0, 82, 155, 0.08);
+}
+html[data-theme="dark"] .tk-dropzone.dragover {
+  border-color: #5a9eff;
+  background: rgba(90, 158, 255, 0.1);
+}
+.tk-textarea {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  min-height: 92px;
+  resize: vertical;
+}
+.tk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 10px;
+}
+.tk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--card-ink);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+.tk-btn:hover { background: rgba(var(--ink-rgb), .06); }
+.tk-btn:active { transform: scale(0.98); }
+.tk-btn-primary {
+  background: #00529B;
+  border-color: #00529B;
+  color: #ffffff;
+}
+.tk-btn-primary:hover { background: #00417d; }
+html[data-theme="dark"] .tk-btn-primary {
+  background: #5a9eff;
+  border-color: #5a9eff;
+  color: #171114;
+}
+html[data-theme="dark"] .tk-btn-primary:hover { background: #7ab3ff; }
+.tk-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tk-file-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  color: var(--card-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tk-file-label:hover { background: rgba(var(--ink-rgb), .06); }
+.tk-hint {
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--card-mute);
+  line-height: 1.45;
+}
+.tk-hint code {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-ink);
+}
+.tk-status {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  display: none;
+}
+.tk-status.visible { display: block; }
+.tk-status.err {
+  background: rgba(179, 18, 46, 0.1);
+  color: var(--danger);
+  border: 1px solid rgba(179, 18, 46, 0.25);
+}
+.tk-status.ok {
+  background: rgba(28, 122, 53, 0.09);
+  color: #1c7a35;
+  border: 1px solid rgba(28, 122, 53, 0.22);
+}
+html[data-theme="dark"] .tk-status.ok {
+  color: #5fd483;
+  background: rgba(95, 212, 131, 0.11);
+  border-color: rgba(95, 212, 131, 0.28);
+}
+.tk-results {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.tk-meta-strip {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--card-mute);
+  line-height: 1.5;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.tk-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tk-kpi {
+  min-width: 0;
+}
+.tk-kpi-lbl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--card-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.tk-kpi-val {
+  font-family: var(--mono);
+  font-size: 1.18rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--card-ink);
+  line-height: 1.2;
+}
+.tk-kpi-sub {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.tk-delta-up { color: #1c7a35; font-weight: 700; }
+.tk-delta-down { color: var(--danger); font-weight: 700; }
+.tk-delta-flat { color: var(--card-mute); font-weight: 600; }
+html[data-theme="dark"] .tk-delta-up { color: #5fd483; }
+.tk-pace {
+  margin-top: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.tk-pace-main {
+  font-size: 0.84rem;
+  color: var(--card-ink);
+  line-height: 1.45;
+}
+.tk-pace-main strong {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: #00529B;
+}
+html[data-theme="dark"] .tk-pace-main strong { color: #5a9eff; }
+.tk-pace-bench {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+.tk-bowls {
+  margin-top: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.tk-bowl-row {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 0.8rem;
+}
+.tk-bowl-name {
+  font-weight: 600;
+  color: var(--card-ink);
+  white-space: nowrap;
+}
+.tk-bowl-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(var(--ink-rgb), .09);
+  overflow: hidden;
+  min-width: 40px;
+}
+.tk-bowl-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #00529B;
+}
+html[data-theme="dark"] .tk-bowl-fill { background: #5a9eff; }
+.tk-bowl-num {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--card-ink);
+  text-align: right;
+  white-space: nowrap;
+}
+.tk-toolbar {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.tk-filter-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.tk-filter-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--card-ink);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tk-filter-btn:hover { background: rgba(var(--ink-rgb), .06); }
+.tk-filter-btn[aria-pressed="true"] {
+  background: #00529B;
+  border-color: #00529B;
+  color: #ffffff;
+}
+html[data-theme="dark"] .tk-filter-btn[aria-pressed="true"] {
+  background: #5a9eff;
+  border-color: #5a9eff;
+  color: #171114;
+}
+.tk-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--card-mute);
+}
+.tk-sort-select {
+  min-height: 36px;
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  width: auto;
+}
+.tk-table-wrap {
+  margin-top: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.tk-table th {
+  text-align: left;
+  padding: 7px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--card-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tk-table th.num, .tk-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tk-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), .07);
+  color: var(--card-ink);
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+.tk-table td.sec-cell {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.tk-sec-lvl {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--card-mute);
+  margin-left: 4px;
+}
+.tk-table tr:hover td { background: rgba(var(--ink-rgb), .035); }
+.tk-empty {
+  padding: 14px 4px 4px;
+  font-size: 0.8rem;
+  color: var(--card-mute);
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .tk-controls-grid { grid-template-columns: 1fr; }
+  .tk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .tk-input, .tk-select, .tk-btn, .tk-file-label, .tk-filter-btn, .tk-sort-select {
+    min-height: 44px;
+  }
+  .tk-bowl-row {
+    grid-template-columns: 96px 1fr auto;
+    gap: 6px 8px;
   }
 }
 </style>
@@ -724,11 +1125,15 @@ function renderAttendanceChart() {
   var DARKMODE = document.documentElement.getAttribute('data-theme') === 'dark';
   var BLUE = DARKMODE ? '#4d9bff' : '#00529B';
   var BLUE_GLOW = DARKMODE ? 'rgba(77, 155, 255, 0.25)' : 'rgba(0, 82, 155, 0.25)';
+  var PROJ_COLOR = DARKMODE ? '#5fd483' : '#1c7a35';
+  var PROJ_BAND = DARKMODE ? 'rgba(95, 212, 131, 0.22)' : 'rgba(28, 122, 53, 0.18)';
   var GRID_COLOR = DARKMODE ? 'rgba(244,236,221,.14)' : 'rgba(42,21,27,.15)';
   var TEXT_COLOR = DARKMODE ? '#c79aa4' : '#6b4c53';
   var PAPER = DARKMODE ? '#231a20' : '#fffdf8';
   var FAINT_LINE = DARKMODE ? 'rgba(244,236,221,.35)' : 'rgba(42,21,27,.35)';
   var SEP_LINE = DARKMODE ? 'rgba(244,236,221,.25)' : 'rgba(42,21,27,.25)';
+
+  var projection = window.STL_BH_PROJECTION || null;
 
   var DPR = window.devicePixelRatio || 1;
   var W = 920;
@@ -746,6 +1151,10 @@ function renderAttendanceChart() {
   var allGames = ATTENDANCE.flatMap(function(s) { return s.games; });
   var maxAtt = Math.max.apply(null, allGames.map(function(g) { return g.attendance; }));
   var minAtt = Math.min.apply(null, allGames.map(function(g) { return g.attendance; }));
+  if (projection) {
+    maxAtt = Math.max(maxAtt, projection.high || projection.mid || 0);
+    minAtt = Math.min(minAtt, projection.estSold || projection.low || minAtt);
+  }
   var avgAtt = Math.round(allGames.reduce(function(s, g) { return s + g.attendance; }, 0) / allGames.length);
   var yMin = Math.max(0, Math.floor(minAtt / 5000) * 5000 - 5000);
   var yMax = Math.ceil(maxAtt / 5000) * 5000 + 5000;
@@ -764,8 +1173,9 @@ function renderAttendanceChart() {
     });
   });
 
+  var extraSlots = projection ? 2 : 0; // 1 gap + 1 projected target column
   var totalGap = ATTENDANCE.length - 1;
-  var segmentWidth = plotW / (flatData.length + totalGap);
+  var segmentWidth = plotW / (flatData.length + totalGap + extraSlots);
   var gapWidth = segmentWidth;
 
   function getX(idx) {
@@ -775,6 +1185,9 @@ function renderAttendanceChart() {
       if (idx >= gamesBefore) {
         x += gapWidth;
       }
+    }
+    if (projection && idx >= flatData.length) {
+      x += gapWidth;
     }
     return x;
   }
@@ -789,6 +1202,29 @@ function renderAttendanceChart() {
     return PAD.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
   }
 
+  var projPoint = null;
+  if (projection) {
+    var px = getX(flatData.length);
+    var py = scaleY(projection.mid);
+    projPoint = {
+      x: px,
+      y: py,
+      yLow: scaleY(projection.low),
+      yHigh: scaleY(projection.high),
+      ySold: scaleY(projection.estSold),
+      isProjection: true,
+      data: {
+        opponent: projection.label || 'Ticket Pace Target',
+        date: projection.note || 'Projected kickoff crowd',
+        attendance: projection.mid,
+        low: projection.low,
+        high: projection.high,
+        estSold: projection.estSold,
+        capPct: projection.capPct,
+      }
+    };
+  }
+
   var seasonLabels = [];
   var globalIdx = 0;
   ATTENDANCE.forEach(function(s) {
@@ -798,12 +1234,15 @@ function renderAttendanceChart() {
     var midIdx = start + (end - start - 1) / 2;
     seasonLabels.push({ x: getX(midIdx), label: String(s.season) });
   });
-
-  function formatAtt(n) {
-    return n.toLocaleString();
+  if (projPoint) {
+    seasonLabels.push({ x: projPoint.x, label: 'Proj', isProj: true });
   }
 
-  // Least-squares trendline over game order (0..n-1 vs attendance)
+  function formatAtt(n) {
+    return Math.round(n).toLocaleString();
+  }
+
+  // Least-squares trendline over historical game order (0..n-1 vs attendance)
   var TREND_COLOR = DARKMODE ? '#ff9f43' : '#b85600';
   var trendN = flatData.length;
   var trendSumX = 0, trendSumY = 0, trendSumXY = 0, trendSumX2 = 0;
@@ -825,7 +1264,7 @@ function renderAttendanceChart() {
 
     ctx.strokeStyle = GRID_COLOR;
     ctx.lineWidth = 1;
-    var yStep = 5000;
+    var yStep = (yMax - yMin) > 45000 ? 10000 : 5000;
     for (var y = yMin; y <= yMax; y += yStep) {
       var yy = scaleY(y);
       ctx.beginPath();
@@ -851,6 +1290,13 @@ function renderAttendanceChart() {
       ctx.lineTo(x, PAD.top + plotH);
       ctx.stroke();
     });
+    if (projPoint) {
+      var sepX = getX(flatData.length - 1) + segmentWidth / 2 + gapWidth / 2;
+      ctx.beginPath();
+      ctx.moveTo(sepX, PAD.top);
+      ctx.lineTo(sepX, PAD.top + plotH);
+      ctx.stroke();
+    }
     ctx.setLineDash([]);
 
     var avgY = scaleY(avgAtt);
@@ -868,7 +1314,7 @@ function renderAttendanceChart() {
     ctx.textBaseline = 'bottom';
     ctx.fillText('Avg ' + formatAtt(avgAtt), W - PAD.right - 4, avgY - 4);
 
-    // One continuous line across all seasons (through the season gaps)
+    // One continuous line across all historical seasons (through the season gaps)
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.strokeStyle = BLUE_GLOW;
@@ -907,7 +1353,7 @@ function renderAttendanceChart() {
     ctx.font = '11px -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.fillText('Trend (' + trendDir + ')', W - PAD.right - 4, scaleY(trendAt(trendN - 1)) - 4);
+    ctx.fillText('Trend (' + trendDir + ')', points[points.length - 1].x, scaleY(trendAt(trendN - 1)) - 6);
 
     points.forEach(function(p) {
       ctx.beginPath();
@@ -919,14 +1365,63 @@ function renderAttendanceChart() {
       ctx.stroke();
     });
 
+    // Projected kickoff attendance band & target marker (from Ticket Tracker)
+    if (projPoint) {
+      var lastHist = points[points.length - 1];
+      ctx.save();
+      ctx.strokeStyle = PROJ_COLOR;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(lastHist.x, lastHist.y);
+      ctx.lineTo(projPoint.x, projPoint.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Range bar (low to high)
+      var bandTop = Math.min(projPoint.yHigh, projPoint.yLow);
+      var bandBot = Math.max(projPoint.yHigh, projPoint.yLow);
+      ctx.fillStyle = PROJ_BAND;
+      ctx.fillRect(projPoint.x - 10, bandTop, 20, Math.max(4, bandBot - bandTop));
+      ctx.strokeStyle = PROJ_COLOR;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(projPoint.x, bandTop);
+      ctx.lineTo(projPoint.x, bandBot);
+      ctx.stroke();
+
+      // Est. Sold baseline tick
+      ctx.strokeStyle = BLUE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(projPoint.x - 7, projPoint.ySold);
+      ctx.lineTo(projPoint.x + 7, projPoint.ySold);
+      ctx.stroke();
+
+      // Target midpoint diamond
+      ctx.beginPath();
+      ctx.moveTo(projPoint.x, projPoint.y - 6.5);
+      ctx.lineTo(projPoint.x + 6.5, projPoint.y);
+      ctx.lineTo(projPoint.x, projPoint.y + 6.5);
+      ctx.lineTo(projPoint.x - 6.5, projPoint.y);
+      ctx.closePath();
+      ctx.fillStyle = PROJ_COLOR;
+      ctx.fill();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
     seasonLabels.forEach(function(sl) {
-      ctx.fillStyle = TEXT_COLOR;
-      ctx.font = '11px -apple-system, sans-serif';
+      ctx.fillStyle = sl.isProj ? PROJ_COLOR : TEXT_COLOR;
+      ctx.font = (sl.isProj ? '700 ' : '') + '11px -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillText(sl.label, sl.x, PAD.top + plotH + 8);
     });
   }
+
+  var interactivePoints = projPoint ? points.concat([projPoint]) : points;
 
   function getNearest(e) {
     var src = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
@@ -939,7 +1434,7 @@ function renderAttendanceChart() {
 
     var best = null;
     var bestDist = Infinity;
-    points.forEach(function(p) {
+    interactivePoints.forEach(function(p) {
       var dx = p.x - mx;
       var dy = p.y - my;
       var d = Math.sqrt(dx * dx + dy * dy);
@@ -956,10 +1451,17 @@ function renderAttendanceChart() {
 
   function showTooltip(p) {
     var g = p.data;
-    attTooltip.innerHTML =
-      '<div class="att">' + formatAtt(g.attendance) + '</div>' +
-      '<div class="opp">vs ' + escHtml(g.opponent) + '</div>' +
-      '<div class="date">' + escHtml(g.date) + ' &middot; ' + (g.seasonIdx === 0 ? 'XFL' : 'UFL') + '</div>';
+    if (p.isProjection) {
+      attTooltip.innerHTML =
+        '<div class="att">' + formatAtt(g.attendance) + ' proj.</div>' +
+        '<div class="opp">' + escHtml(g.opponent) + '</div>' +
+        '<div class="date">Range ' + formatAtt(g.low) + '\u2013' + formatAtt(g.high) + ' \u00B7 Sold ' + formatAtt(g.estSold) + ' (' + g.capPct + '%)</div>';
+    } else {
+      attTooltip.innerHTML =
+        '<div class="att">' + formatAtt(g.attendance) + '</div>' +
+        '<div class="opp">vs ' + escHtml(g.opponent) + '</div>' +
+        '<div class="date">' + escHtml(g.date) + ' &middot; ' + (g.seasonIdx === 0 ? 'XFL' : 'UFL') + '</div>';
+    }
     attTooltip.style.display = 'block';
 
     var wrapRect = attChartWrap.getBoundingClientRect();
@@ -1041,7 +1543,8 @@ function renderAttendanceChart() {
     '<div class="legend-item">' +
       '<span class="legend-line" style="background:' + TREND_COLOR + ';border-top:2px dashed ' + TREND_COLOR + ';"></span>' +
       'Trendline (' + trendDir + ')' +
-    '</div>';
+    '</div>' +
+    (projPoint ? '<div class="legend-item"><span class="legend-dot" style="background:' + PROJ_COLOR + ';"></span>Projected (' + formatAtt(projPoint.data.attendance) + ')</div>' : '');
   attChartWrap.appendChild(legendEl);
 
   if (attStatsEl) {
@@ -1079,6 +1582,955 @@ function renderAttendanceChart() {
 window.addEventListener('stl:theme', function() {
   try { renderAttendanceChart(); } catch (e) {}
 });
+
+var TK_STORAGE_KEY = 'stl_bh_ticket_check_v1';
+var TK_BOWL_ORDER = ['100s', '200s-300s', '400s', 'other'];
+var TK_BOWL_LABELS = {
+  '100s': '100s Lower',
+  '200s-300s': '200s/300s Club',
+  '400s': '400s Upper',
+  'other': 'Field / Other'
+};
+var TK_CAPACITIES = {
+  'lower-club': { cap: 34752, label: 'Lower + Club (34,752)' },
+  'full-dome':  { cap: 67277, label: 'Full Dome (67,277)' },
+  'lower-only': { cap: 28352, label: '100s Lower Only (28,352)' }
+};
+
+function readTicketStore() {
+  var fallback = {
+    current: null,
+    previous: null,
+    capacityMode: 'auto',
+    customCapacity: 34752,
+    kickoffDate: ''
+  };
+  try {
+    var raw = JSON.parse(localStorage.getItem(TK_STORAGE_KEY));
+    if (raw && typeof raw === 'object') {
+      return {
+        current: raw.current || null,
+        previous: raw.previous || null,
+        capacityMode: raw.capacityMode || 'auto',
+        customCapacity: Number(raw.customCapacity) > 0 ? Number(raw.customCapacity) : 34752,
+        kickoffDate: typeof raw.kickoffDate === 'string' ? raw.kickoffDate : ''
+      };
+    }
+  } catch (e) {}
+  return fallback;
+}
+
+function writeTicketStore(store) {
+  try {
+    localStorage.setItem(TK_STORAGE_KEY, JSON.stringify(store));
+  } catch (e) {}
+}
+
+function tkParsePrice(val) {
+  if (val == null) return null;
+  if (typeof val === 'number') return (isFinite(val) && val > 0) ? val : null;
+  if (typeof val === 'string') {
+    var cleaned = val.replace(/[^0-9.]/g, '');
+    var n = parseFloat(cleaned);
+    return (isFinite(n) && n > 0) ? n : null;
+  }
+  if (typeof val === 'object') {
+    if (Array.isArray(val) && val.length) {
+      for (var i = 0; i < val.length; i++) {
+        var inner = tkParsePrice(val[i]);
+        if (inner != null) return inner;
+      }
+      return null;
+    }
+    var keys = ['amount', 'value', 'min', 'listPrice', 'faceValue', 'price', 'total', 'max'];
+    for (var k = 0; k < keys.length; k++) {
+      var v = tkParsePrice(val[keys[k]]);
+      if (v != null) return v;
+    }
+  }
+  return null;
+}
+
+function tkIsResaleFlag(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  if (obj.resale === true || obj.isResale === true) return true;
+  var tokens = [];
+  ['inventoryType', 'inventoryTypes', 'offerType', 'offerTypes', 'type', 'name', 'description', 'sellType'].forEach(function(k) {
+    var v = obj[k];
+    if (Array.isArray(v)) tokens = tokens.concat(v);
+    else if (v != null) tokens.push(v);
+  });
+  var joined = tokens.join(' ').toLowerCase();
+  if (!joined) return false;
+  return /resale|fan_to_fan|fan-to-fan|secondary|verified_resale|tm_resale/.test(joined);
+}
+
+function tkCleanSection(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  if (!s) return 'Other';
+  s = s.replace(/^(section|sec)\.?\s+/i, '').trim();
+  return s || 'Other';
+}
+
+function tkClassifyBowl(sec) {
+  var m = String(sec || '').match(/\d{3}/);
+  if (!m) return 'other';
+  var n = parseInt(m[0], 10);
+  if (n >= 100 && n <= 199) return '100s';
+  if (n >= 200 && n <= 399) return '200s-300s';
+  if (n >= 400 && n <= 499) return '400s';
+  return 'other';
+}
+
+function tkSectionSortValue(sec) {
+  var m = String(sec || '').match(/(\d+)([A-Za-z]*)/);
+  if (!m) return { num: 999999, suffix: String(sec || '') };
+  return { num: parseInt(m[1], 10), suffix: m[2] || '' };
+}
+
+function normalizeTicketmasterPayload(rawInput, labelOverride) {
+  var root = rawInput;
+  if (typeof rawInput === 'string') {
+    var trimmed = rawInput.trim();
+    if (!trimmed) throw new Error('Paste Ticketmaster JSON or choose a .json file first.');
+    trimmed = trimmed.replace(/^\)\]\}'?,?\s*/, '');
+    try {
+      root = JSON.parse(trimmed);
+    } catch (parseErr) {
+      throw new Error('Invalid JSON syntax (' + parseErr.message + '). Make sure you copied the full response body.');
+    }
+  }
+  if (!root || typeof root !== 'object') {
+    throw new Error('Expected a JSON object or array from Ticketmaster venueAvailability/buy.');
+  }
+
+  var topKeys = Array.isArray(root) ? ['[array:' + root.length + ']'] : Object.keys(root).slice(0, 8);
+  var payloads = [];
+  if (Array.isArray(root)) {
+    payloads = [{ facets: root }];
+  } else {
+    var candidate = root.venueAvailability || (root.data && (root.data.venueAvailability || root.data)) || root.availability || root;
+    if (Array.isArray(candidate.pages) && candidate.pages.length) {
+      payloads = candidate.pages;
+    } else {
+      payloads = [candidate];
+    }
+  }
+
+  // Index offers across root & unwrapped payloads
+  var offerMap = Object.create(null);
+  function ingestOffers(source) {
+    if (!source || typeof source !== 'object') return;
+    if (Array.isArray(source)) {
+      source.forEach(function(o) {
+        if (!o || typeof o !== 'object') return;
+        var oid = o.offerId || o.id || o.key;
+        if (oid != null) offerMap[String(oid)] = o;
+      });
+    } else {
+      Object.keys(source).forEach(function(k) {
+        var o = source[k];
+        if (o && typeof o === 'object') {
+          offerMap[String(o.offerId || o.id || k)] = o;
+        }
+      });
+    }
+  }
+  ingestOffers(root._embedded && (root._embedded.offer || root._embedded.offers));
+  ingestOffers(root.offer || root.offers);
+  payloads.forEach(function(p) {
+    if (!p || typeof p !== 'object') return;
+    ingestOffers(p._embedded && (p._embedded.offer || p._embedded.offers));
+    ingestOffers(p.offer || p.offers);
+  });
+
+  function extractOfferStats(offerIds, fallbackResale) {
+    var prices = [];
+    var resaleVotes = 0;
+    var primaryVotes = 0;
+    var currency = 'USD';
+    if (Array.isArray(offerIds)) {
+      offerIds.forEach(function(ref) {
+        var o = (ref && typeof ref === 'object') ? ref : offerMap[String(ref)];
+        if (!o) return;
+        if (o.currency) currency = String(o.currency);
+        if (tkIsResaleFlag(o)) resaleVotes++;
+        else primaryVotes++;
+        var p = tkParsePrice(o.listPrice != null ? o.listPrice : (o.faceValue != null ? o.faceValue : (o.price != null ? o.price : (o.minPrice != null ? o.minPrice : o.totalPrice))));
+        if (p != null) prices.push(p);
+      });
+    }
+    var isResale = (resaleVotes > 0 && primaryVotes === 0) ? true : (primaryVotes > 0 ? false : fallbackResale);
+    return {
+      prices: prices,
+      isResale: isResale,
+      currency: currency
+    };
+  }
+
+  var secAcc = Object.create(null);
+  var sourceShapes = Object.create(null);
+  var currency = 'USD';
+
+  function addEntry(sectionName, count, isResale, minP, avgP, maxP, shapeTag) {
+    var qty = Number(count);
+    if (!isFinite(qty) || qty <= 0) return;
+    qty = Math.round(qty);
+    var sec = tkCleanSection(sectionName);
+    var bowl = tkClassifyBowl(sec);
+    if (!secAcc[sec]) {
+      secAcc[sec] = {
+        section: sec,
+        bowl: bowl,
+        available: 0,
+        primary: 0,
+        resale: 0,
+        minPrice: null,
+        maxPrice: null,
+        weightedPriceSum: 0,
+        pricedSeats: 0
+      };
+    }
+    var bucket = secAcc[sec];
+    bucket.available += qty;
+    if (isResale) bucket.resale += qty;
+    else bucket.primary += qty;
+
+    var pLow = tkParsePrice(minP);
+    var pHigh = tkParsePrice(maxP != null ? maxP : minP);
+    var pAvg = tkParsePrice(avgP);
+    if (pAvg == null && pLow != null && pHigh != null) pAvg = (pLow + pHigh) / 2;
+    else if (pAvg == null) pAvg = pLow != null ? pLow : pHigh;
+
+    if (pLow != null) {
+      bucket.minPrice = bucket.minPrice == null ? pLow : Math.min(bucket.minPrice, pLow);
+    }
+    if (pHigh != null) {
+      bucket.maxPrice = bucket.maxPrice == null ? pHigh : Math.max(bucket.maxPrice, pHigh);
+    }
+    if (pAvg != null) {
+      bucket.weightedPriceSum += pAvg * qty;
+      bucket.pricedSeats += qty;
+    }
+    if (shapeTag) sourceShapes[shapeTag] = true;
+  }
+
+  function parseSeatString(seatStr) {
+    var parts = String(seatStr || '').split(/[|\-\/:]/).map(function(s) { return s.trim(); }).filter(Boolean);
+    if (!parts.length) return 'Other';
+    for (var i = 0; i < parts.length; i++) {
+      if (/^(sec|section)?\s*\d{3}[a-z]?$/i.test(parts[i])) return parts[i];
+    }
+    if (parts.length >= 3 && /^[A-Za-z]{3,}$/.test(parts[0])) return parts[1];
+    return parts[0];
+  }
+
+  payloads.forEach(function(p) {
+    if (!p || typeof p !== 'object') return;
+
+    // Shape 1: facets array (standard venueAvailability/buy)
+    var facets = Array.isArray(p.facets) ? p.facets : (p._embedded && Array.isArray(p._embedded.facets) ? p._embedded.facets : null);
+    if (facets && facets.length) {
+      facets.forEach(function(f) {
+        if (!f || typeof f !== 'object') return;
+        var qty = null;
+        ['count', 'quantity', 'availableCount', 'placeSize', 'availablePlaces'].forEach(function(k) {
+          if (qty == null && typeof f[k] === 'number' && isFinite(f[k])) qty = f[k];
+        });
+        if (qty == null && Array.isArray(f.places)) qty = f.places.length;
+        if (qty == null && Array.isArray(f.seats)) qty = f.seats.length;
+        if (qty == null && f.available === true) qty = 1;
+        if (f.available === false && (!qty || qty <= 0)) return;
+        if (!qty || qty <= 0) return;
+
+        var offerStats = extractOfferStats(f.offers || f.offerIds, tkIsResaleFlag(f));
+        if (offerStats.currency) currency = offerStats.currency;
+        var isResale = tkIsResaleFlag(f) || offerStats.isResale;
+
+        var lr = Array.isArray(f.listPriceRange) ? f.listPriceRange[0] : (f.listPriceRange || f.priceRange || f.totalPriceRange);
+        var minP = tkParsePrice(lr && lr.min != null ? lr.min : (f.minPrice != null ? f.minPrice : (f.listPrice != null ? f.listPrice : f.price)));
+        var maxP = tkParsePrice(lr && lr.max != null ? lr.max : (f.maxPrice != null ? f.maxPrice : minP));
+        var avgP = null;
+        if (offerStats.prices.length) {
+          var oMin = Math.min.apply(null, offerStats.prices);
+          var oMax = Math.max.apply(null, offerStats.prices);
+          var oAvg = offerStats.prices.reduce(function(a, b) { return a + b; }, 0) / offerStats.prices.length;
+          if (minP == null) minP = oMin;
+          if (maxP == null) maxP = oMax;
+          avgP = oAvg;
+        }
+        addEntry(f.section || f.sectionName || f.sec || f.area || 'Other', qty, isResale, minP, avgP, maxP, 'facets');
+      });
+    }
+
+    // Shape 2: picks / quickpicks / places / seats
+    var pickList = p.picks || p.quickpicks || p.seats;
+    if (Array.isArray(pickList)) {
+      pickList.forEach(function(pk) {
+        if (!pk) return;
+        if (typeof pk === 'string') {
+          addEntry(parseSeatString(pk), 1, false, null, null, null, 'picks');
+          return;
+        }
+        var qty = Number(pk.count || pk.quantity || pk.maxQuantity || 1);
+        var offerStats = extractOfferStats(pk.offers || pk.offerIds, tkIsResaleFlag(pk));
+        var minP = tkParsePrice(pk.listPrice != null ? pk.listPrice : (pk.price != null ? pk.price : pk.totalPrice));
+        if (minP == null && offerStats.prices.length) minP = Math.min.apply(null, offerStats.prices);
+        var maxP = offerStats.prices.length ? Math.max.apply(null, offerStats.prices) : minP;
+        addEntry(pk.section || pk.sectionName || pk.sec || parseSeatString(pk.id), qty, tkIsResaleFlag(pk) || offerStats.isResale, minP, minP, maxP, 'picks');
+      });
+    }
+
+    if (p.places) {
+      if (Array.isArray(p.places)) {
+        p.places.forEach(function(pl) {
+          if (typeof pl === 'string') {
+            addEntry(parseSeatString(pl), 1, false, null, null, null, 'places');
+          } else if (pl && typeof pl === 'object') {
+            var qty = Number(pl.count || pl.quantity || 1);
+            var offerStats = extractOfferStats(pl.offers || pl.offerIds, tkIsResaleFlag(pl));
+            var minP = tkParsePrice(pl.listPrice != null ? pl.listPrice : (pl.price != null ? pl.price : pl.totalPrice));
+            if (minP == null && offerStats.prices.length) minP = Math.min.apply(null, offerStats.prices);
+            addEntry(pl.section || pl.sectionName || parseSeatString(pl.placeId || pl.id), qty, tkIsResaleFlag(pl) || offerStats.isResale, minP, minP, minP, 'places');
+          }
+        });
+      } else if (typeof p.places === 'object') {
+        Object.keys(p.places).forEach(function(k) {
+          var val = p.places[k];
+          var linkedOffer = offerMap[String(k)];
+          var isKeySection = /^(sec|section)?\s*\d{3}[a-z]?$/i.test(k.trim());
+          var baseResale = linkedOffer ? tkIsResaleFlag(linkedOffer) : false;
+          var basePrice = linkedOffer ? tkParsePrice(linkedOffer.listPrice != null ? linkedOffer.listPrice : (linkedOffer.faceValue != null ? linkedOffer.faceValue : linkedOffer.price)) : null;
+          if (Array.isArray(val)) {
+            val.forEach(function(item) {
+              if (typeof item === 'string') {
+                var secName = isKeySection ? k : parseSeatString(item);
+                addEntry(secName, 1, baseResale, basePrice, basePrice, basePrice, 'places');
+              } else if (item && typeof item === 'object') {
+                var oStats = extractOfferStats(item.offers || item.offerIds, baseResale || tkIsResaleFlag(item));
+                var pVal = tkParsePrice(item.listPrice != null ? item.listPrice : item.price) || (oStats.prices.length ? Math.min.apply(null, oStats.prices) : basePrice);
+                addEntry(item.section || (isKeySection ? k : parseSeatString(item.id)), Number(item.count || item.quantity || 1), oStats.isResale, pVal, pVal, pVal, 'places');
+              }
+            });
+          } else if (val && typeof val === 'object') {
+            var q = Number(val.available || val.count || val.quantity || 0);
+            if (q > 0) {
+              var sPrice = tkParsePrice(val.minPrice || val.listPrice || val.price || basePrice);
+              var sMax = tkParsePrice(val.maxPrice || sPrice);
+              addEntry(val.section || k, q, baseResale || tkIsResaleFlag(val), sPrice, tkParsePrice(val.avgPrice) || sPrice, sMax, 'places');
+            }
+          }
+        });
+      }
+    }
+
+    // Shape 3: sectionAvailability / sections / areas map or array (only if facets didn't already capture them)
+    var secSource = (!facets || !facets.length) ? (p.sectionAvailability || p.sections || p.areas) : null;
+    if (secSource && typeof secSource === 'object') {
+      if (Array.isArray(secSource)) {
+        secSource.forEach(function(s) {
+          if (!s || typeof s !== 'object') return;
+          var name = s.section || s.name || s.id || 'Other';
+          if (s.primary != null || s.resale != null) {
+            if (Number(s.primary) > 0) addEntry(name, Number(s.primary), false, s.minPrice || s.price, s.avgPrice, s.maxPrice, 'sections');
+            if (Number(s.resale) > 0) addEntry(name, Number(s.resale), true, s.resaleMinPrice || s.minPrice, s.resaleAvgPrice, s.maxPrice, 'sections');
+          } else {
+            addEntry(name, Number(s.available || s.count || s.quantity || 0), tkIsResaleFlag(s), s.minPrice || s.listPrice || s.price, s.avgPrice, s.maxPrice, 'sections');
+          }
+        });
+      } else {
+        Object.keys(secSource).forEach(function(k) {
+          var s = secSource[k];
+          if (typeof s === 'number') {
+            addEntry(k, s, false, null, null, null, 'sections');
+          } else if (s && typeof s === 'object') {
+            if (s.primary != null || s.resale != null) {
+              if (Number(s.primary) > 0) addEntry(k, Number(s.primary), false, s.minPrice || s.price, s.avgPrice, s.maxPrice, 'sections');
+              if (Number(s.resale) > 0) addEntry(k, Number(s.resale), true, s.resaleMinPrice || s.minPrice, s.resaleAvgPrice, s.maxPrice, 'sections');
+            } else {
+              addEntry(s.section || k, Number(s.available || s.count || s.quantity || 0), tkIsResaleFlag(s), s.minPrice || s.listPrice || s.price, s.avgPrice, s.maxPrice, 'sections');
+            }
+          }
+        });
+      }
+    }
+  });
+
+  var sections = Object.keys(secAcc).map(function(k) {
+    var b = secAcc[k];
+    return {
+      section: b.section,
+      bowl: b.bowl,
+      available: b.available,
+      primary: b.primary,
+      resale: b.resale,
+      minPrice: b.minPrice != null ? Math.round(b.minPrice * 100) / 100 : null,
+      avgPrice: b.pricedSeats > 0 ? Math.round((b.weightedPriceSum / b.pricedSeats) * 100) / 100 : null,
+      maxPrice: b.maxPrice != null ? Math.round(b.maxPrice * 100) / 100 : null,
+      pricedSeats: b.pricedSeats
+    };
+  });
+
+  if (!sections.length) {
+    throw new Error('Parsed valid JSON, but found no Ticketmaster availability sections/facets. Top-level keys detected: ' + (topKeys.length ? topKeys.join(', ') : '(empty)') + '.');
+  }
+
+  sections.sort(function(a, b) {
+    var bi = TK_BOWL_ORDER.indexOf(a.bowl) - TK_BOWL_ORDER.indexOf(b.bowl);
+    if (bi !== 0) return bi;
+    var av = tkSectionSortValue(a.section);
+    var bv = tkSectionSortValue(b.section);
+    if (av.num !== bv.num) return av.num - bv.num;
+    return av.suffix.localeCompare(bv.suffix) || a.section.localeCompare(b.section);
+  });
+
+  var bowls = {
+    '100s': { available: 0, primary: 0, resale: 0, sections: 0 },
+    '200s-300s': { available: 0, primary: 0, resale: 0, sections: 0 },
+    '400s': { available: 0, primary: 0, resale: 0, sections: 0 },
+    'other': { available: 0, primary: 0, resale: 0, sections: 0 }
+  };
+
+  var totalAvailable = 0, primaryAvailable = 0, resaleAvailable = 0;
+  var globalMin = null, globalMax = null, globalPriceSum = 0, globalPricedSeats = 0;
+
+  sections.forEach(function(s) {
+    totalAvailable += s.available;
+    primaryAvailable += s.primary;
+    resaleAvailable += s.resale;
+    var bl = bowls[s.bowl] || bowls.other;
+    bl.available += s.available;
+    bl.primary += s.primary;
+    bl.resale += s.resale;
+    bl.sections += 1;
+    if (s.minPrice != null) globalMin = globalMin == null ? s.minPrice : Math.min(globalMin, s.minPrice);
+    if (s.maxPrice != null) globalMax = globalMax == null ? s.maxPrice : Math.max(globalMax, s.maxPrice);
+    if (s.avgPrice != null && s.pricedSeats > 0) {
+      globalPriceSum += s.avgPrice * s.pricedSeats;
+      globalPricedSeats += s.pricedSeats;
+    }
+  });
+
+  var firstPayload = payloads[0] || {};
+  var autoLabel = firstPayload.eventName || firstPayload.name || root.eventName || 'Battlehawks Home Check';
+
+  return {
+    timestamp: Date.now(),
+    label: String(labelOverride || '').trim() || String(autoLabel),
+    sourceShape: Object.keys(sourceShapes).join('+') || 'json',
+    totalAvailable: totalAvailable,
+    primaryAvailable: primaryAvailable,
+    resaleAvailable: resaleAvailable,
+    priceStats: {
+      min: globalMin,
+      avg: globalPricedSeats > 0 ? Math.round((globalPriceSum / globalPricedSeats) * 100) / 100 : null,
+      max: globalMax,
+      currency: currency,
+      pricedSeats: globalPricedSeats
+    },
+    bowls: bowls,
+    sections: sections
+  };
+}
+
+function tkResolveCapacity(snapshot, store) {
+  var mode = (store && store.capacityMode) || 'auto';
+  if (mode === 'custom') {
+    var c = Math.max(1000, Math.min(120000, Math.round(Number(store.customCapacity) || 34752)));
+    return { cap: c, label: 'Custom (' + c.toLocaleString() + ')' };
+  }
+  if (TK_CAPACITIES[mode]) return TK_CAPACITIES[mode];
+  // Auto opened bowls based on sections found in snapshot
+  if (snapshot && snapshot.bowls) {
+    if (snapshot.bowls['400s'] && snapshot.bowls['400s'].available > 0) {
+      return { cap: 67277, label: 'Auto Opened: Full Dome (67,277)' };
+    }
+    if (snapshot.bowls['200s-300s'] && snapshot.bowls['200s-300s'].available > 0) {
+      return { cap: 34752, label: 'Auto Opened: Lower + Club (34,752)' };
+    }
+    if (snapshot.bowls['100s'] && snapshot.bowls['100s'].available > 0) {
+      return { cap: 28352, label: 'Auto Opened: 100s Lower (28,352)' };
+    }
+  }
+  return { cap: 34752, label: 'Auto Opened: Lower + Club (34,752)' };
+}
+
+function tkComputeProjection(snapshot, store, capInfo) {
+  if (!snapshot) return null;
+  var cap = capInfo.cap;
+  var estSold = Math.max(0, cap - snapshot.primaryAvailable);
+  var fillPct = cap > 0 ? Math.round((estSold / cap) * 1000) / 10 : 0;
+
+  var daysOut = null;
+  if (store.kickoffDate && /^\d{4}-\d{2}-\d{2}$/.test(store.kickoffDate)) {
+    var koMs = new Date(store.kickoffDate + 'T14:00:00').getTime();
+    if (isFinite(koMs)) {
+      daysOut = Math.round((koMs - snapshot.timestamp) / 86400000);
+    }
+  }
+
+  var lowMult = 1.05, highMult = 1.12, paceNote = 'Walk-up pace est.';
+  if (daysOut != null) {
+    if (daysOut <= 0) { lowMult = 1.00; highMult = 1.03; paceNote = 'Game day walk-up pace'; }
+    else if (daysOut <= 3) { lowMult = 1.04; highMult = 1.09; paceNote = daysOut + 'd to kickoff'; }
+    else if (daysOut <= 7) { lowMult = 1.08; highMult = 1.15; paceNote = daysOut + 'd to kickoff'; }
+    else if (daysOut <= 14) { lowMult = 1.14; highMult = 1.24; paceNote = daysOut + 'd to kickoff'; }
+    else if (daysOut <= 30) { lowMult = 1.20; highMult = 1.35; paceNote = daysOut + 'd to kickoff'; }
+    else { lowMult = 1.26; highMult = 1.44; paceNote = daysOut + 'd to kickoff'; }
+  }
+
+  var low = Math.min(cap, Math.round(estSold * lowMult));
+  var high = Math.min(cap, Math.round(estSold * highMult));
+  var mid = Math.round((low + high) / 2);
+
+  var allGames = ATTENDANCE.flatMap(function(s) { return s.games; });
+  var allAvg = Math.round(allGames.reduce(function(a, g) { return a + g.attendance; }, 0) / allGames.length);
+  var s2026 = (ATTENDANCE.find(function(s) { return s.season === 2026; }) || {}).games || [];
+  var avg2026 = s2026.length ? Math.round(s2026.reduce(function(a, g) { return a + g.attendance; }, 0) / s2026.length) : allAvg;
+
+  return {
+    estSold: estSold,
+    capPct: fillPct,
+    low: low,
+    mid: mid,
+    high: high,
+    daysOut: daysOut,
+    note: paceNote,
+    label: snapshot.label,
+    allAvg: allAvg,
+    avg2026: avg2026
+  };
+}
+
+function tkBuildSamplePayload(step) {
+  var isSecond = step === 2;
+  var offers = [
+    { offerId: 'OF_P_LOWER_SIDELINE', inventoryType: 'primary', offerType: 'standard', listPrice: isSecond ? 64 : 58, currency: 'USD' },
+    { offerId: 'OF_P_LOWER_END', inventoryType: 'primary', offerType: 'standard', listPrice: isSecond ? 34 : 29, currency: 'USD' },
+    { offerId: 'OF_P_CLUB', inventoryType: 'primary', offerType: 'standard', listPrice: isSecond ? 92 : 85, currency: 'USD' },
+    { offerId: 'OF_P_UPPER', inventoryType: 'primary', offerType: 'standard', listPrice: 24, currency: 'USD' },
+    { offerId: 'OF_R_LOW', inventoryType: 'resale', offerType: 'resale', listPrice: isSecond ? 48 : 42, currency: 'USD' },
+    { offerId: 'OF_R_MID', inventoryType: 'resale', offerType: 'resale', listPrice: isSecond ? 84 : 76, currency: 'USD' }
+  ];
+  var rawSections = [
+    ['104', 520, 42, 'OF_P_LOWER_END', 'OF_R_LOW'],
+    ['111', 280, 28, 'OF_P_LOWER_SIDELINE', 'OF_R_MID'],
+    ['114', 195, 19, 'OF_P_LOWER_SIDELINE', 'OF_R_MID'],
+    ['119', 340, 31, 'OF_P_LOWER_SIDELINE', 'OF_R_LOW'],
+    ['127', 680, 36, 'OF_P_LOWER_END', 'OF_R_LOW'],
+    ['138', 310, 24, 'OF_P_LOWER_SIDELINE', 'OF_R_MID'],
+    ['141', 225, 22, 'OF_P_LOWER_SIDELINE', 'OF_R_MID'],
+    ['149', 590, 29, 'OF_P_LOWER_END', 'OF_R_LOW'],
+    ['311', 390, 14, 'OF_P_CLUB', 'OF_R_MID'],
+    ['315', 340, 18, 'OF_P_CLUB', 'OF_R_MID'],
+    ['339', 410, 12, 'OF_P_CLUB', 'OF_R_MID'],
+    ['343', 445, 16, 'OF_P_CLUB', 'OF_R_MID']
+  ];
+  var facets = [];
+  rawSections.forEach(function(row, idx) {
+    var sec = row[0];
+    var pCount = isSecond ? Math.max(0, Math.round(row[1] * (0.72 + (idx % 3) * 0.04))) : row[1];
+    var rCount = isSecond ? row[2] + (idx % 4) * 3 : row[2];
+    if (pCount > 0) {
+      facets.push({ section: sec, available: true, count: pCount, inventoryTypes: ['primary'], offers: [row[3]] });
+    }
+    if (rCount > 0) {
+      facets.push({ section: sec, available: true, count: rCount, inventoryTypes: ['resale'], offers: [row[4]] });
+    }
+  });
+  return {
+    eventName: isSecond ? 'Sample: Home Opener (Check #2)' : 'Sample: Home Opener (Check #1)',
+    facets: facets,
+    _embedded: { offer: offers }
+  };
+}
+
+function initTicketTracker() {
+  var store = readTicketStore();
+  var activeBowl = 'all';
+  var activeSort = 'section';
+
+  var labelInput = document.getElementById('tkLabelInput');
+  var kickoffInput = document.getElementById('tkKickoffInput');
+  var capSelect = document.getElementById('tkCapacitySelect');
+  var customCapWrap = document.getElementById('tkCustomCapWrap');
+  var customCapInput = document.getElementById('tkCustomCapInput');
+  var jsonInput = document.getElementById('tkJsonInput');
+  var fileInput = document.getElementById('tkFileInput');
+  var fileLabel = document.querySelector('#ticketTracker .tk-file-label');
+  var dropzone = document.getElementById('tkDropzone');
+  var analyzeBtn = document.getElementById('tkAnalyzeBtn');
+  var sampleBtn = document.getElementById('tkSampleBtn');
+  var resetBtn = document.getElementById('tkResetBtn');
+  var statusEl = document.getElementById('tkStatus');
+  var resultsEl = document.getElementById('tkResults');
+
+  if (!jsonInput || !resultsEl) return;
+
+  if (store.kickoffDate) kickoffInput.value = store.kickoffDate;
+  capSelect.value = store.capacityMode || 'auto';
+  customCapInput.value = String(store.customCapacity || 34752);
+  customCapWrap.style.display = capSelect.value === 'custom' ? 'flex' : 'none';
+  if (store.current && store.current.label && !labelInput.value) {
+    labelInput.value = store.current.label;
+  }
+
+  function setStatus(kind, msg) {
+    if (!statusEl) return;
+    if (!msg) {
+      statusEl.className = 'tk-status';
+      statusEl.textContent = '';
+      return;
+    }
+    statusEl.className = 'tk-status visible ' + (kind === 'err' ? 'err' : 'ok');
+    statusEl.textContent = msg;
+  }
+
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString('en-US');
+  }
+
+  function fmtMoney(n) {
+    if (n == null || !isFinite(n)) return '\u2014';
+    return '$' + (Math.round(n * 100) % 100 === 0 ? Math.round(n).toLocaleString('en-US') : Number(n).toFixed(2));
+  }
+
+  function fmtDeltaHtml(diff, opts) {
+    if (diff == null || !isFinite(diff)) return '';
+    var prefix = opts && opts.prefix ? opts.prefix : '';
+    var unit = opts && opts.unit ? opts.unit : '';
+    var invert = opts && opts.invertColor; // true when drop in seats is positive/green (tickets sold)
+    if (Math.abs(diff) < 0.005) {
+      return '<span class="tk-delta-flat">0' + unit + '</span>';
+    }
+    var sign = diff > 0 ? '+' : '\u2212';
+    var absVal = opts && opts.money ? fmtMoney(Math.abs(diff)) : fmtNum(Math.abs(Math.round(diff)));
+    var isPositiveOutcome = invert ? diff < 0 : diff > 0;
+    var cls = isPositiveOutcome ? 'tk-delta-up' : 'tk-delta-down';
+    return '<span class="' + cls + '">' + escHtml(prefix + sign + absVal + unit) + '</span>';
+  }
+
+  function fmtTimestamp(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function syncChartAndResults() {
+    var cur = store.current;
+    if (!cur) {
+      window.STL_BH_PROJECTION = null;
+      resultsEl.style.display = 'none';
+      resultsEl.innerHTML = '';
+      renderAttendanceChart();
+      return;
+    }
+
+    var capInfo = tkResolveCapacity(cur, store);
+    var proj = tkComputeProjection(cur, store, capInfo);
+    window.STL_BH_PROJECTION = proj;
+    renderAttendanceChart();
+
+    var prev = store.previous;
+    var prevSecMap = Object.create(null);
+    if (prev && Array.isArray(prev.sections)) {
+      prev.sections.forEach(function(s) { prevSecMap[s.section] = s; });
+    }
+
+    var availDelta = prev ? (cur.totalAvailable - prev.totalAvailable) : null;
+    var prevSold = prev ? Math.max(0, capInfo.cap - prev.primaryAvailable) : null;
+    var soldDelta = prevSold != null ? (proj.estSold - prevSold) : null;
+    var minPriceDelta = (prev && cur.priceStats.min != null && prev.priceStats.min != null) ? (cur.priceStats.min - prev.priceStats.min) : null;
+    var resaleDelta = prev ? (cur.resaleAvailable - prev.resaleAvailable) : null;
+
+    var metaParts = [
+      'Current: ' + fmtTimestamp(cur.timestamp),
+      cur.label,
+      capInfo.label,
+      'Shape: ' + cur.sourceShape
+    ];
+    if (prev) {
+      metaParts.unshift('Previous: ' + fmtTimestamp(prev.timestamp));
+    } else {
+      metaParts.push('Baseline check (run another check to see deltas)');
+    }
+
+    var paceDelta2026 = proj.mid - proj.avg2026;
+    var paceDeltaAll = proj.mid - proj.allAvg;
+
+    var html = '<div class="tk-meta-strip">' + escHtml(metaParts.join(' \u00B7 ')) + '</div>';
+
+    html += '<div class="tk-kpis">' +
+      '<div class="tk-kpi">' +
+        '<div class="tk-kpi-lbl">Available Seats</div>' +
+        '<div class="tk-kpi-val">' + fmtNum(cur.totalAvailable) + '</div>' +
+        '<div class="tk-kpi-sub">' + (availDelta != null ? fmtDeltaHtml(availDelta, { invertColor: true, unit: ' vs prev' }) : (cur.sections.length + ' sections active')) + '</div>' +
+      '</div>' +
+      '<div class="tk-kpi">' +
+        '<div class="tk-kpi-lbl">Est. Sold vs Cap</div>' +
+        '<div class="tk-kpi-val">' + fmtNum(proj.estSold) + ' (' + proj.capPct + '%)</div>' +
+        '<div class="tk-kpi-sub">' + (soldDelta != null ? fmtDeltaHtml(soldDelta, { unit: ' sold since last' }) : 'Cap ' + fmtNum(capInfo.cap) + ' (excl. resale)') + '</div>' +
+      '</div>' +
+      '<div class="tk-kpi">' +
+        '<div class="tk-kpi-lbl">Get-In / Avg / Max</div>' +
+        '<div class="tk-kpi-val">' + escHtml(fmtMoney(cur.priceStats.min)) + ' / ' + escHtml(fmtMoney(cur.priceStats.avg)) + '</div>' +
+        '<div class="tk-kpi-sub">' +
+          (minPriceDelta != null ? ('Get-in ' + fmtDeltaHtml(minPriceDelta, { money: true }) + ' \u00B7 ') : '') +
+          'Max ' + escHtml(fmtMoney(cur.priceStats.max)) +
+        '</div>' +
+      '</div>' +
+      '<div class="tk-kpi">' +
+        '<div class="tk-kpi-lbl">Primary vs Resale</div>' +
+        '<div class="tk-kpi-val">' + fmtNum(cur.primaryAvailable) + ' / ' + fmtNum(cur.resaleAvailable) + '</div>' +
+        '<div class="tk-kpi-sub">' +
+          (resaleDelta != null ? ('Resale ' + fmtDeltaHtml(resaleDelta) + ' \u00B7 ') : '') +
+          (cur.totalAvailable ? Math.round((cur.resaleAvailable / cur.totalAvailable) * 100) + '% resale' : '0% resale') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+    html += '<div class="tk-pace">' +
+      '<div class="tk-pace-main">Projected Kickoff Crowd: <strong>' + fmtNum(proj.mid) + '</strong> (' + fmtNum(proj.low) + '\u2013' + fmtNum(proj.high) + ' \u00B7 ' + escHtml(proj.note) + ')</div>' +
+      '<div class="tk-pace-bench">' +
+        'vs 2026 Avg (' + fmtNum(proj.avg2026) + '): ' + fmtDeltaHtml(paceDelta2026) +
+        ' \u00B7 vs All-Time (' + fmtNum(proj.allAvg) + '): ' + fmtDeltaHtml(paceDeltaAll) +
+      '</div>' +
+    '</div>';
+
+    // Bowl progress bars
+    html += '<div class="tk-bowls">';
+    TK_BOWL_ORDER.forEach(function(bKey) {
+      var b = cur.bowls[bKey];
+      if (!b || (b.available === 0 && bKey === 'other')) return;
+      var pct = cur.totalAvailable > 0 ? Math.round((b.available / cur.totalAvailable) * 100) : 0;
+      var prevB = prev && prev.bowls ? prev.bowls[bKey] : null;
+      var bDelta = prevB ? (b.available - prevB.available) : null;
+      html += '<div class="tk-bowl-row">' +
+        '<div class="tk-bowl-name">' + escHtml(TK_BOWL_LABELS[bKey]) + '</div>' +
+        '<div class="tk-bowl-track" aria-hidden="true"><div class="tk-bowl-fill" style="width:' + pct + '%;"></div></div>' +
+        '<div class="tk-bowl-num">' + fmtNum(b.available) + ' (' + pct + '%)' +
+          (bDelta != null ? ' ' + fmtDeltaHtml(bDelta, { invertColor: true }) : '') +
+        '</div>' +
+      '</div>';
+    });
+    html += '</div>';
+
+    // Filter + Sort toolbar
+    var filters = [
+      { id: 'all', label: 'All (' + cur.sections.length + ')' },
+      { id: '100s', label: '100s (' + cur.bowls['100s'].sections + ')' },
+      { id: '200s-300s', label: '200s/300s (' + cur.bowls['200s-300s'].sections + ')' },
+      { id: '400s', label: '400s (' + cur.bowls['400s'].sections + ')' },
+      { id: 'resale', label: 'Resale Only' }
+    ];
+    html += '<div class="tk-toolbar">' +
+      '<div class="tk-filter-bar" role="group" aria-label="Filter sections by Dome bowl">' +
+        filters.map(function(f) {
+          return '<button class="tk-filter-btn" type="button" data-tk-bowl="' + f.id + '" aria-pressed="' + (activeBowl === f.id ? 'true' : 'false') + '">' + escHtml(f.label) + '</button>';
+        }).join('') +
+      '</div>' +
+      '<label class="tk-sort-wrap">Sort' +
+        '<select class="tk-select tk-sort-select" id="tkSortSelect">' +
+          '<option value="section"' + (activeSort === 'section' ? ' selected' : '') + '>Section #</option>' +
+          '<option value="avail-desc"' + (activeSort === 'avail-desc' ? ' selected' : '') + '>Most Available</option>' +
+          '<option value="drop-desc"' + (activeSort === 'drop-desc' ? ' selected' : '') + '>Biggest Drop</option>' +
+          '<option value="price-asc"' + (activeSort === 'price-asc' ? ' selected' : '') + '>Lowest Get-In</option>' +
+        '</select>' +
+      '</label>' +
+    '</div>';
+
+    // Filter & sort sections
+    var filtered = cur.sections.filter(function(s) {
+      if (activeBowl === 'all') return true;
+      if (activeBowl === 'resale') return s.resale > 0;
+      return s.bowl === activeBowl;
+    }).map(function(s) {
+      var ps = prevSecMap[s.section];
+      return {
+        row: s,
+        delta: ps ? (s.available - ps.available) : (prev ? s.available : null)
+      };
+    });
+
+    filtered.sort(function(a, b) {
+      if (activeSort === 'avail-desc') return b.row.available - a.row.available;
+      if (activeSort === 'drop-desc') {
+        var ad = a.delta != null ? a.delta : 0;
+        var bd = b.delta != null ? b.delta : 0;
+        return ad - bd || (b.row.available - a.row.available);
+      }
+      if (activeSort === 'price-asc') {
+        var ap = a.row.minPrice != null ? a.row.minPrice : 999999;
+        var bp = b.row.minPrice != null ? b.row.minPrice : 999999;
+        return ap - bp || (b.row.available - a.row.available);
+      }
+      var bi = TK_BOWL_ORDER.indexOf(a.row.bowl) - TK_BOWL_ORDER.indexOf(b.row.bowl);
+      if (bi !== 0) return bi;
+      var av = tkSectionSortValue(a.row.section);
+      var bv = tkSectionSortValue(b.row.section);
+      if (av.num !== bv.num) return av.num - bv.num;
+      return av.suffix.localeCompare(bv.suffix);
+    });
+
+    if (!filtered.length) {
+      html += '<div class="tk-empty">No sections match this filter in the current snapshot.</div>';
+    } else {
+      html += '<div class="tk-table-wrap"><table class="tk-table">' +
+        '<thead><tr>' +
+          '<th>Section</th>' +
+          '<th class="num">Avail</th>' +
+          '<th class="num">&Delta; Prev</th>' +
+          '<th class="num">Pri / Res</th>' +
+          '<th class="num">Get-In</th>' +
+          '<th class="num">Avg</th>' +
+          '<th class="num">Max</th>' +
+        '</tr></thead><tbody>' +
+        filtered.map(function(item) {
+          var s = item.row;
+          return '<tr>' +
+            '<td class="sec-cell">' + escHtml(s.section) + '<span class="tk-sec-lvl">' + escHtml(s.bowl === 'other' ? 'Other' : s.bowl) + '</span></td>' +
+            '<td class="num">' + fmtNum(s.available) + '</td>' +
+            '<td class="num">' + (item.delta != null ? fmtDeltaHtml(item.delta, { invertColor: true }) : '\u2014') + '</td>' +
+            '<td class="num">' + fmtNum(s.primary) + ' / ' + fmtNum(s.resale) + '</td>' +
+            '<td class="num">' + escHtml(fmtMoney(s.minPrice)) + '</td>' +
+            '<td class="num">' + escHtml(fmtMoney(s.avgPrice)) + '</td>' +
+            '<td class="num">' + escHtml(fmtMoney(s.maxPrice)) + '</td>' +
+          '</tr>';
+        }).join('') +
+      '</tbody></table></div>';
+    }
+
+    resultsEl.innerHTML = html;
+    resultsEl.style.display = 'block';
+
+    resultsEl.querySelectorAll('[data-tk-bowl]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        activeBowl = btn.getAttribute('data-tk-bowl') || 'all';
+        syncChartAndResults();
+      });
+    });
+    var sortSel = document.getElementById('tkSortSelect');
+    if (sortSel) {
+      sortSel.addEventListener('change', function() {
+        activeSort = sortSel.value || 'section';
+        syncChartAndResults();
+      });
+    }
+  }
+
+  function runAnalyze(rawText, sampleStep) {
+    try {
+      var snap = normalizeTicketmasterPayload(rawText, sampleStep ? '' : labelInput.value);
+      if (sampleStep) snap.isSample = sampleStep;
+      store.previous = store.current;
+      store.current = snap;
+      if (labelInput && !labelInput.value.trim()) labelInput.value = snap.label;
+      writeTicketStore(store);
+      setStatus('ok', 'Parsed ' + fmtNum(snap.totalAvailable) + ' available seats across ' + snap.sections.length + ' sections (' + (store.previous ? 'compared against previous check' : 'saved as baseline check') + ').');
+      syncChartAndResults();
+    } catch (err) {
+      setStatus('err', err && err.message ? err.message : 'Could not parse Ticketmaster payload.');
+    }
+  }
+
+  analyzeBtn.addEventListener('click', function() {
+    runAnalyze(jsonInput.value, 0);
+  });
+
+  sampleBtn.addEventListener('click', function() {
+    var nextStep = (store.current && store.current.isSample === 1) ? 2 : 1;
+    var payload = tkBuildSamplePayload(nextStep);
+    var pretty = JSON.stringify(payload, null, 2);
+    jsonInput.value = pretty;
+    labelInput.value = payload.eventName;
+    runAnalyze(pretty, nextStep);
+  });
+
+  resetBtn.addEventListener('click', function() {
+    store.current = null;
+    store.previous = null;
+    writeTicketStore(store);
+    jsonInput.value = '';
+    setStatus('ok', 'Cleared saved ticket checks.');
+    syncChartAndResults();
+  });
+
+  capSelect.addEventListener('change', function() {
+    store.capacityMode = capSelect.value || 'auto';
+    customCapWrap.style.display = store.capacityMode === 'custom' ? 'flex' : 'none';
+    writeTicketStore(store);
+    syncChartAndResults();
+  });
+
+  customCapInput.addEventListener('input', function() {
+    var v = Number(customCapInput.value);
+    if (isFinite(v) && v >= 1000) {
+      store.customCapacity = Math.round(v);
+      writeTicketStore(store);
+      syncChartAndResults();
+    }
+  });
+
+  kickoffInput.addEventListener('change', function() {
+    store.kickoffDate = kickoffInput.value || '';
+    writeTicketStore(store);
+    syncChartAndResults();
+  });
+
+  function readJsonFile(file) {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      setStatus('err', 'File is larger than 15 MB. Paste the venueAvailability/buy response JSON directly instead.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function() {
+      var content = String(reader.result || '');
+      jsonInput.value = content;
+      runAnalyze(content, 0);
+    };
+    reader.onerror = function() {
+      setStatus('err', 'Could not read that file. Try pasting the JSON text directly.');
+    };
+    reader.readAsText(file);
+  }
+
+  fileInput.addEventListener('change', function() {
+    if (fileInput.files && fileInput.files[0]) {
+      readJsonFile(fileInput.files[0]);
+      fileInput.value = '';
+    }
+  });
+
+  if (fileLabel) {
+    fileLabel.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+  }
+
+  if (dropzone) {
+    dropzone.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', function(e) {
+      if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove('dragover');
+    });
+    dropzone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0]) readJsonFile(files[0]);
+    });
+  }
+
+  // Hydrate existing saved check on load
+  syncChartAndResults();
+}
 
 async function loadStats() {
   var container = document.getElementById('statsContent');
@@ -1122,6 +2574,53 @@ async function loadStats() {
     '</div>';
   }
 
+  function ticketTrackerHtml() {
+    return '<div class="section" id="ticketTracker">' +
+      '<div class="section-header" style="border-bottom-color:#00529B;">' +
+        '<h2 style="color:#00529B;">Battlehawks Ticket Availability &amp; Pace</h2>' +
+      '</div>' +
+      '<p class="tk-subline">Paste or drop a Ticketmaster <code>venueAvailability/buy</code> JSON response to tally remaining seats by Dome bowl, estimate tickets sold, inspect get-in &amp; average prices, compare against your last check, and project kickoff attendance.</p>' +
+      '<div class="tk-controls-grid">' +
+        '<div class="tk-field">' +
+          '<label for="tkLabelInput">Game / Label</label>' +
+          '<input class="tk-input" id="tkLabelInput" type="text" placeholder="e.g. Home Opener vs DC" maxlength="60">' +
+        '</div>' +
+        '<div class="tk-field">' +
+          '<label for="tkKickoffInput">Kickoff Date (Optional, for Pace)</label>' +
+          '<input class="tk-input" id="tkKickoffInput" type="date">' +
+        '</div>' +
+        '<div class="tk-field">' +
+          '<label for="tkCapacitySelect">Dome Capacity Basis</label>' +
+          '<select class="tk-select" id="tkCapacitySelect">' +
+            '<option value="auto">Auto Opened Bowls (34,752 / 67,277)</option>' +
+            '<option value="lower-club">Lower + Club Open (34,752)</option>' +
+            '<option value="full-dome">Full Dome Open (67,277)</option>' +
+            '<option value="lower-only">100s Lower Bowl Only (28,352)</option>' +
+            '<option value="custom">Custom Capacity…</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="tk-field" id="tkCustomCapWrap" style="display:none;">' +
+          '<label for="tkCustomCapInput">Custom Opened Seats</label>' +
+          '<input class="tk-input" id="tkCustomCapInput" type="number" min="1000" max="80000" step="100" value="34752">' +
+        '</div>' +
+      '</div>' +
+      '<div class="tk-dropzone" id="tkDropzone">' +
+        '<label for="tkJsonInput" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;">Ticketmaster venueAvailability JSON</label>' +
+        '<textarea class="tk-textarea" id="tkJsonInput" placeholder="Paste raw Ticketmaster venueAvailability/buy JSON here, or drop a .json file anywhere inside this box…"></textarea>' +
+        '<div class="tk-actions">' +
+          '<button class="tk-btn tk-btn-primary" id="tkAnalyzeBtn" type="button">Analyze Check</button>' +
+          '<label class="tk-file-label" for="tkFileInput" tabindex="0">Drop / Choose .json</label>' +
+          '<input class="tk-file-input" id="tkFileInput" type="file" accept=".json,application/json">' +
+          '<button class="tk-btn" id="tkSampleBtn" type="button">Load Sample</button>' +
+          '<button class="tk-btn" id="tkResetBtn" type="button">Clear Checks</button>' +
+        '</div>' +
+        '<div class="tk-hint">Tip: Open Ticketmaster event map &rarr; DevTools Network &rarr; filter <code>venueAvailability/buy</code> &rarr; Copy Response.</div>' +
+      '</div>' +
+      '<div class="tk-status" id="tkStatus" role="status" aria-live="polite"></div>' +
+      '<div class="tk-results" id="tkResults" style="display:none;"></div>' +
+    '</div>';
+  }
+
   function setSection(id, html) {
     var el = document.getElementById(id);
     if (el) el.innerHTML = html;
@@ -1129,7 +2628,7 @@ async function loadStats() {
 
   // Paint skeleton shells immediately (team order preserved) and fill each
   // section as its fetch resolves. Coaching runs in parallel with the teams;
-  // the attendance chart needs no network so it renders right away.
+  // the attendance chart and ticket tracker need no network so they render right away.
   container.innerHTML = TEAMS.map(function(t) {
     return '<div class="section" id="sec-' + t.id + '">' +
       '<div class="section-header" style="border-bottom-color:' + t.color + ';">' +
@@ -1137,7 +2636,9 @@ async function loadStats() {
       '</div><div class="loading">Loading…</div></div>';
   }).join('') +
   '<div class="section" id="sec-coaching"><div class="loading">Loading…</div></div>' +
-  attendanceHtml();
+  attendanceHtml() +
+  ticketTrackerHtml();
+  initTicketTracker();
   renderAttendanceChart();
   var painted = 0;
   var failed = 0;
