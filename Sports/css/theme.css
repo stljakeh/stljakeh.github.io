@@ -65,6 +65,9 @@ html[data-theme="dark"] .team-usmnt {
 html[data-theme="dark"] .team-kholood {
   --team: #ab7be0;
 }
+html[data-theme="dark"] .team-gateway-gold {
+  --team: #f2c230;
+}
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -367,6 +370,7 @@ html[data-theme="dark"] .tbody .countdown-timer { color: #5fd483; }
 .team-city-sc { --team: #e80a4d; }
 .team-battlehawks { --team: #00529b; }
 .team-ambush { --team: #018c9e; }
+.team-gateway-gold { --team: #c89211; }
 .team-cougars, .team-cougars-soccer, .team-cougars-hockey { --team: #c8102e; }
 .team-steelers { --team: #8a6d00; }
 .team-bayern { --team: #dc052d; }

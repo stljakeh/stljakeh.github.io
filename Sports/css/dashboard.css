@@ -53,6 +53,9 @@ html[data-theme="dark"] .skyline-foot {
 .other-logo-grid.logo-grid-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+.other-logo-grid.logo-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .other-logo-grid:empty::after {
   content: "Loading teams…";
   grid-column: 1 / -1;
@@ -148,6 +151,10 @@ html[data-theme="dark"] .other-cards-stage .team-usmnt {
 html[data-theme="dark"] .logo-tile.team-battlehawks,
 html[data-theme="dark"] .other-cards-stage .team-battlehawks {
   --team: #3b8fe8;
+}
+html[data-theme="dark"] .logo-tile.team-gateway-gold,
+html[data-theme="dark"] .other-cards-stage .team-gateway-gold {
+  --team: #f2c230;
 }
 .logo-tile.is-offseason:not(.active) {
   opacity: 0.84;
@@ -269,7 +276,8 @@ html[data-theme="dark"] .logo-tile-crest {
 
 @media (max-width: 540px) {
   .other-logo-grid,
-  .other-logo-grid.logo-grid-5 {
+  .other-logo-grid.logo-grid-5,
+  .other-logo-grid.logo-grid-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
@@ -300,7 +308,8 @@ html[data-theme="dark"] .logo-tile-crest {
 
 @media (max-width: 339px) {
   .other-logo-grid,
-  .other-logo-grid.logo-grid-5 {
+  .other-logo-grid.logo-grid-5,
+  .other-logo-grid.logo-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -192,7 +192,7 @@ STL.api = {
   },
 
   enrichLiveScores: async function() {
-    const teams = STL.dashboard.teamList().filter(t => !t.manual && !t.npbName && !t.kbo && !t.masl && !t.optimx);
+    const teams = STL.dashboard.teamList().filter(t => !t.manual && !t.npbName && !t.kbo && !t.masl && !t.optimx && !t.psl);
     const sports = new Set(teams.map(t => t.sport + '/' + t.leagueSlug));
     if (sports.size === 0) return;
     const now = new Date();
@@ -1346,7 +1346,7 @@ STL.api = {
       (/\.github\.io$/i.test(location.hostname) || location.protocol === 'file:');
     if (isStaticHost) return;
     const espnTeams = (teams || []).filter(function(t) {
-      return t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx;
+      return t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx && !t.psl;
     });
     if (!espnTeams.length) return;
     const scope = window._useOtherTeams ? 'others' : 'dashboard';
@@ -1407,6 +1407,13 @@ STL.api = {
     }
     if (team.masl) {
       await STL.api.fetchAmbush(team, opts);
+      return;
+    }
+    if (team.psl) {
+      STL.render.renderPslCard(team);
+      team._renderedOnce = true;
+      team._lastFetchOk = true;
+      STL.api._notifyHeroPaint();
       return;
     }
     if (team.optimx) {

@@ -1057,7 +1057,7 @@ app.get('/api/quick-teams', async (req, res) => {
   const pool = scope === 'others'
     ? cfg.others
     : (scope === 'all' ? [...cfg.dashboard, ...cfg.others] : cfg.dashboard);
-  const espnTeams = pool.filter((t) => t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx);
+  const espnTeams = pool.filter((t) => t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx && !t.psl);
   const now = Date.now();
   const out = {};
   const toFetch = [];

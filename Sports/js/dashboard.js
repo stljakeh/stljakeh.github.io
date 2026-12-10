@@ -176,7 +176,7 @@ STL.dashboard = {
     const HEROC = {
       cardinals: ['#c41e3a', '#8f1227'], blues: ['#003087', '#001f5c'],
       'city-sc': ['#e80a4d', '#a30636'], battlehawks: ['#00529b', '#003a6e'],
-      ambush: ['#018496', '#014f5c'],
+      ambush: ['#018496', '#014f5c'], 'gateway-gold': ['#b58612', '#7a5708'],
       cougars: ['#c8102e', '#8f0b20'], 'cougars-soccer': ['#c8102e', '#8f0b20'], 'cougars-hockey': ['#c8102e', '#8f0b20'],
       steelers: ['#4a4a4a', '#222222'], bayern: ['#dc052d', '#96031e'],
       forest: ['#dd0741', '#96052c'], grampus: ['#8a6d00', '#5c4a00'],
@@ -184,7 +184,7 @@ STL.dashboard = {
       germany: ['#4a4a4a', '#222222'], dinos: ['#0a2a5e', '#061a3b'],
       rakuten: ['#bf0000', '#7d0000']
     };
-    const VERB = { baseball: 'First pitch', hockey: 'Puck drop', soccer: 'Kickoff', football: 'Kickoff', basketball: 'Tipoff' };
+    const VERB = { baseball: 'First pitch', softball: 'First pitch', hockey: 'Puck drop', soccer: 'Kickoff', football: 'Kickoff', basketball: 'Tipoff' };
     const fmtDur = function(ms) {
       const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
       if (d > 0) return d + (d === 1 ? ' day' : ' days');

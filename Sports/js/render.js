@@ -1304,6 +1304,219 @@ STL.render = {
     STL.render.syncOtherTile(team, rec, badge ? badge.className : 'status-active');
   },
 
+  renderPslCard: function(team) {
+    const esc = STL.utils.escHtml;
+    const body = document.getElementById('body-' + team.cardClass);
+    if (!body) return;
+
+    const sched = team.pslSchedule || {};
+    const games = Array.isArray(sched.games) ? sched.games : [];
+    const oppMap = sched.opponents || {};
+    const oppInfo = function(code) {
+      return oppMap[code] || { abbr: code, name: code };
+    };
+    const parseLocalNoon = function(isoDate) {
+      const p = String(isoDate || '').split('-');
+      if (p.length !== 3) return null;
+      return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10), 12, 0, 0);
+    };
+    const fmtFullDate = function(isoDate) {
+      const d = parseLocalNoon(isoDate);
+      if (!d || !isFinite(d)) return '';
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    const fmtShortDate = function(isoDate) {
+      const d = parseLocalNoon(isoDate);
+      if (!d || !isFinite(d)) return '';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    const fmtRange = function(startIso, endIso) {
+      const s = parseLocalNoon(startIso);
+      const e = parseLocalNoon(endIso);
+      if (!s || !e) return '';
+      const sm = s.toLocaleDateString('en-US', { month: 'short' });
+      const em = e.toLocaleDateString('en-US', { month: 'short' });
+      if (startIso === endIso) return sm + ' ' + s.getDate();
+      if (sm === em) return sm + ' ' + s.getDate() + '\u2013' + e.getDate();
+      return sm + ' ' + s.getDate() + ' \u2013 ' + em + ' ' + e.getDate();
+    };
+
+    const now = new Date();
+    const todayIso = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+
+    let homeCount = 0;
+    let awayCount = 0;
+    let nextGame = null;
+    let homeOpener = null;
+    const series = [];
+    games.forEach(function(g) {
+      if (g.home) homeCount++;
+      else awayCount++;
+      if (!nextGame && g.date >= todayIso) nextGame = g;
+      if (!homeOpener && g.home) homeOpener = g;
+      const last = series.length ? series[series.length - 1] : null;
+      if (last && last.opp === g.opp && last.home === g.home) {
+        const prevD = parseLocalNoon(last.end);
+        const curD = parseLocalNoon(g.date);
+        const gap = (prevD && curD) ? Math.round((curD - prevD) / 86400000) : 99;
+        if (gap <= 1) {
+          last.end = g.date;
+          last.count++;
+          if (g.note && !last.note) last.note = g.note;
+          return;
+        }
+      }
+      series.push({
+        start: g.date,
+        end: g.date,
+        opp: g.opp,
+        home: !!g.home,
+        count: 1,
+        note: g.note || ''
+      });
+    });
+
+    const headSub = document.getElementById('headSub-' + team.cardClass);
+    if (headSub) headSub.textContent = '2027 Season';
+
+    const recordEl = document.getElementById('record-' + team.cardClass);
+    if (recordEl) recordEl.textContent = 'Inaugural 2027 (0-0)';
+
+    const pointsRow = document.getElementById('pointsRow-' + team.cardClass);
+    if (pointsRow) pointsRow.style.display = 'none';
+
+    const standingRow = document.getElementById('standingRow-' + team.cardClass);
+    const standingEl = document.getElementById('standing-' + team.cardClass);
+    if (standingRow && standingEl) {
+      standingRow.style.display = '';
+      standingEl.textContent = (sched.season || '2027 Inaugural Season') + ' \u00B7 6 teams';
+    }
+
+    const splitsRow = document.getElementById('splitsRow-' + team.cardClass);
+    const splitsEl = document.getElementById('splits-' + team.cardClass);
+    if (splitsRow && splitsEl && games.length) {
+      splitsRow.style.display = '';
+      splitsEl.textContent = homeCount + ' Home \u00B7 ' + awayCount + ' Away';
+    }
+
+    const tsRow = document.getElementById('teamStatsRow-' + team.cardClass);
+    if (tsRow) tsRow.style.display = 'none';
+
+    const streakRow = document.getElementById('streakRow-' + team.cardClass);
+    if (streakRow) streakRow.style.display = 'none';
+
+    const lg = document.getElementById('lastGame-' + team.cardClass);
+    if (lg && lg.parentElement) lg.parentElement.style.display = 'none';
+
+    const boxScoreEl = document.getElementById('boxScore-' + team.cardClass);
+    if (boxScoreEl) boxScoreEl.innerHTML = '';
+
+    const headNext = document.getElementById('headNext-' + team.cardClass);
+    if (headNext) {
+      if (nextGame) {
+        const vs = nextGame.home ? 'vs' : '@';
+        headNext.textContent = 'Next: ' + vs + ' ' + oppInfo(nextGame.opp).abbr + ' \u00B7 ' + fmtShortDate(nextGame.date);
+      } else {
+        headNext.textContent = sched.season || '2027 Inaugural Season';
+      }
+    }
+
+    const nextIso = nextGame ? (nextGame.datetime || (nextGame.date + 'T19:00:00-05:00')) : null;
+    team._upcomingEvent = nextIso ? { date: nextIso } : null;
+
+    const nextGameEl = document.getElementById('nextGame-' + team.cardClass);
+    if (nextGameEl) {
+      if (nextGame) {
+        const vs = nextGame.home ? 'vs' : '@';
+        const label = nextGame.note || 'Next Game';
+        const subBits = [];
+        if (homeOpener && homeOpener.date !== nextGame.date) {
+          subBits.push('Home Opener: vs ' + oppInfo(homeOpener.opp).name + ' (' + fmtRange(homeOpener.date, homeOpener.date) + ')');
+        }
+        if (sched.homeVenue) subBits.push(sched.homeVenue);
+        if (sched.ticketsNote) subBits.push(sched.ticketsNote);
+        nextGameEl.innerHTML =
+          '<div class="next-game">' +
+            '<div class="next-game-label">' + esc(label) + '</div>' +
+            '<div class="next-game-detail">' + esc(vs + ' ' + oppInfo(nextGame.opp).name) + ' &middot; ' + esc(fmtFullDate(nextGame.date)) + '</div>' +
+            (subBits.length ? '<div style="color:var(--card-mute);font-size:0.75rem;margin-top:2px;">' + esc(subBits.join(' \u00B7 ')) + '</div>' : '') +
+          '</div>';
+      } else {
+        nextGameEl.innerHTML = '<div class="empty-msg">2027 schedule complete</div>';
+      }
+    }
+
+    const timerEl = document.getElementById('countdown-' + team.cardClass);
+    if (timerEl) {
+      if (nextIso && isFinite(new Date(nextIso))) {
+        timerEl.dataset.target = nextIso;
+        timerEl.style.display = '';
+        if (window.STL && STL.dashboard && STL.dashboard.updateCountdowns) {
+          STL.dashboard.updateCountdowns();
+        }
+      } else {
+        timerEl.dataset.target = '';
+        timerEl.style.display = 'none';
+      }
+    }
+
+    const banner = document.getElementById('liveBanner-' + team.cardClass);
+    if (banner) banner.style.display = 'none';
+
+    const capContainer = document.getElementById('capContainer-' + team.cardClass);
+    if (capContainer) capContainer.style.display = 'none';
+
+    const affContainer = document.getElementById('affContainer-' + team.cardClass);
+    const affLabel = document.getElementById('affLabel-' + team.cardClass);
+    const affPanel = document.getElementById('affPanel-' + team.cardClass);
+    if (affContainer && affPanel && series.length) {
+      affContainer.style.display = '';
+      if (affLabel) affLabel.textContent = '2027 Schedule (' + games.length + ' games)';
+      affPanel.innerHTML = series.map(function(s) {
+        const vs = s.home ? 'vs' : '@';
+        const opp = oppInfo(s.opp);
+        const tag = (s.home ? 'HOME' : 'AWAY') + ' \u00B7 ' + s.count + 'G';
+        return '<div class="aff-row">' +
+          '<div class="aff-top">' +
+            '<span class="aff-name">' + esc(fmtRange(s.start, s.end)) + ' &middot; ' + esc(vs + ' ' + opp.name) + '</span>' +
+            '<span class="aff-level">' + esc(tag) + '</span>' +
+          '</div>' +
+          (s.note ? '<div class="aff-sub">' + esc(s.note) + '</div>' : '') +
+        '</div>';
+      }).join('');
+      if (window._affOpen && window._affOpen[team.cardClass]) {
+        const toggle = affContainer.querySelector('.aff-toggle');
+        if (toggle) { toggle.classList.add('open'); affPanel.classList.add('open'); }
+      }
+    }
+
+    const linksEl = document.getElementById('links-' + team.cardClass);
+    if (linksEl) {
+      linksEl.innerHTML = (team.links || []).map(function(l) {
+        return '<a href="' + esc(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>';
+      }).join('');
+    }
+
+    const badge = document.getElementById('badge-' + team.cardClass);
+    let statusClass = 'status-offseason';
+    let statusText = 'Offseason';
+    if (nextGame) {
+      const nextDt = parseLocalNoon(nextGame.date);
+      const daysUntil = nextDt ? (nextDt.getTime() - now.getTime()) / 86400000 : 999;
+      if (daysUntil <= 14) {
+        statusClass = 'status-active';
+        statusText = 'Active';
+      }
+    }
+    if (badge) {
+      badge.textContent = statusText;
+      badge.className = 'tstatus ' + statusClass;
+    }
+    STL.render.syncOtherTile(team, '2027', statusClass);
+  },
+
   /* Affiliates dropdown: static rows render with the parent card; live
      record + prospects fill in when STL.api.fetchAffiliates resolves. */
 
