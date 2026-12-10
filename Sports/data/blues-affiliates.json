@@ -1,67 +1,67 @@
 {
-  "generated_at": "2026-12-09T11:45:11.898646+00:00",
+  "generated_at": "2026-12-10T03:23:57.282691+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
-        "wins": 8,
+        "wins": 9,
         "losses": 8,
         "otl": 2,
         "sol": 4,
-        "points": 22,
-        "streak": "2-0-0-0"
+        "points": 24,
+        "streak": "3-0-0-0"
       },
       "prospects": [
         {
           "name": "T.J. Tynan",
           "pos": "C",
-          "line": "5 G / 12 A / 17 PTS \u00b7 22 GP"
+          "line": "5 G / 13 A / 18 PTS \u00b7 23 GP"
         },
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "7 G / 7 A / 14 PTS \u00b7 22 GP"
+          "line": "7 G / 7 A / 14 PTS \u00b7 23 GP"
         },
         {
           "name": "Nathan Walker",
           "pos": "LW",
-          "line": "5 G / 5 A / 10 PTS \u00b7 15 GP"
+          "line": "5 G / 6 A / 11 PTS \u00b7 16 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "W 5-2 vs Utica \u00b7 Sat, Dec 5",
-      "nextGame": "@ Hartford \u00b7 Wed, Dec 9 \u00b7 6:30 pm EST",
+      "lastGame": "W 4-3 @ Hartford \u00b7 Wed, Dec 9",
+      "nextGame": "@ Providence \u00b7 Fri, Dec 11 \u00b7 7:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
     "Worcester Railers": {
       "record": {
-        "wins": 10,
+        "wins": 11,
         "losses": 9,
         "otl": 0,
         "sol": 0,
-        "points": 20,
-        "streak": "1-0-0-0"
+        "points": 22,
+        "streak": "2-0-0-0"
       },
       "prospects": [
         {
           "name": "Jordan Kaplan",
           "pos": "F",
-          "line": "4 G / 7 A / 11 PTS \u00b7 19 GP"
+          "line": "4 G / 8 A / 12 PTS \u00b7 20 GP"
         },
         {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "6 G / 4 A / 10 PTS \u00b7 19 GP"
+          "line": "6 G / 5 A / 11 PTS \u00b7 20 GP"
         },
         {
-          "name": "Sam Stange",
+          "name": "Anthony Repaci",
           "pos": "F",
-          "line": "3 G / 7 A / 10 PTS \u00b7 17 GP"
+          "line": "3 G / 7 A / 10 PTS \u00b7 14 GP"
         }
       ],
       "standing": "6th North",
-      "lastGame": "W 3-2 vs Reading \u00b7 Dec. 6",
-      "nextGame": "@ Reading \u00b7 Dec. 9 \u00b7 7:00 pm EST",
+      "lastGame": "W 3-1 @ Reading \u00b7 Dec. 9",
+      "nextGame": "@ Reading \u00b7 Dec. 11 \u00b7 7:00 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
