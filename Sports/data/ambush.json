@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T14:21:17.104999+00:00",
+  "generated_at": "2026-12-11T09:09:33.306042+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -434,23 +434,6 @@
         "number": "80",
         "name": "Dylan Perez Vanegas",
         "pos": "F",
-        "gp": 0,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 0,
-        "bs": 0
-      },
-      {
-        "number": "44",
-        "name": "Edward Rose",
-        "pos": "D",
         "gp": 0,
         "g": 0,
         "a": 0,
@@ -1315,19 +1298,6 @@
       "age": 33,
       "hometown": "Waterloo, IL",
       "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-1439419-brian-bement-1796405251023771893-140.png"
-    },
-    {
-      "number": "44",
-      "name": "Edward Rose",
-      "pos": "D",
-      "height": "6' 2\"",
-      "htIn": 74,
-      "weight": "190 lbs",
-      "wtLb": 190,
-      "birthdate": "1998-06-20",
-      "age": 28,
-      "hometown": "Wolverhampton, England",
-      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-4215673-edward-rose-1796405416883169969-140.png"
     },
     {
       "number": "70",
