@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-11T09:09:33.306042+00:00",
+  "generated_at": "2026-12-12T05:47:03.051202+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
   "divisionId": 50066,
   "seasonName": "2026-2027",
   "ambushStanding": {
-    "rank": 2,
+    "rank": 3,
     "teamId": 680522,
     "name": "St. Louis Ambush",
     "shortName": "Ambush",
@@ -29,6 +29,27 @@
   "standings": [
     {
       "rank": 1,
+      "teamId": 680534,
+      "name": "Lehigh Valley Spirits",
+      "shortName": "Spirits",
+      "abbr": "SPI",
+      "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680534-lehigh-valley-spirits-1780066792301137827-small.png",
+      "clinched": "",
+      "gp": 2,
+      "wins": 1,
+      "losses": 0,
+      "otl": 1,
+      "points": 4,
+      "rw": 1,
+      "gf": 11,
+      "ga": 9,
+      "diff": "+2",
+      "home": "0-0-1",
+      "away": "1-0-0",
+      "streak": "W1"
+    },
+    {
+      "rank": 2,
       "teamId": 680529,
       "name": "Milwaukee Wave",
       "shortName": "Wave",
@@ -49,7 +70,7 @@
       "streak": "W1"
     },
     {
-      "rank": 2,
+      "rank": 3,
       "teamId": 680522,
       "name": "St. Louis Ambush",
       "shortName": "Ambush",
@@ -70,7 +91,7 @@
       "streak": "W1"
     },
     {
-      "rank": 3,
+      "rank": 4,
       "teamId": 680526,
       "name": "San Diego Sockers",
       "shortName": "Sockers",
@@ -91,7 +112,7 @@
       "streak": "W1"
     },
     {
-      "rank": 4,
+      "rank": 5,
       "teamId": 680523,
       "name": "Baltimore Blast",
       "shortName": "Blast",
@@ -112,49 +133,7 @@
       "streak": "W1"
     },
     {
-      "rank": 5,
-      "teamId": 680534,
-      "name": "Lehigh Valley Spirits",
-      "shortName": "Spirits",
-      "abbr": "SPI",
-      "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680534-lehigh-valley-spirits-1780066792301137827-small.png",
-      "clinched": "",
-      "gp": 1,
-      "wins": 0,
-      "losses": 0,
-      "otl": 1,
-      "points": 1,
-      "rw": 0,
-      "gf": 3,
-      "ga": 4,
-      "diff": "-1",
-      "home": "0-0-1",
-      "away": "0-0-0",
-      "streak": "OTL1"
-    },
-    {
       "rank": 6,
-      "teamId": 680524,
-      "name": "Utica City FC",
-      "shortName": "UCFC",
-      "abbr": "UCFC",
-      "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557360-city-fc-1768233976285207294-small.png",
-      "clinched": "",
-      "gp": 0,
-      "wins": 0,
-      "losses": 0,
-      "otl": 0,
-      "points": 0,
-      "rw": 0,
-      "gf": 0,
-      "ga": 0,
-      "diff": "0",
-      "home": "0-0-0",
-      "away": "0-0-0",
-      "streak": ""
-    },
-    {
-      "rank": 7,
       "teamId": 680527,
       "name": "Tacoma Stars",
       "shortName": "Stars",
@@ -175,7 +154,7 @@
       "streak": ""
     },
     {
-      "rank": 8,
+      "rank": 7,
       "teamId": 680528,
       "name": "Empire Strykers",
       "shortName": "Strykers",
@@ -196,7 +175,7 @@
       "streak": "L1"
     },
     {
-      "rank": 9,
+      "rank": 8,
       "teamId": 680525,
       "name": "Kansas City Comets",
       "shortName": "Comets",
@@ -215,6 +194,27 @@
       "home": "0-1-0",
       "away": "0-1-0",
       "streak": "L2"
+    },
+    {
+      "rank": 9,
+      "teamId": 680524,
+      "name": "Utica City FC",
+      "shortName": "UCFC",
+      "abbr": "UCFC",
+      "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557360-city-fc-1768233976285207294-small.png",
+      "clinched": "",
+      "gp": 1,
+      "wins": 0,
+      "losses": 1,
+      "otl": 0,
+      "points": 0,
+      "rw": 0,
+      "gf": 5,
+      "ga": 8,
+      "diff": "-3",
+      "home": "0-1-0",
+      "away": "0-0-0",
+      "streak": "L1"
     }
   ],
   "teamStats": {
