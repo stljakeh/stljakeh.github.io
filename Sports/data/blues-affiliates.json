@@ -1,67 +1,67 @@
 {
-  "generated_at": "2026-12-12T09:48:18.369889+00:00",
+  "generated_at": "2026-12-13T04:44:17.069067+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
         "wins": 10,
-        "losses": 8,
+        "losses": 9,
         "otl": 2,
         "sol": 4,
         "points": 26,
-        "streak": "4-0-0-0"
+        "streak": "0-1-0-0"
       },
       "prospects": [
         {
           "name": "T.J. Tynan",
           "pos": "C",
-          "line": "5 G / 13 A / 18 PTS \u00b7 24 GP"
+          "line": "5 G / 15 A / 20 PTS \u00b7 25 GP"
         },
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "8 G / 8 A / 16 PTS \u00b7 24 GP"
+          "line": "8 G / 8 A / 16 PTS \u00b7 25 GP"
         },
         {
-          "name": "Nathan Walker",
-          "pos": "LW",
-          "line": "5 G / 6 A / 11 PTS \u00b7 16 GP"
+          "name": "Oskar Sundqvist",
+          "pos": "C",
+          "line": "4 G / 9 A / 13 PTS \u00b7 25 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "W 3-2 @ Providence \u00b7 Fri, Dec 11",
-      "nextGame": "vs Rochester \u00b7 Sat, Dec 12 \u00b7 6:05 pm EST",
+      "lastGame": "L 4-6 vs Rochester \u00b7 Sat, Dec 12",
+      "nextGame": "vs Providence \u00b7 Wed, Dec 16 \u00b7 7:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
     "Worcester Railers": {
       "record": {
         "wins": 11,
-        "losses": 9,
+        "losses": 10,
         "otl": 0,
         "sol": 1,
         "points": 23,
-        "streak": "2-0-0-1"
+        "streak": "0-1-0-1"
       },
       "prospects": [
         {
+          "name": "Jordan Kaplan",
+          "pos": "F",
+          "line": "5 G / 8 A / 13 PTS \u00b7 22 GP"
+        },
+        {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "7 G / 5 A / 12 PTS \u00b7 21 GP"
+          "line": "7 G / 5 A / 12 PTS \u00b7 22 GP"
         },
         {
           "name": "Anthony Repaci",
           "pos": "F",
-          "line": "4 G / 8 A / 12 PTS \u00b7 15 GP"
-        },
-        {
-          "name": "Jordan Kaplan",
-          "pos": "F",
-          "line": "4 G / 8 A / 12 PTS \u00b7 21 GP"
+          "line": "4 G / 8 A / 12 PTS \u00b7 16 GP"
         }
       ],
-      "standing": "6th North",
-      "lastGame": "L 2-3 @ Reading \u00b7 Dec. 11",
-      "nextGame": "vs Greensboro \u00b7 Dec. 12 \u00b7 6:05 pm EST",
+      "standing": "7th North",
+      "lastGame": "L 1-3 vs Greensboro \u00b7 Dec. 12",
+      "nextGame": "vs Greensboro \u00b7 Dec. 13 \u00b7 3:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
