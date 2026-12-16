@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T09:59:33.050217+00:00",
+  "generated_at": "2026-12-16T05:53:02.707888+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -533,6 +533,57 @@
         "bs": 0
       },
       {
+        "number": "",
+        "name": "Juan Salazar {{ctrl.show_more == '2108932' ? 'arrow_drop_up' : 'arrow_drop_down'}}",
+        "pos": "F",
+        "gp": 1,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 4,
+        "bs": 0
+      },
+      {
+        "number": "",
+        "name": "Ambush",
+        "pos": "F",
+        "gp": 0,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 0,
+        "bs": 0
+      },
+      {
+        "number": "17",
+        "name": "Spirits",
+        "pos": "F",
+        "gp": 1,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 4,
+        "bs": 0
+      },
+      {
         "number": "2",
         "name": "Triston Austin",
         "pos": "F",
@@ -1053,6 +1104,19 @@
   "gamesRemaining": 22,
   "roster": [
     {
+      "number": "",
+      "name": "Juan Salazar",
+      "pos": "F",
+      "height": "6' 1\"",
+      "htIn": 73,
+      "weight": "185 lbs",
+      "wtLb": 185,
+      "birthdate": "1999-06-05",
+      "age": 27,
+      "hometown": "Medellín, Colombia",
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-2108932-juan-salazar-1796055704416028075-140.png"
+    },
+    {
       "number": "0",
       "name": "Eduardo \"Pollo\" Cortes",
       "pos": "G",
@@ -1380,6 +1444,13 @@
   ],
   "news": [
     {
+      "headline": "AMBUSH SIGN FORWARD JUAN SALAZAR",
+      "link": "https://www.stlambush.com/news/ambush-sign-forward-juan-salazar",
+      "published": "2026-12-15T17:00:00+00:00",
+      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-542a626a-a55b-4726-a765-016d1ac5d931/1797305789-list.png",
+      "description": "St. Charles, Missouri (December 15, 2026) – The St. Louis Ambush have signed forward Juan Salazar, the team announced today. The 2026-27 season is Salazar’s fourth in the Major Arena Soccer League and first with the Ambush. He..."
+    },
+    {
       "headline": "AMBUSH POST A LATE WIN OVER BALTIMORE",
       "link": "https://www.stlambush.com/news/ambush-post-a-late-win-over-baltimore",
       "published": "2026-12-13T02:14:00+00:00",
@@ -1476,13 +1547,6 @@
       "published": "2026-11-03T17:00:00+00:00",
       "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-693c022f-8aa5-4333-a918-ac5c3db48211/1793652347-list.png",
       "description": "St. Charles, Missouri (November 3, 2026) – With their 2026-27 season just weeks away, thee St. Louis Ambush roster continues to take shape. The team announced the signing of three new players today. The 2026-27 season will be the first..."
-    },
-    {
-      "headline": "MASL ANNOUNCES WOMEN'S NATIONAL CHALLENGE CUP",
-      "link": "https://www.stlambush.com/news/masl-announces-women-s-national-challenge-cup",
-      "published": "2026-10-29T18:59:00+00:00",
-      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-4b72aa32-6de2-4b64-9c67-d1d18f2401e8/1793300758-list.png",
-      "description": "The Major Arena Soccer League (MASL) is proud to announce the launch of the MASL Women's National Challenge Cup , a new competition bringing together five women's indoor soccer teams from across the United States. The inaugural..."
     }
   ]
 }
