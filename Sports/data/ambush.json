@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T17:04:41.495651+00:00",
+  "generated_at": "2026-12-16T23:58:31.108925+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -533,8 +533,8 @@
         "bs": 0
       },
       {
-        "number": "",
-        "name": "Juan Salazar {{ctrl.show_more == '2108932' ? 'arrow_drop_up' : 'arrow_drop_down'}}",
+        "number": "21",
+        "name": "Juan Salazar #21 {{ctrl.show_more == '2108932' ? 'arrow_drop_up' : 'arrow_drop_down'}}",
         "pos": "F",
         "gp": 1,
         "g": 0,
@@ -550,7 +550,7 @@
         "bs": 0
       },
       {
-        "number": "",
+        "number": "21",
         "name": "Ambush",
         "pos": "F",
         "gp": 0,
@@ -1104,19 +1104,6 @@
   "gamesRemaining": 22,
   "roster": [
     {
-      "number": "",
-      "name": "Juan Salazar",
-      "pos": "F",
-      "height": "6' 1\"",
-      "htIn": 73,
-      "weight": "185 lbs",
-      "wtLb": 185,
-      "birthdate": "1999-06-05",
-      "age": 27,
-      "hometown": "Medellín, Colombia",
-      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-2108932-juan-salazar-1796055704416028075-140.png"
-    },
-    {
       "number": "0",
       "name": "Eduardo \"Pollo\" Cortes",
       "pos": "G",
@@ -1297,6 +1284,19 @@
       "age": 33,
       "hometown": "Doncaster, England",
       "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-206904-james-thomas-1796405449667876194-140.png"
+    },
+    {
+      "number": "21",
+      "name": "Juan Salazar",
+      "pos": "F",
+      "height": "6' 1\"",
+      "htIn": 73,
+      "weight": "185 lbs",
+      "wtLb": 185,
+      "birthdate": "1999-06-05",
+      "age": 27,
+      "hometown": "Medellín, Colombia",
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-2108932-juan-salazar-1796055704416028075-140.png"
     },
     {
       "number": "23",
