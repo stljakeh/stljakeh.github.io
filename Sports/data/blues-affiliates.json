@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-16T21:16:24.109740+00:00",
+  "generated_at": "2026-12-17T06:14:41.743970+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
-        "wins": 10,
+        "wins": 11,
         "losses": 9,
         "otl": 2,
         "sol": 4,
-        "points": 26,
-        "streak": "0-1-0-0"
+        "points": 28,
+        "streak": "1-0-0-0"
       },
       "prospects": [
         {
           "name": "T.J. Tynan",
           "pos": "C",
-          "line": "5 G / 15 A / 20 PTS \u00b7 25 GP"
+          "line": "5 G / 16 A / 21 PTS \u00b7 26 GP"
         },
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "8 G / 8 A / 16 PTS \u00b7 25 GP"
+          "line": "8 G / 8 A / 16 PTS \u00b7 26 GP"
         },
         {
           "name": "Oskar Sundqvist",
           "pos": "C",
-          "line": "4 G / 9 A / 13 PTS \u00b7 25 GP"
+          "line": "4 G / 10 A / 14 PTS \u00b7 26 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "L 4-6 vs Rochester \u00b7 Sat, Dec 12",
-      "nextGame": "vs Providence \u00b7 Wed, Dec 16 \u00b7 7:05 pm EST",
+      "lastGame": "W 3-2 vs Providence \u00b7 Wed, Dec 16",
+      "nextGame": "@ Charlotte \u00b7 Sat, Dec 19 \u00b7 4:00 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
