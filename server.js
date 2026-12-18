@@ -38,6 +38,11 @@ const AMBUSH_IDLE_TTL_MS = 15 * 60 * 1000;
 const AMBUSH_LIVE_TTL_MS = 60 * 1000;
 let ambushCache = { at: 0, payload: null, inflight: null };
 
+const FORMER_PLAYERS_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'former-players.json');
+const FORMER_PLAYERS_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-former-players.py');
+const FORMER_PLAYERS_CACHE_TTL_MS = 60 * 60 * 1000;
+let formerPlayersCache = { at: 0, payload: null, inflight: null };
+
 function normalizeName(name) {
   return String(name || '')
     .normalize('NFD')
@@ -924,6 +929,67 @@ app.get('/api/ambush', async (req, res) => {
       return res.json({ ...fallback, fallback: true });
     } catch {
       return res.status(500).json({ error: 'Unable to load St. Louis Ambush data' });
+    }
+  }
+});
+
+async function getFormerPlayersPayload(forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && formerPlayersCache.payload && now - formerPlayersCache.at < FORMER_PLAYERS_CACHE_TTL_MS) {
+    return formerPlayersCache.payload;
+  }
+  let diskPayload = null;
+  let diskFresh = false;
+  try {
+    const existing = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
+    diskPayload = existing;
+    const genMs = Date.parse(existing.generatedAt || '');
+    if (Number.isFinite(genMs) && now - genMs < FORMER_PLAYERS_CACHE_TTL_MS) {
+      diskFresh = true;
+    }
+  } catch {}
+  if (!forceRefresh && diskFresh && diskPayload) {
+    formerPlayersCache.at = now;
+    formerPlayersCache.payload = diskPayload;
+    return diskPayload;
+  }
+  if (!forceRefresh && diskPayload) {
+    formerPlayersCache.at = now;
+    formerPlayersCache.payload = diskPayload;
+    return diskPayload;
+  }
+  if (!formerPlayersCache.inflight) {
+    formerPlayersCache.inflight = (async () => {
+      try {
+        await execFileAsync('python3', [FORMER_PLAYERS_SCRIPT_PATH], { timeout: 90000 });
+      } catch {}
+      const payload = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
+      formerPlayersCache.at = Date.now();
+      formerPlayersCache.payload = payload;
+      return payload;
+    })().finally(() => {
+      formerPlayersCache.inflight = null;
+    });
+  }
+  if (diskPayload) {
+    return Promise.race([
+      formerPlayersCache.inflight,
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, stale: true }), 6000))
+    ]);
+  }
+  return formerPlayersCache.inflight;
+}
+
+app.get('/api/former-players', async (req, res) => {
+  try {
+    const payload = await getFormerPlayersPayload(req.query.refresh === '1');
+    return res.json(payload);
+  } catch {
+    try {
+      const fallback = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
+      return res.json({ ...fallback, fallback: true });
+    } catch {
+      return res.status(500).json({ error: 'Unable to load former St. Louis players data' });
     }
   }
 });

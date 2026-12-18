@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4ecdd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="STL Ledger">
+<title>Former Players - St. Louis Sports</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
+<link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/theme.css?v=20261210a">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
+<style>
+#app { width: 100%; }
+
+.team-rams { --team: #003594; }
+html[data-theme="dark"] .team-rams { --team: #7baaf7; }
+
+.fp-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fp-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-sync-btn {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--page-ink);
+  padding: 6px 14px;
+  min-height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.16s, transform 0.1s ease;
+}
+.fp-sync-btn:hover { background: rgba(var(--ink-rgb), 0.06); }
+.fp-sync-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fp-sync-btn:active { transform: scale(0.96); }
+.fp-sync-btn:disabled { opacity: 0.55; cursor: wait; }
+
+/* Filter & Search Console */
+.fp-controls {
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 14px;
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
+  box-shadow: 0 3px 12px rgba(var(--ink-rgb), 0.08);
+  padding: 14px 16px;
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+
+.fp-team-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fp-team-btn {
+  background: rgba(var(--ink-rgb), 0.03);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 6px 10px;
+  min-height: 34px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s ease;
+}
+.fp-team-btn:hover {
+  background: rgba(var(--ink-rgb), 0.07);
+  color: var(--card-ink);
+}
+.fp-team-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fp-team-btn:active { transform: scale(0.97); }
+.fp-team-btn .fp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--team, var(--accent));
+  flex-shrink: 0;
+}
+.fp-team-btn .fp-cnt {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.76;
+}
+.fp-team-btn.active {
+  background: var(--card-ink);
+  border-color: var(--card-ink);
+  color: var(--card);
+  font-weight: 700;
+}
+.fp-team-btn.active .fp-cnt { opacity: 0.9; }
+
+.fp-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+
+.fp-search-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.fp-search {
+  width: 100%;
+  background: rgba(var(--ink-rgb), 0.035);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--card-ink);
+  padding: 8px 32px 8px 11px;
+  min-height: 38px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.fp-search::placeholder { color: var(--card-mute); opacity: 0.8; }
+.fp-search:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: rgba(var(--ink-rgb), 0.02);
+}
+
+.fp-clear-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--card-mute);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.fp-clear-btn.visible { display: flex; }
+.fp-clear-btn:hover { background: rgba(var(--ink-rgb), 0.08); color: var(--card-ink); }
+
+.fp-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.fp-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin-top: -2px;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--card-ink);
+  pointer-events: none;
+  opacity: 0.72;
+}
+.fp-sort {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(var(--ink-rgb), 0.035);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-ink);
+  padding: 8px 26px 8px 10px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.fp-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html[data-theme="dark"] .fp-sort option { background: var(--card); color: var(--card-ink); }
+
+.fp-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 0.71rem;
+  color: var(--card-mute);
+}
+
+.fp-fa-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--card-ink);
+}
+.fp-fa-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--hero);
+  cursor: pointer;
+}
+
+/* Team Group Ledger Card */
+.fp-group {
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 14px;
+  border: 1px solid rgba(var(--ink-rgb), 0.09);
+  border-left: 8px solid var(--team, var(--accent));
+  box-shadow: 0 3px 12px rgba(var(--ink-rgb), 0.09);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.fp-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fp-group-title {
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-group-league {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--team, var(--accent));
+}
+
+.fp-group-count {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.fp-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.07);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.12s ease;
+}
+.fp-row:last-child { border-bottom: none; }
+.fp-row:hover { background: rgba(var(--ink-rgb), 0.035); border-radius: 8px; }
+.fp-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+
+.fp-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(var(--ink-rgb), 0.06);
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+  border: 1.5px solid var(--team, var(--line));
+}
+.fp-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 18%;
+}
+.fp-mono {
+  width: 100%;
+  height: 100%;
+  background: var(--team, var(--hero));
+  color: #fff;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.86rem;
+  letter-spacing: 0.4px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.fp-avatar.is-fallback .fp-photo { display: none; }
+.fp-avatar.is-fallback .fp-mono { display: flex; }
+html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
+
+.fp-main { min-width: 0; }
+
+.fp-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fp-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--card-ink);
+  line-height: 1.25;
+}
+.fp-pos {
+  font-family: var(--mono);
+  font-size: 0.71rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-stl-meta {
+  font-family: var(--mono);
+  font-size: 0.71rem;
+  color: var(--card-mute);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.fp-stat {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-ink);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+.fp-stat-yr {
+  color: var(--card-mute);
+  margin-right: 4px;
+}
+
+.fp-dest {
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 185px;
+}
+.fp-club {
+  font-weight: 700;
+  font-size: 0.83rem;
+  color: var(--card-ink);
+  line-height: 1.25;
+}
+.fp-club.is-fa {
+  color: var(--accent);
+}
+.fp-league {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  margin-top: 2px;
+}
+.fp-last-club {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--card-mute);
+  margin-top: 1px;
+}
+
+.fp-empty {
+  background: var(--card);
+  color: var(--card-mute);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 28px 18px;
+  text-align: center;
+  font-size: 0.86rem;
+}
+.fp-empty button {
+  margin-top: 12px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--card-ink);
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.fp-empty button:hover { background: rgba(var(--ink-rgb), 0.06); }
+
+.loading {
+  text-align: center;
+  color: var(--card-mute);
+  padding: 40px;
+  font-size: 0.9rem;
+}
+
+@media (pointer: coarse) {
+  .fp-sync-btn, .fp-team-btn, .fp-search, .fp-sort { min-height: 44px; }
+}
+
+@media (max-width: 540px) {
+  .fp-head { align-items: flex-start; }
+  .fp-controls { padding: 12px; }
+  .fp-toolbar { grid-template-columns: 1fr; }
+  .fp-sort { width: 100%; }
+  .fp-group { padding: 12px 13px; border-left-width: 6px; }
+  .fp-row {
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 10px;
+  }
+  .fp-avatar { width: 38px; height: 38px; margin-top: 2px; }
+  .fp-dest {
+    grid-column: 2;
+    text-align: left;
+    max-width: none;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-top: 2px;
+  }
+  .fp-league { margin-top: 0; }
+}
+</style>
+</head>
+<body class="themed">
+<script src="js/theme.js?v=20261205e"></script>
+
+<div class="shell">
+  <header class="masthead">
+    <a class="wordmark" href="dashboard.html">
+      <div class="wm-kicker">ST. LOUIS</div>
+      <div class="wm-title">Sports <em>Ledger</em></div>
+    </a>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitenav" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
+  </header>
+
+  <nav class="stlnav">
+    <div class="nav-links" id="sitenav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="others.html">Others</a>
+      <a href="coaches.html">Coaches</a>
+      <a class="current" href="former-players.html">Former Players</a>
+      <a href="news.html">News</a>
+      <a href="standings.html">Standings</a>
+      <a href="rosters.html">Rosters</a>
+      <a href="stats.html">Stats</a>
+      <button class="nav-theme-btn" type="button" data-theme-toggle>Dark mode</button>
+    </div>
+  </nav>
+
+  <div id="app">
+    <div class="mini-hero fp-head">
+      <div>
+        <h1>Former Players</h1>
+        <div class="sub" id="fpSub">ACTIVE ST. LOUIS ALUMNI &middot; LOADING...</div>
+      </div>
+      <div class="fp-head-actions">
+        <button class="fp-sync-btn" id="syncBtn" type="button">Sync</button>
+      </div>
+    </div>
+
+    <section class="fp-controls" aria-label="Filter active former St. Louis players">
+      <div class="fp-team-bar" id="teamFilterBar" role="tablist" aria-label="Filter by former St. Louis team"></div>
+
+      <div class="fp-toolbar">
+        <div class="fp-search-wrap">
+          <input
+            class="fp-search"
+            id="searchInput"
+            type="search"
+            placeholder="Search player, current club, league, or pos..."
+            autocomplete="off"
+            aria-label="Search former players"
+          >
+          <button class="fp-clear-btn" id="clearSearchBtn" type="button" aria-label="Clear search">&times;</button>
+        </div>
+
+        <div class="fp-select-wrap">
+          <select class="fp-sort" id="sortSelect" aria-label="Sort players">
+            <option value="default">Sort: Notable</option>
+            <option value="recent">Sort: Most Recent STL</option>
+            <option value="tenure">Sort: Longest STL</option>
+            <option value="name">Sort: Name (A–Z)</option>
+            <option value="club">Sort: Current Club</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fp-subbar">
+        <span id="resultSummary">Loading active alumni...</span>
+        <label class="fp-fa-toggle" id="faToggleWrap">
+          <input type="checkbox" id="hideFaCheck">
+          <span>Signed roster only</span>
+        </label>
+      </div>
+    </section>
+
+    <main id="playersContainer"><div class="loading">Loading active former St. Louis players...</div></main>
+
+    <div class="page-foot">
+      <span id="fpFootNote">Active players only &middot; Sources: MLB Stats API, NHL API, ESPN, UFL, DigitalShift</span>
+    </div>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/shared.js"></script>
+<script>
+(function() {
+  var esc = STL.utils.escHtml;
+  var safeUrl = STL.utils.safeUrl;
+  var CACHE_KEY = 'stl_former_players_v2';
+  var CACHE_TTL = 15 * 60 * 1000;
+
+  var TEAM_META = [
+    { key: 'all',         label: 'All',         full: 'All St. Louis Teams',   league: '',          teamClass: '' },
+    { key: 'cardinals',   label: 'Cardinals',   full: 'St. Louis Cardinals',   league: 'MLB',       teamClass: 'team-cardinals' },
+    { key: 'blues',       label: 'Blues',       full: 'St. Louis Blues',       league: 'NHL',       teamClass: 'team-blues' },
+    { key: 'city-sc',     label: 'CITY SC',     full: 'St. Louis CITY SC',     league: 'MLS',       teamClass: 'team-city-sc' },
+    { key: 'battlehawks', label: 'Battlehawks', full: 'St. Louis Battlehawks', league: 'UFL / XFL', teamClass: 'team-battlehawks' },
+    { key: 'ambush',      label: 'Ambush',      full: 'St. Louis Ambush',      league: 'MASL',      teamClass: 'team-ambush' },
+    { key: 'rams',        label: 'Rams',        full: 'St. Louis Rams',        league: 'NFL',       teamClass: 'team-rams' }
+  ];
+
+  var TEAM_ORDER = ['cardinals', 'blues', 'city-sc', 'battlehawks', 'ambush', 'rams'];
+
+  var allPlayers = [];
+  var metaGeneratedAt = '';
+  var activeTeam = 'all';
+  var searchQuery = '';
+  var sortBy = 'default';
+  var hideFreeAgents = false;
+
+  var subEl = document.getElementById('fpSub');
+  var teamBarEl = document.getElementById('teamFilterBar');
+  var searchEl = document.getElementById('searchInput');
+  var clearBtn = document.getElementById('clearSearchBtn');
+  var sortEl = document.getElementById('sortSelect');
+  var hideFaEl = document.getElementById('hideFaCheck');
+  var faToggleWrap = document.getElementById('faToggleWrap');
+  var summaryEl = document.getElementById('resultSummary');
+  var containerEl = document.getElementById('playersContainer');
+  var footEl = document.getElementById('fpFootNote');
+  var syncBtn = document.getElementById('syncBtn');
+
+  function normStr(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  function fmtUpdated(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (!isFinite(d)) return '';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function renderTeamBar() {
+    var counts = { all: 0 };
+    allPlayers.forEach(function(p) {
+      if (hideFreeAgents && p.freeAgent) return;
+      counts.all += 1;
+      counts[p.formerTeamKey] = (counts[p.formerTeamKey] || 0) + 1;
+    });
+
+    teamBarEl.innerHTML = TEAM_META.filter(function(t) {
+      return t.key === 'all' || (counts[t.key] || 0) > 0;
+    }).map(function(t) {
+      var isActive = activeTeam === t.key;
+      var dot = t.teamClass ? '<span class="fp-dot" aria-hidden="true"></span>' : '';
+      return '<button class="fp-team-btn ' + esc(t.teamClass) + (isActive ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (isActive ? 'true' : 'false') + '" data-team-filter="' + esc(t.key) + '">' +
+        dot +
+        '<span>' + esc(t.label) + '</span>' +
+        '<span class="fp-cnt">' + (counts[t.key] || 0) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function comparePlayers(a, b) {
+    if (sortBy === 'name') {
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    }
+    if (sortBy === 'recent') {
+      if ((b.stlLastYear || 0) !== (a.stlLastYear || 0)) return (b.stlLastYear || 0) - (a.stlLastYear || 0);
+      if ((b.stlSeasons || 0) !== (a.stlSeasons || 0)) return (b.stlSeasons || 0) - (a.stlSeasons || 0);
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    }
+    if (sortBy === 'tenure') {
+      if ((b.stlSeasons || 0) !== (a.stlSeasons || 0)) return (b.stlSeasons || 0) - (a.stlSeasons || 0);
+      if ((b.stlLastYear || 0) !== (a.stlLastYear || 0)) return (b.stlLastYear || 0) - (a.stlLastYear || 0);
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    }
+    if (sortBy === 'club') {
+      var faDiff = (a.freeAgent ? 1 : 0) - (b.freeAgent ? 1 : 0);
+      if (faDiff !== 0) return faDiff;
+      var c = String(a.currentTeam || '').localeCompare(String(b.currentTeam || ''));
+      if (c !== 0) return c;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    }
+    // Default: signed before free agents, then prominence score
+    var fDiff = (a.freeAgent ? 1 : 0) - (b.freeAgent ? 1 : 0);
+    if (fDiff !== 0) return fDiff;
+    if ((b.sortScore || 0) !== (a.sortScore || 0)) return (b.sortScore || 0) - (a.sortScore || 0);
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  }
+
+  function renderPlayerRow(p) {
+    var posBits = [];
+    if (p.jersey) posBits.push('#' + p.jersey);
+    if (p.position) posBits.push(p.position);
+    if (p.age != null) posBits.push('Age ' + p.age);
+
+    var stlMeta = 'STL ' + (p.stlTenure || '—');
+    var statHtml = p.statLine
+      ? '<div class="fp-stat">' +
+          (p.statSeason ? '<span class="fp-stat-yr">' + esc(p.statSeason) + '</span>' : '') +
+          esc(p.statLine) +
+        '</div>'
+      : '';
+
+    var destHtml = '<div class="fp-dest">' +
+      '<div class="fp-club' + (p.freeAgent ? ' is-fa' : '') + '">' + esc(p.currentTeam || 'Active') + '</div>' +
+      '<div class="fp-league">' + esc(p.currentLeague || p.formerLeague || '') + '</div>' +
+      (p.freeAgent && p.lastClub ? '<div class="fp-last-club">Last: ' + esc(p.lastClub) + '</div>' : '') +
+    '</div>';
+
+    var avatarHtml = '<div class="fp-avatar' + (p.headshot ? '' : ' is-fallback') + '">' +
+      (p.headshot
+        ? '<img class="fp-photo" src="' + esc(p.headshot) + '" alt="' + esc(p.name) + ' headshot" loading="lazy" referrerpolicy="no-referrer">'
+        : '') +
+      '<div class="fp-mono" aria-hidden="true">' + esc(p.initials || '?') + '</div>' +
+    '</div>';
+
+    var href = p.profileUrl ? safeUrl(p.profileUrl) : '#';
+    var isLink = href && href !== '#';
+    var openTag = isLink
+      ? '<a class="fp-row" href="' + esc(href) + '" target="_blank" rel="noopener">'
+      : '<div class="fp-row">';
+    var closeTag = isLink ? '</a>' : '</div>';
+
+    return openTag +
+      avatarHtml +
+      '<div class="fp-main">' +
+        '<div class="fp-name-line">' +
+          '<span class="fp-name">' + esc(p.name) + '</span>' +
+          (posBits.length ? '<span class="fp-pos">' + esc(posBits.join(' · ')) + '</span>' : '') +
+        '</div>' +
+        '<div class="fp-stl-meta">' + esc(stlMeta) + '</div>' +
+        statHtml +
+      '</div>' +
+      destHtml +
+    closeTag;
+  }
+
+  function wireAvatarFallbacks() {
+    var imgs = containerEl.querySelectorAll('.fp-photo');
+    for (var i = 0; i < imgs.length; i++) {
+      (function(img) {
+        if (img.complete && img.naturalWidth === 0) {
+          img.parentNode.classList.add('is-fallback');
+        }
+        img.addEventListener('error', function() {
+          if (img.parentNode) img.parentNode.classList.add('is-fallback');
+        });
+      })(imgs[i]);
+    }
+  }
+
+  function render() {
+    renderTeamBar();
+
+    var hasAnyFa = allPlayers.some(function(p) {
+      return p.freeAgent && (activeTeam === 'all' || p.formerTeamKey === activeTeam);
+    });
+    faToggleWrap.style.display = hasAnyFa ? 'inline-flex' : 'none';
+
+    var q = normStr(searchQuery.trim());
+    clearBtn.classList.toggle('visible', q.length > 0);
+
+    var filtered = allPlayers.filter(function(p) {
+      if (activeTeam !== 'all' && p.formerTeamKey !== activeTeam) return false;
+      if (hideFreeAgents && p.freeAgent) return false;
+      if (q) {
+        var hay = normStr([
+          p.name,
+          p.currentTeam,
+          p.currentTeamAbbr,
+          p.currentLeague,
+          p.lastClub,
+          p.formerTeam,
+          p.position,
+          p.stlTenure
+        ].join(' '));
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var faCount = filtered.filter(function(p) { return p.freeAgent; }).length;
+    var summaryBits = ['Showing ' + filtered.length + ' active ' + (filtered.length === 1 ? 'player' : 'players')];
+    if (faCount > 0) summaryBits.push(faCount + ' MLB free ' + (faCount === 1 ? 'agent' : 'agents'));
+    summaryEl.textContent = summaryBits.join(' · ');
+
+    if (!filtered.length) {
+      containerEl.innerHTML =
+        '<div class="fp-empty">' +
+          '<div>No active former St. Louis players match your current filter.</div>' +
+          '<button type="button" id="resetFiltersBtn">Reset filters</button>' +
+        '</div>';
+      var resetBtn = document.getElementById('resetFiltersBtn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+          activeTeam = 'all';
+          searchQuery = '';
+          searchEl.value = '';
+          hideFreeAgents = false;
+          hideFaEl.checked = false;
+          render();
+        });
+      }
+      return;
+    }
+
+    var groups = {};
+    filtered.forEach(function(p) {
+      if (!groups[p.formerTeamKey]) groups[p.formerTeamKey] = [];
+      groups[p.formerTeamKey].push(p);
+    });
+
+    var keys = TEAM_ORDER.filter(function(k) { return groups[k] && groups[k].length; });
+    Object.keys(groups).forEach(function(k) {
+      if (keys.indexOf(k) === -1) keys.push(k);
+    });
+
+    var html = keys.map(function(k) {
+      var arr = groups[k].slice().sort(comparePlayers);
+      var meta = TEAM_META.find(function(m) { return m.key === k; }) || {
+        full: arr[0].formerTeam,
+        league: arr[0].formerLeague,
+        teamClass: arr[0].teamClass || ''
+      };
+      return '<section class="fp-group ' + esc(meta.teamClass) + '" aria-label="' + esc(meta.full) + ' alumni">' +
+        '<div class="fp-group-head">' +
+          '<div class="fp-group-title">' +
+            '<span>' + esc(meta.full) + '</span>' +
+            '<span class="fp-group-league">' + esc(meta.league) + '</span>' +
+          '</div>' +
+          '<div class="fp-group-count">' + arr.length + ' active</div>' +
+        '</div>' +
+        '<div class="fp-list">' + arr.map(renderPlayerRow).join('') + '</div>' +
+      '</section>';
+    }).join('');
+
+    containerEl.innerHTML = html;
+    wireAvatarFallbacks();
+  }
+
+  function applyPayload(data) {
+    allPlayers = Array.isArray(data && data.players) ? data.players : [];
+    metaGeneratedAt = (data && data.generated_at) || '';
+    var upd = fmtUpdated(metaGeneratedAt);
+    subEl.textContent = 'ACTIVE ST. LOUIS ALUMNI · ' + allPlayers.length + ' TRACKED' + (upd ? ' · ' + upd.toUpperCase() : '');
+    if (upd) {
+      footEl.textContent = 'Active players only · Updated ' + upd + ' · Sources: MLB Stats API, NHL API, ESPN, UFL, DigitalShift';
+    }
+    render();
+  }
+
+  async function fetchFormerPlayers(forceRefresh) {
+    var isStaticHost = typeof location !== 'undefined' &&
+      (/\.github\.io$/i.test(location.hostname) || location.protocol === 'file:');
+
+    if (!forceRefresh) {
+      var cached = STL.shared.readCache(CACHE_KEY);
+      if (cached && Array.isArray(cached.players) && cached.players.length) {
+        applyPayload(cached);
+      }
+    }
+
+    if (syncBtn) {
+      syncBtn.disabled = true;
+      syncBtn.textContent = 'Syncing...';
+    }
+
+    try {
+      var payload = null;
+      if (!isStaticHost) {
+        try {
+          var apiUrl = '/api/former-players' + (forceRefresh ? '?refresh=1' : '');
+          var apiResp = await STL.shared.fetchWithTimeout(apiUrl, forceRefresh ? 25000 : 8000, { cache: 'no-store' });
+          if (apiResp && apiResp.ok) {
+            payload = await apiResp.json();
+          }
+        } catch (eApi) {}
+      }
+
+      if (!payload || !Array.isArray(payload.players)) {
+        var staticResp = await STL.shared.fetchWithTimeout('data/former-players.json', 8000, { cache: 'no-store' });
+        if (!staticResp || !staticResp.ok) throw new Error('HTTP ' + (staticResp ? staticResp.status : 0));
+        payload = await staticResp.json();
+      }
+
+      if (payload && Array.isArray(payload.players)) {
+        STL.shared.writeCache(CACHE_KEY, payload, CACHE_TTL);
+        applyPayload(payload);
+      }
+    } catch (err) {
+      if (!allPlayers.length) {
+        containerEl.innerHTML = '<div class="fp-empty">Unable to load former St. Louis players right now.</div>';
+        subEl.textContent = 'ACTIVE ST. LOUIS ALUMNI · OFFLINE';
+      }
+    } finally {
+      if (syncBtn) {
+        syncBtn.disabled = false;
+        syncBtn.textContent = 'Sync';
+      }
+    }
+  }
+
+  teamBarEl.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-team-filter]') : null;
+    if (!btn) return;
+    activeTeam = btn.getAttribute('data-team-filter') || 'all';
+    render();
+  });
+
+  searchEl.addEventListener('input', function() {
+    searchQuery = searchEl.value || '';
+    render();
+  });
+
+  clearBtn.addEventListener('click', function() {
+    searchQuery = '';
+    searchEl.value = '';
+    searchEl.focus();
+    render();
+  });
+
+  sortEl.addEventListener('change', function() {
+    sortBy = sortEl.value || 'default';
+    render();
+  });
+
+  hideFaEl.addEventListener('change', function() {
+    hideFreeAgents = !!hideFaEl.checked;
+    render();
+  });
+
+  if (syncBtn) {
+    syncBtn.addEventListener('click', function() {
+      fetchFormerPlayers(true);
+    });
+  }
+
+  fetchFormerPlayers(false);
+})();
+</script>
+</body>
+</html>
