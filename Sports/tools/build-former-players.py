@@ -2,15 +2,19 @@
 """Build Sports/data/former-players.json with currently ACTIVE former St. Louis players.
 
 Covers six St. Louis franchises using official public APIs (stdlib only):
-  - St. Louis Cardinals (MLB Stats API: other 29 MLB 40-man rosters + verified active 2026 MLB free agents)
-  - St. Louis Blues (NHL Web API: other 31 NHL active rosters & current-season skaters/goalies)
-  - St. Louis CITY SC (ESPN MLS rosters + ESPN global soccer active athlete lookup)
-  - St. Louis Battlehawks (UFL API other teams' latest rosters + ESPN NFL active rosters)
-  - St. Louis Ambush (DigitalShift MASL other teams' current rosters)
-  - St. Louis Rams (ESPN NFL active rosters, 1995-2015 STL era veterans)
+  - St. Louis Cardinals (MLB Stats API: other 29 MLB 40-man rosters, verified MLB free
+    agents, other MLB orgs' MiLB rosters, and verified 2026 Mexican/Winter/Ind leagues)
+  - St. Louis Blues (NHL Web API player landing across NHL, NHL-IR, AHL, KHL, SHL,
+    Liiga, NL, DEL, Czech Extraliga, Slovakia, ECHL — excluding Blues' own affiliate)
+  - St. Louis CITY SC (ESPN MLS rosters + Wikipedia season roster cross-check + ESPN
+    global soccer active athlete lookup)
+  - St. Louis Battlehawks (2020/2023 XFL Wikipedia rosters + 2024-2026 UFL rosters
+    matched against NFL, other UFL teams, and all 9 CFL rosters with position guards)
+  - St. Louis Ambush (DigitalShift MASL across all historical seasons vs current MASL)
+  - St. Louis Rams (1995-2015 STL era veterans verified active in NFL / CFL / UFL)
 
-Strictly ACTIVE players only — retired players and players still on the same
-St. Louis franchise are excluded.
+Strictly ACTIVE players only — retired players and players still in the same
+St. Louis organization are excluded.
 """
 import concurrent.futures
 import html
@@ -23,7 +27,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-UA = {"User-Agent": "stljakeh.github.io-former-players/1.0"}
+UA = {"User-Agent": "STLSportsLedger/1.0 (https://stljakeh.github.io)"}
 DATA_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "data", "former-players.json"
 )
@@ -33,41 +37,53 @@ AMBUSH_DATA_PATH = os.path.join(
 DS_BASE = "https://web.api.digitalshift.ca"
 DS_CLIENT_ID = "f6f8a8f7-869b-457d-b9fb-14cc859f6e4d"
 
-# Verified 2020 & 2023 XFL Battlehawks alumni (pre-2024 UFL API launch)
-XFL_BATTLEHAWKS_ALUMNI = {
-    "jordan ta'amu": {"name": "Jordan Ta'amu", "years": ["2020"]},
-    "taylor heinicke": {"name": "Taylor Heinicke", "years": ["2020"]},
-    "lacale london": {"name": "LaCale London", "years": ["2023"]},
-    "hakeem butler": {"name": "Hakeem Butler", "years": ["2023"]},
-    "darrius shepherd": {"name": "Darrius Shepherd", "years": ["2023"]},
-    "austin proehl": {"name": "Austin Proehl", "years": ["2023"]},
-    "marcell ateman": {"name": "Marcell Ateman", "years": ["2023"]},
-    "willie harvey jr.": {"name": "Willie Harvey Jr.", "years": ["2023"]},
-    "willie harvey": {"name": "Willie Harvey Jr.", "years": ["2023"]},
-    "mike rose": {"name": "Mike Rose", "years": ["2023"]},
-    "brian hill": {"name": "Brian Hill", "years": ["2023"]},
-    "mateo durant": {"name": "Mateo Durant", "years": ["2023"]},
-    "silas kelly": {"name": "Silas Kelly", "years": ["2023"]},
-    "kenny robinson": {"name": "Kenny Robinson", "years": ["2020"]},
-    "sterling hofrichter": {"name": "Sterling Hofrichter", "years": ["2023"]},
-    "freedom akinmoladun": {"name": "Freedom Akinmoladun", "years": ["2023"]},
-    "kevin atkins": {"name": "Kevin Atkins", "years": ["2023"]},
-    "travis feeney": {"name": "Travis Feeney", "years": ["2023"]},
-    "lakiem williams": {"name": "Lakiem Williams", "years": ["2023"]},
-    "jaryd jones-smith": {"name": "Jaryd Jones-Smith", "years": ["2023"]},
-    "steven gonzalez": {"name": "Steven Gonzalez", "years": ["2023"]},
-    "juwann bushell-beatty": {"name": "Juwann Bushell-Beatty", "years": ["2023"]},
-    "casey sayles": {"name": "Casey Sayles", "years": ["2020"]},
-    "de'mornay pierson-el": {"name": "De'Mornay Pierson-El", "years": ["2020"]},
-    "aj mccarron": {"name": "AJ McCarron", "years": ["2023"]},
-    "marcus lucas": {"name": "Marcus Lucas", "years": ["2020"]},
-    "alonzo russell": {"name": "Alonzo Russell", "years": ["2020"]},
-    "dallas warmack": {"name": "Dallas Warmack", "years": ["2023"]},
-    "elijah hamilton": {"name": "Elijah Hamilton", "years": ["2023"]},
+# Fallback verified 2020 & 2023 XFL Battlehawks alumni (used only if Wikipedia is unreachable)
+XFL_BATTLEHAWKS_FALLBACK = {
+    "jordan ta'amu": {"name": "Jordan Ta'amu", "years": ["2020"], "pos": "QB"},
+    "taylor heinicke": {"name": "Taylor Heinicke", "years": ["2020"], "pos": "QB"},
+    "lacale london": {"name": "LaCale London", "years": ["2023"], "pos": "DL"},
+    "hakeem butler": {"name": "Hakeem Butler", "years": ["2023"], "pos": "WR"},
+    "darrius shepherd": {"name": "Darrius Shepherd", "years": ["2023"], "pos": "WR"},
+    "austin proehl": {"name": "Austin Proehl", "years": ["2023"], "pos": "WR"},
+    "marcell ateman": {"name": "Marcell Ateman", "years": ["2023"], "pos": "WR"},
+    "willie harvey": {"name": "Willie Harvey Jr.", "years": ["2023"], "pos": "LB"},
+    "mike rose": {"name": "Mike Rose", "years": ["2023"], "pos": "LB"},
+    "brian hill": {"name": "Brian Hill", "years": ["2023"], "pos": "RB"},
+    "mataeo durant": {"name": "Mataeo Durant", "years": ["2023"], "pos": "RB"},
+    "silas kelly": {"name": "Silas Kelly", "years": ["2023"], "pos": "LB"},
+    "kenny robinson": {"name": "Kenny Robinson", "years": ["2020"], "pos": "DB"},
+    "sterling hofrichter": {"name": "Sterling Hofrichter", "years": ["2023"], "pos": "P"},
+    "freedom akinmoladun": {"name": "Freedom Akinmoladun", "years": ["2023"], "pos": "DL"},
+    "kevin atkins": {"name": "Kevin Atkins", "years": ["2023"], "pos": "DL"},
+    "travis feeney": {"name": "Travis Feeney", "years": ["2023"], "pos": "LB"},
+    "lakiem williams": {"name": "Lakiem Williams", "years": ["2023"], "pos": "LB"},
+    "jaryd jones-smith": {"name": "Jaryd Jones-Smith", "years": ["2023"], "pos": "OL"},
+    "steven gonzalez": {"name": "Steven Gonzalez", "years": ["2023"], "pos": "OL"},
+    "juwann bushell-beatty": {"name": "Juwann Bushell-Beatty", "years": ["2023"], "pos": "OL"},
+    "casey sayles": {"name": "Casey Sayles", "years": ["2020"], "pos": "DL"},
+    "dewayne hendrix": {"name": "Dewayne Hendrix", "years": ["2020"], "pos": "DL"},
+    "de'mornay pierson-el": {"name": "De'Mornay Pierson-El", "years": ["2020"], "pos": "WR"},
+    "aj mccarron": {"name": "AJ McCarron", "years": ["2023"], "pos": "QB"},
+    "marcus lucas": {"name": "Marcus Lucas", "years": ["2020"], "pos": "TE"},
+    "alonzo russell": {"name": "Alonzo Russell", "years": ["2020"], "pos": "WR"},
+    "dallas warmack": {"name": "Dallas Warmack", "years": ["2023"], "pos": "OL"},
+    "elijah hamilton": {"name": "Elijah Hamilton", "years": ["2023"], "pos": "DB"},
+}
+
+CFL_ROSTER_TEMPLATES = {
+    "Template:BC Lions roster": ("BC Lions", "BC", "https://www.bclions.com/roster/"),
+    "Template:Calgary Stampeders roster": ("Calgary Stampeders", "CGY", "https://www.stampeders.com/roster/"),
+    "Template:Edmonton Elks roster": ("Edmonton Elks", "EDM", "https://www.goelks.com/roster/"),
+    "Template:Saskatchewan Roughriders roster": ("Saskatchewan Roughriders", "SSK", "https://www.riderville.com/roster/"),
+    "Template:Winnipeg Blue Bombers roster": ("Winnipeg Blue Bombers", "WPG", "https://www.bluebombers.com/roster/"),
+    "Template:Hamilton Tiger-Cats roster": ("Hamilton Tiger-Cats", "HAM", "https://ticats.ca/roster/"),
+    "Template:Toronto Argonauts roster": ("Toronto Argonauts", "TOR", "https://www.argonauts.ca/roster/"),
+    "Template:Ottawa Redblacks roster": ("Ottawa Redblacks", "OTT", "https://www.ottawaredblacks.com/roster/"),
+    "Template:Montreal Alouettes roster": ("Montreal Alouettes", "MTL", "https://en.montrealalouettes.com/roster/"),
 }
 
 
-def get_json(url, timeout=14, headers=None):
+def get_json(url, timeout=16, headers=None):
     hdrs = dict(UA)
     if headers:
         hdrs.update(headers)
@@ -89,12 +105,107 @@ def post_json(url, payload, timeout=12):
         return json.loads(resp.read().decode("utf-8", "ignore"))
 
 
+def wiki_batch_wikitext(titles):
+    """Fetch wikitext for up to 50 Wikipedia pages in a single API request."""
+    if not titles:
+        return {}
+    q = urllib.parse.urlencode(
+        {
+            "action": "query",
+            "prop": "revisions",
+            "rvprop": "content",
+            "rvslots": "main",
+            "format": "json",
+            "titles": "|".join(titles),
+        }
+    )
+    d = get_json("https://en.wikipedia.org/w/api.php?" + q, timeout=20)
+    out = {}
+    for pg in ((d.get("query") or {}).get("pages") or {}).values():
+        title = pg.get("title") or ""
+        revs = pg.get("revisions") or []
+        wt = ((revs[0].get("slots") or {}).get("main") or {}).get("*") if revs else ""
+        if title and wt:
+            out[title] = wt
+    return out
+
+
+def fix_mojibake(s):
+    """Repair occasional UTF-8-decoded-as-CP1252/Latin-1 strings from external APIs."""
+    s = str(s or "")
+    if any(ch in s for ch in ("Ã", "Å", "Ä", "â€")):
+        for enc in ("cp1252", "latin1"):
+            try:
+                fixed = s.encode(enc).decode("utf-8")
+                if fixed:
+                    return fixed
+            except Exception:
+                continue
+    return s
+
+
 def norm_name(s):
-    s = unicodedata.normalize("NFD", str(s or ""))
+    s = unicodedata.normalize("NFD", fix_mojibake(s))
     s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
     s = re.sub(r"[\u2018\u2019']", "'", s)
     s = re.sub(r"\s+", " ", s).strip().lower()
     return s
+
+
+def norm_football_name(s):
+    """Normalize football player name for cross-league matching (strips Jr/Sr/II/III & periods)."""
+    s = norm_name(s)
+    s = re.sub(r"\.", "", s)
+    s = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def football_pos_group(pos):
+    p = re.sub(r"[^a-z]", "", str(pos or "").lower())
+    if not p:
+        return ""
+    if p in ("qb", "quarterback", "quarterbacks"):
+        return "QB"
+    if p in ("rb", "fb", "hb", "runningback", "runningbacks", "fullback", "fullbacks"):
+        return "RB"
+    if p in ("wr", "sb", "receiver", "receivers", "widereceiver", "widereceivers"):
+        return "WR"
+    if p in ("te", "tightend", "tightends"):
+        return "TE"
+    if p in ("ol", "ot", "og", "c", "g", "t", "offensivelineman", "offensivelinemen", "offensiveline"):
+        return "OL"
+    if p in ("dl", "de", "dt", "nt", "edge", "defensivelineman", "defensivelinemen", "defensiveline"):
+        return "DL"
+    if p in ("lb", "ilb", "olb", "mlb", "linebacker", "linebackers"):
+        return "LB"
+    if p in ("db", "cb", "s", "fs", "ss", "saf", "defensiveback", "defensivebacks", "cornerback", "safety"):
+        return "DB"
+    if p in ("k", "pk", "p", "ls", "specialteams", "kicker", "punter", "longsnapper"):
+        return "ST"
+    return ""
+
+
+def football_positions_compatible(pos_set_a, pos_b):
+    """Guard against same-name collisions (e.g. LB Tre Watson vs TE Tre Watson)."""
+    gb = football_pos_group(pos_b)
+    ga_set = {football_pos_group(p) for p in pos_set_a if football_pos_group(p)}
+    if not gb or not ga_set:
+        return True
+    if gb in ga_set:
+        return True
+    # Allow close/hybrid positional transitions without risking DL/LB same-name collisions
+    compat = {
+        "DL": {"DL"},
+        "LB": {"LB"},
+        "DB": {"DB"},
+        "WR": {"WR", "TE", "RB"},
+        "TE": {"TE", "WR"},
+        "RB": {"RB", "WR"},
+        "OL": {"OL"},
+        "QB": {"QB"},
+        "ST": {"ST"},
+    }
+    return any(gb in compat.get(ga, {ga}) for ga in ga_set)
 
 
 def initials_for(name):
@@ -124,10 +235,8 @@ def fmt_year_span(years):
         return ""
     if len(yrs) == 1:
         return str(yrs[0])
-    # Compress consecutive runs into ranges (e.g. 2018-2019, 2021-2022 -> 2018–2022 if 1-yr gap? Keep crisp span)
     if yrs[-1] - yrs[0] <= len(yrs) + 1:
         return "%d–%d" % (yrs[0], yrs[-1])
-    # Group non-adjacent stints (e.g., David Perron)
     runs = []
     start = prev = yrs[0]
     for y in yrs[1:]:
@@ -141,7 +250,6 @@ def fmt_year_span(years):
 
 
 def fmt_nhl_span(seasons):
-    # seasons like 20182019
     ss = sorted({int(s) for s in seasons})
     if not ss:
         return ""
@@ -162,8 +270,73 @@ def fmt_nhl_span(seasons):
     return ", ".join(runs)
 
 
+def short_baseball_league(sport_name, league_name, parent_abbr=""):
+    lg = str(league_name or "")
+    sp = str(sport_name or "")
+    lgl = lg.lower()
+    if sp == "Major League Baseball":
+        return "MLB"
+    if sp in ("Triple-A", "Double-A", "High-A", "Single-A", "Rookie"):
+        return "%s (%s)" % (sp, parent_abbr) if parent_abbr else sp
+    if "mexican league" in lgl:
+        return "LMB"
+    if "dominicano" in lgl:
+        return "LIDOM"
+    if "venezuela" in lgl:
+        return "LVBP"
+    if "pacifico" in lgl:
+        return "LMP"
+    if "clemente" in lgl:
+        return "LBPRC"
+    if "atlantic league" in lgl:
+        return "Atlantic League"
+    if lg:
+        return lg
+    return sp or "Pro Baseball"
+
+
+def format_mlb_stat_split(s, is_pitcher):
+    if not s:
+        return "", 0.0
+    if is_pitcher:
+        era = s.get("era")
+        w = s.get("wins", 0)
+        l = s.get("losses", 0)
+        so = s.get("strikeOuts", 0)
+        ip = s.get("inningsPitched", "0.0")
+        sv = s.get("saves", 0)
+        bits = ["%s ERA" % era] if era is not None else []
+        bits.append("%s–%s" % (w, l))
+        if sv and int(sv) >= 5:
+            bits.append("%s SV" % sv)
+        bits.append("%s IP" % ip)
+        bits.append("%s K" % so)
+        try:
+            score = float(ip) + int(so) * 0.25 + int(sv) * 2
+        except Exception:
+            score = 10.0
+        return " · ".join(bits), score
+    avg = s.get("avg")
+    hr = s.get("homeRuns", 0)
+    rbi = s.get("rbi", 0)
+    ops = s.get("ops")
+    gp = s.get("gamesPlayed", 0)
+    bits = []
+    if avg is not None:
+        bits.append("%s AVG" % avg)
+    bits.append("%s HR" % hr)
+    bits.append("%s RBI" % rbi)
+    if ops is not None:
+        bits.append("%s OPS" % ops)
+    try:
+        score = int(gp) + int(hr) * 3
+    except Exception:
+        score = 10.0
+    return " · ".join(bits), score
+
+
 # ---------------------------------------------------------------------------
-# 1. ST. LOUIS CARDINALS (MLB Stats API)
+# 1. ST. LOUIS CARDINALS (MLB Stats API: MLB + MiLB + LMB + Winter + Ind)
 # ---------------------------------------------------------------------------
 def build_cardinals(now_year):
     print("Fetching Cardinals alumni via MLB Stats API...")
@@ -180,7 +353,7 @@ def build_cardinals(now_year):
             return yr, []
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-        for yr, pids in ex.map(fetch_stl_season, range(2008, now_year + 1)):
+        for yr, pids in ex.map(fetch_stl_season, range(2005, now_year + 1)):
             for pid in pids:
                 stl_hist.setdefault(pid, []).append(yr)
 
@@ -197,7 +370,7 @@ def build_cardinals(now_year):
     mlb_teams_raw = get_json("https://statsapi.mlb.com/api/v1/teams?sportId=1").get("teams") or []
     team_by_id = {t["id"]: t for t in mlb_teams_raw}
 
-    # Fetch all other 29 MLB 40-man rosters
+    # Tier 1: All other 29 MLB 40-man rosters (strict precedence over winter ball)
     def fetch_other_40(t):
         if t["id"] == 138:
             return []
@@ -217,10 +390,13 @@ def build_cardinals(now_year):
                             "teamId": t["id"],
                             "teamName": t.get("name") or "",
                             "teamAbbr": t.get("abbreviation") or "",
+                            "league": "MLB",
+                            "sportId": 1,
                             "jersey": str(r.get("jerseyNumber") or ""),
                             "pos": (r.get("position") or {}).get("abbreviation") or "",
                             "freeAgent": False,
                             "lastClub": "",
+                            "tierBonus": 140.0,
                         }
                     )
             return out
@@ -233,7 +409,7 @@ def build_cardinals(now_year):
             for row in rows:
                 found[row["pid"]] = row
 
-    # Also find active MLB Free Agents who played MLB in the latest season
+    # Tier 2: Verified active MLB Free Agents who played MLB in latest season
     latest_mlb_yr = now_year
     try:
         all_season_players = get_json(
@@ -254,7 +430,6 @@ def build_cardinals(now_year):
             ct_id = (p.get("currentTeam") or {}).get("id")
             fa_candidates.append((pid, p, ct_id))
 
-    # Verify Free Agent status via late-season transactions (excludes retired & STL minor-leaguers)
     def verify_fa(item):
         pid, p, ct_id = item
         try:
@@ -271,34 +446,35 @@ def build_cardinals(now_year):
                     return None
                 if "free agency" in tdesc or tcode in ("DFA", "REL", "NTR") or "release" in tdesc:
                     last_club = (team_by_id.get(ct_id) or {}).get("name") or ""
-                    last_abbr = (team_by_id.get(ct_id) or {}).get("abbreviation") or ""
                     return {
                         "pid": pid,
                         "name": p.get("fullName") or "",
                         "teamId": None,
                         "teamName": "Free Agent",
                         "teamAbbr": "FA",
+                        "league": "MLB",
+                        "sportId": 1,
                         "jersey": str(p.get("primaryNumber") or ""),
                         "pos": (p.get("primaryPosition") or {}).get("abbreviation") or "",
                         "freeAgent": True,
                         "lastClub": last_club,
-                        "lastClubAbbr": last_abbr,
+                        "tierBonus": 90.0,
                     }
-            # If they played for another MLB club in latest_mlb_yr and are active (not STL org), check if signed/DFA
             if ct_id and ct_id != 138 and ct_id in team_by_id:
                 last_club = team_by_id[ct_id].get("name") or ""
-                last_abbr = team_by_id[ct_id].get("abbreviation") or ""
                 return {
                     "pid": pid,
                     "name": p.get("fullName") or "",
                     "teamId": None,
                     "teamName": "Free Agent",
                     "teamAbbr": "FA",
+                    "league": "MLB",
+                    "sportId": 1,
                     "jersey": str(p.get("primaryNumber") or ""),
                     "pos": (p.get("primaryPosition") or {}).get("abbreviation") or "",
                     "freeAgent": True,
                     "lastClub": last_club,
-                    "lastClubAbbr": last_abbr,
+                    "tierBonus": 90.0,
                 }
         except Exception:
             pass
@@ -309,7 +485,125 @@ def build_cardinals(now_year):
             if res:
                 found[res["pid"]] = res
 
-    # Batch hydrate people for bio + latest season stats (40 IDs per request)
+    # Tier 3: Other MLB orgs' MiLB (AAA/AA/A+/A/Rk) + Mexican/Winter/Ind active players
+    rem_pids = sorted(pid for pid in stl_hist if pid not in cur_stl and pid not in found)
+    extra_candidates = []
+    extra_team_ids = set()
+    for i in range(0, len(rem_pids), 80):
+        chunk = ",".join(str(x) for x in rem_pids[i : i + 80])
+        try:
+            res = get_json(
+                "https://statsapi.mlb.com/api/v1/people?personIds=%s&hydrate=currentTeam" % chunk
+            )
+            for p in res.get("people") or []:
+                if p.get("active") is True:
+                    ct = p.get("currentTeam") or {}
+                    tid = ct.get("id")
+                    if tid and tid != 138:
+                        extra_candidates.append((p["id"], p, tid))
+                        extra_team_ids.add(tid)
+        except Exception:
+            pass
+
+    extra_team_map = {}
+    tids_list = sorted(extra_team_ids)
+    for i in range(0, len(tids_list), 40):
+        chunk = ",".join(str(x) for x in tids_list[i : i + 40])
+        try:
+            res = get_json("https://statsapi.mlb.com/api/v1/teams?teamIds=%s" % chunk)
+            for t in res.get("teams") or []:
+                extra_team_map[t["id"]] = t
+        except Exception:
+            pass
+
+    def verify_extra_cardinal(item):
+        pid, p, tid = item
+        t = extra_team_map.get(tid) or {}
+        if not t:
+            return None
+        # Exclude anyone still in St. Louis Cardinals minor league organization
+        if t.get("id") == 138 or t.get("parentOrgId") == 138:
+            return None
+        sp_obj = t.get("sport") or {}
+        sp_id = sp_obj.get("id") or 1
+        sp_name = sp_obj.get("name") or ""
+        lg_name = (t.get("league") or {}).get("name") or ""
+        parent_id = t.get("parentOrgId")
+        parent_abbr = (team_by_id.get(parent_id) or {}).get("abbreviation") or ""
+        pos = (p.get("primaryPosition") or {}).get("abbreviation") or ""
+        is_pitcher = pos in ("P", "SP", "RP", "TWP")
+
+        # Strictly verify the player actually played in latest_mlb_yr (or is on an affiliated MiLB roster with 2025-26 activity)
+        stat_line = ""
+        stat_score = 0.0
+        stat_yr = str(latest_mlb_yr)
+        played_recent = False
+        check_sports = [sp_id]
+        if sp_id != 1:
+            check_sports.append(1)
+        if sp_id not in (11, 1) and parent_id in team_by_id:
+            check_sports.append(11)
+
+        for check_sid in check_sports:
+            try:
+                st = get_json(
+                    "https://statsapi.mlb.com/api/v1/people/%d/stats?stats=yearByYear&group=hitting,pitching&sportId=%d"
+                    % (pid, check_sid)
+                )
+                for sg in st.get("stats") or []:
+                    gname = ((sg.get("group") or {}).get("displayName") or "").lower()
+                    if (is_pitcher and gname != "pitching") or (not is_pitcher and gname != "hitting"):
+                        continue
+                    splits = sg.get("splits") or []
+                    cur_splits = [sp for sp in splits if str(sp.get("season")) == str(latest_mlb_yr)]
+                    prev_splits = [sp for sp in splits if str(sp.get("season")) == str(latest_mlb_yr - 1)]
+                    if cur_splits:
+                        played_recent = True
+                        tot = next((sp for sp in cur_splits if not sp.get("team")), cur_splits[-1])
+                        if not stat_line:
+                            stat_line, stat_score = format_mlb_stat_split(tot.get("stat") or {}, is_pitcher)
+                            stat_yr = str(latest_mlb_yr)
+                    elif prev_splits and parent_id in team_by_id:
+                        # Affiliated MiLB player who may have been injured in latest_mlb_yr
+                        played_recent = True
+                        tot = next((sp for sp in prev_splits if not sp.get("team")), prev_splits[-1])
+                        if not stat_line:
+                            stat_line, stat_score = format_mlb_stat_split(tot.get("stat") or {}, is_pitcher)
+                            stat_yr = str(latest_mlb_yr - 1)
+            except Exception:
+                continue
+            if played_recent and stat_line:
+                break
+
+        if not played_recent:
+            return None
+
+        league_lbl = short_baseball_league(sp_name, lg_name, parent_abbr)
+        tier_bonus = 55.0 if parent_id in team_by_id else 25.0
+        return {
+            "pid": pid,
+            "name": p.get("fullName") or "",
+            "teamId": tid,
+            "teamName": t.get("name") or "",
+            "teamAbbr": t.get("abbreviation") or parent_abbr or league_lbl[:4].upper(),
+            "league": league_lbl,
+            "sportId": sp_id,
+            "jersey": str(p.get("primaryNumber") or ""),
+            "pos": pos,
+            "freeAgent": False,
+            "lastClub": "",
+            "tierBonus": tier_bonus,
+            "preStatLine": stat_line,
+            "preStatScore": stat_score,
+            "preStatYr": stat_yr,
+        }
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+        for res in ex.map(verify_extra_cardinal, extra_candidates):
+            if res:
+                found[res["pid"]] = res
+
+    # Batch hydrate all found players for bio + MLB latest season stats
     pids = sorted(found.keys())
     hydrated = {}
     for i in range(0, len(pids), 40):
@@ -333,54 +627,24 @@ def build_cardinals(now_year):
             continue
         pos = info["pos"] or (p.get("primaryPosition") or {}).get("abbreviation") or ""
         is_pitcher = pos in ("P", "SP", "RP", "TWP")
-        stat_line = ""
-        sort_score = 0.0
-        for st_grp in p.get("stats") or []:
-            grp_name = ((st_grp.get("group") or {}).get("displayName") or "").lower()
-            splits = st_grp.get("splits") or []
-            if not splits:
-                continue
-            # Prefer combined season total (no team field) or last split
-            tot = next((sp for sp in splits if not sp.get("team")), splits[-1])
-            s = tot.get("stat") or {}
-            if is_pitcher and grp_name == "pitching":
-                era = s.get("era")
-                w = s.get("wins", 0)
-                l = s.get("losses", 0)
-                so = s.get("strikeOuts", 0)
-                ip = s.get("inningsPitched", "0.0")
-                sv = s.get("saves", 0)
-                bits = ["%s ERA" % era] if era is not None else []
-                bits.append("%s–%s" % (w, l))
-                if sv and int(sv) >= 5:
-                    bits.append("%s SV" % sv)
-                bits.append("%s IP" % ip)
-                bits.append("%s K" % so)
-                stat_line = " · ".join(bits)
-                try:
-                    sort_score = float(ip) + int(so) * 0.25 + int(sv) * 2
-                except Exception:
-                    sort_score = 10.0
-                break
-            if not is_pitcher and grp_name == "hitting":
-                avg = s.get("avg")
-                hr = s.get("homeRuns", 0)
-                rbi = s.get("rbi", 0)
-                ops = s.get("ops")
-                gp = s.get("gamesPlayed", 0)
-                bits = []
-                if avg is not None:
-                    bits.append("%s AVG" % avg)
-                bits.append("%s HR" % hr)
-                bits.append("%s RBI" % rbi)
-                if ops is not None:
-                    bits.append("%s OPS" % ops)
-                stat_line = " · ".join(bits)
-                try:
-                    sort_score = int(gp) + int(hr) * 3
-                except Exception:
-                    sort_score = 10.0
-                break
+        stat_line = info.get("preStatLine") or ""
+        sort_score = float(info.get("preStatScore") or 0.0)
+        stat_yr = info.get("preStatYr") or str(latest_mlb_yr)
+
+        if info.get("sportId") == 1 or not stat_line:
+            for st_grp in p.get("stats") or []:
+                grp_name = ((st_grp.get("group") or {}).get("displayName") or "").lower()
+                splits = st_grp.get("splits") or []
+                if not splits:
+                    continue
+                if (is_pitcher and grp_name == "pitching") or (not is_pitcher and grp_name == "hitting"):
+                    tot = next((sp for sp in splits if not sp.get("team")), splits[-1])
+                    sl, sc = format_mlb_stat_split(tot.get("stat") or {}, is_pitcher)
+                    if sl:
+                        stat_line = sl
+                        sort_score = sc
+                        stat_yr = str(latest_mlb_yr)
+                    break
 
         stl_yrs = sorted(stl_hist.get(pid) or [])
         birth_date = p.get("birthDate") or ""
@@ -406,16 +670,16 @@ def build_cardinals(now_year):
                 "stlSeasons": len(stl_yrs),
                 "currentTeam": info["teamName"],
                 "currentTeamAbbr": info["teamAbbr"],
-                "currentLeague": "MLB",
+                "currentLeague": info.get("league") or "MLB",
                 "freeAgent": bool(info.get("freeAgent")),
                 "lastClub": info.get("lastClub") or "",
                 "position": pos,
                 "jersey": info["jersey"] or str(p.get("primaryNumber") or ""),
                 "age": age,
-                "statSeason": str(latest_mlb_yr),
+                "statSeason": stat_yr,
                 "statLine": stat_line,
                 "profileUrl": "https://www.mlb.com/player/%d" % pid,
-                "sortScore": round(sort_score + len(stl_yrs) * 20, 1),
+                "sortScore": round(sort_score + info.get("tierBonus", 0.0) + len(stl_yrs) * 20, 1),
             }
         )
 
@@ -424,21 +688,21 @@ def build_cardinals(now_year):
 
 
 # ---------------------------------------------------------------------------
-# 2. ST. LOUIS BLUES (NHL Web API)
+# 2. ST. LOUIS BLUES (NHL Web API: NHL + IR + AHL + KHL + SHL + NL + Europe)
 # ---------------------------------------------------------------------------
 def build_blues():
-    print("Fetching Blues alumni via NHL Web API...")
+    print("Fetching Blues alumni worldwide via NHL Web API...")
     st = get_json("https://api-web.nhle.com/v1/standings/now")
     team_info = {}
     for t in st.get("standings") or []:
         ab = (t.get("teamAbbrev") or {}).get("default")
         nm = (t.get("teamName") or {}).get("default")
         if ab:
-            team_info[ab] = nm or ab
+            team_info[ab] = fix_mojibake(nm or ab)
 
     stl_seasons_all = get_json("https://api-web.nhle.com/v1/roster-season/STL") or []
     cur_season = max(stl_seasons_all) if stl_seasons_all else 20262027
-    hist_seasons = [s for s in stl_seasons_all if s >= 20062007]
+    hist_seasons = [s for s in stl_seasons_all if s >= 20052006]
 
     stl_hist = {}
 
@@ -460,7 +724,7 @@ def build_blues():
                 entry["seasons"].append(s)
                 entry["gp"] += int(gp or 0)
 
-    # Current STL roster ONLY (so mid-season trades away from STL ARE included)
+    # Current STL NHL roster (exclude)
     cur_stl = set()
     try:
         d = get_json("https://api-web.nhle.com/v1/roster/STL/current")
@@ -470,138 +734,202 @@ def build_blues():
     except Exception:
         pass
 
+    # Also build quick map of current other-31 NHL rosters for exact current NHL placement
     other_teams = sorted(ab for ab in team_info if ab != "STL")
+    nhl_roster_team = {}
 
-    def fetch_nhl_team(ab):
-        roster_map = {}
-        stats_map = {}
+    def fetch_nhl_roster_ids(ab):
+        out = []
         try:
             d = get_json("https://api-web.nhle.com/v1/roster/%s/current" % ab)
             for grp in ("forwards", "defensemen", "goalies"):
                 for p in d.get(grp) or []:
-                    roster_map[p["id"]] = p
+                    out.append((p["id"], ab))
         except Exception:
             pass
-        try:
-            cs = get_json("https://api-web.nhle.com/v1/club-stats/%s/now" % ab)
-            for p in cs.get("skaters") or []:
-                stats_map[p["playerId"]] = ("skater", p)
-            for p in cs.get("goalies") or []:
-                stats_map[p["playerId"]] = ("goalie", p)
-        except Exception:
-            pass
-        return ab, roster_map, stats_map
-
-    active_roster = {}  # pid -> (ab, p_obj)
-    active_stats = {}  # (ab, pid) -> (kind, s_obj)
-    fallback_stats = {}  # pid -> (ab, kind, s_obj)
+        return out
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-        for ab, rmap, smap in ex.map(fetch_nhl_team, other_teams):
-            for pid, p in rmap.items():
-                if pid in stl_hist and pid not in cur_stl:
-                    active_roster[pid] = (ab, p)
-            for pid, (kind, s) in smap.items():
-                if pid in stl_hist and pid not in cur_stl:
-                    active_stats[(ab, pid)] = (kind, s)
-                    fallback_stats[pid] = (ab, kind, s)
+        for rows in ex.map(fetch_nhl_roster_ids, other_teams):
+            for pid, ab in rows:
+                nhl_roster_team[pid] = ab
 
-    all_pids = sorted(set(active_roster.keys()) | set(fallback_stats.keys()))
+    # Query player/{pid}/landing for every departed former Blue (catches NHL, IR, AHL, KHL, SHL, Liiga, NL, DEL, Czechia, ECHL!)
+    cand_pids = sorted(pid for pid in stl_hist if pid not in cur_stl)
     season_label = "%d–%02d" % (cur_season // 10000, (cur_season % 10000) % 100)
-    players = []
+    league_display = {
+        "NHL": "NHL",
+        "AHL": "AHL",
+        "KHL": "KHL",
+        "SHL": "SHL",
+        "Liiga": "Liiga",
+        "NL": "Swiss NL",
+        "DEL": "DEL",
+        "Czechia": "Czech Extraliga",
+        "Slovakia": "Slovak Extraliga",
+        "ECHL": "ECHL",
+        "HockeyAllsvenskan": "Allsvenskan",
+        "Champions HL": "DEL / CHL",
+    }
 
-    for pid in all_pids:
-        if pid in active_roster:
-            ab, p = active_roster[pid]
-            fn = (p.get("firstName") or {}).get("default") or ""
-            ln = (p.get("lastName") or {}).get("default") or ""
-            name = (fn + " " + ln).strip()
-            pos = p.get("positionCode") or ""
-            jersey = str(p.get("sweaterNumber") or "")
-            age = calc_age(p.get("birthDate"))
-            headshot = p.get("headshot") or (
-                "https://assets.nhle.com/mugs/nhl/latest/%d.png" % pid
-            )
-            st_pair = active_stats.get((ab, pid))
-        else:
-            ab, kind, s = fallback_stats[pid]
-            fn = (s.get("firstName") or {}).get("default") or ""
-            ln = (s.get("lastName") or {}).get("default") or ""
-            name = (fn + " " + ln).strip()
-            pos = "G" if kind == "goalie" else (s.get("positionCode") or "")
-            jersey = ""
-            age = None
-            headshot = s.get("headshot") or (
-                "https://assets.nhle.com/mugs/nhl/latest/%d.png" % pid
-            )
-            st_pair = (kind, s)
+    def format_hockey_stats(s, is_goalie):
+        if not s:
+            return "", 0.0
+        gp = int(s.get("gamesPlayed") or 0)
+        if is_goalie:
+            w = int(s.get("wins") or 0)
+            l = int(s.get("losses") or 0)
+            otl = int(s.get("otLosses") or s.get("overtimeLosses") or 0)
+            sv = s.get("savePctg") if s.get("savePctg") is not None else s.get("savePercentage")
+            gaa = s.get("goalsAgainstAvg") if s.get("goalsAgainstAvg") is not None else s.get("goalsAgainstAverage")
+            bits = ["%d GP" % gp]
+            if w or l or otl:
+                bits.append("%d–%d–%d" % (w, l, otl))
+            if sv is not None:
+                bits.append(("%.3f" % float(sv)).lstrip("0") + " SV%")
+            if gaa is not None:
+                bits.append("%.2f GAA" % float(gaa))
+            return " · ".join(bits), gp * 2.0 + w * 3.0
+        g = int(s.get("goals") or 0)
+        a = int(s.get("assists") or 0)
+        pts = int(s.get("points") or (g + a))
+        return "%d GP · %d G · %d A · %d PTS" % (gp, g, a, pts), pts * 2.5 + gp
 
-        stat_line = ""
-        sort_score = 0.0
-        if st_pair:
-            kind, s = st_pair
-            if kind == "goalie":
-                gp = s.get("gamesPlayed", 0)
-                w = s.get("wins", 0)
-                l = s.get("losses", 0)
-                otl = s.get("overtimeLosses", 0)
-                sv = s.get("savePercentage")
-                gaa = s.get("goalsAgainstAverage")
-                bits = ["%d GP" % gp, "%d–%d–%d" % (w, l, otl)]
-                if sv is not None:
-                    bits.append(("%.3f" % sv).lstrip("0") + " SV%")
-                if gaa is not None:
-                    bits.append("%.2f GAA" % gaa)
-                stat_line = " · ".join(bits)
-                sort_score = gp * 2 + w * 3
+    def check_blue_landing(pid):
+        try:
+            d = get_json("https://api-web.nhle.com/v1/player/%d/landing" % pid)
+        except Exception:
+            return None
+
+        fn = fix_mojibake((d.get("firstName") or {}).get("default") or "")
+        ln = fix_mojibake((d.get("lastName") or {}).get("default") or "")
+        name = (fn + " " + ln).strip()
+        if not name:
+            return None
+
+        pos = d.get("position") or ""
+        is_goalie = pos == "G"
+        cur_ab = d.get("currentTeamAbbrev") or nhl_roster_team.get(pid) or ""
+        is_nhl_active = bool(d.get("isActive")) and bool(cur_ab)
+
+        # Exclude anyone whose current NHL contract is STL (including Springfield Thunderbirds assignees!)
+        if cur_ab == "STL":
+            return None
+
+        stot = d.get("seasonTotals") or []
+        cur_entries = [
+            s
+            for s in stot
+            if s.get("season") == cur_season
+            and s.get("gameTypeId") == 2
+            and int(s.get("gamesPlayed") or 0) > 0
+        ]
+
+        # Exclude Springfield Thunderbirds (Blues' AHL affiliate) if their latest/only team is Springfield
+        non_stl_entries = [
+            s
+            for s in cur_entries
+            if "st. louis blues" not in fix_mojibake((s.get("teamName") or {}).get("default") or "").lower()
+            and "springfield thunderbirds" not in fix_mojibake((s.get("teamName") or {}).get("default") or "").lower()
+        ]
+
+        chosen = None
+        league = ""
+        team_name = ""
+        team_abbr = ""
+        tier_bonus = 0.0
+
+        # Priority 1: On another NHL team's active roster right now
+        if pid in nhl_roster_team:
+            ab = nhl_roster_team[pid]
+            league = "NHL"
+            team_name = team_info.get(ab, ab)
+            team_abbr = ab
+            nhl_cur = [s for s in non_stl_entries if s.get("leagueAbbrev") == "NHL"]
+            chosen = nhl_cur[-1] if nhl_cur else (non_stl_entries[-1] if non_stl_entries else None)
+            tier_bonus = 160.0
+        # Priority 2: Played 2026-27 games in NHL or any pro league worldwide
+        elif non_stl_entries:
+            nhl_cur = [s for s in non_stl_entries if s.get("leagueAbbrev") == "NHL"]
+            ahl_cur = [s for s in non_stl_entries if s.get("leagueAbbrev") == "AHL"]
+            # If they played AHL most recently (e.g. sent down) vs NHL, prefer last entry unless currently on NHL roster
+            if nhl_cur and not ahl_cur:
+                chosen = nhl_cur[-1]
             else:
-                gp = s.get("gamesPlayed", 0)
-                g = s.get("goals", 0)
-                a = s.get("assists", 0)
-                pts = s.get("points", 0)
-                stat_line = "%d GP · %d G · %d A · %d PTS" % (gp, g, a, pts)
-                sort_score = pts * 2.5 + gp
+                # Prefer domestic/league stats over Champions HL if both exist
+                reg_lg = [s for s in non_stl_entries if s.get("leagueAbbrev") != "Champions HL"]
+                chosen = reg_lg[-1] if reg_lg else non_stl_entries[-1]
+            raw_lg = chosen.get("leagueAbbrev") or "Pro Hockey"
+            league = league_display.get(raw_lg, raw_lg)
+            team_name = fix_mojibake((chosen.get("teamName") or {}).get("default") or "")
+            if raw_lg == "NHL" and cur_ab and cur_ab in team_info:
+                team_name = team_info[cur_ab]
+                team_abbr = cur_ab
+                tier_bonus = 140.0
+            else:
+                team_abbr = (raw_lg if raw_lg != "Champions HL" else "CHL")[:4].upper()
+                tier_bonus = 70.0 if raw_lg == "AHL" else 40.0
+        # Priority 3: Active NHL contract on another team (IR / LTIR)
+        elif is_nhl_active and cur_ab in team_info:
+            league = "NHL"
+            team_name = team_info[cur_ab]
+            team_abbr = cur_ab
+            tier_bonus = 120.0
+        else:
+            return None
+
+        stat_line, stat_score = format_hockey_stats(chosen, is_goalie)
+        if not stat_line and league == "NHL":
+            stat_line = "NHL Active / IR"
 
         h = stl_hist[pid]
         stl_seasons = sorted(h["seasons"])
-        players.append(
-            {
-                "id": "nhl-%d" % pid,
-                "name": name,
-                "initials": initials_for(name),
-                "headshot": headshot,
-                "formerTeamKey": "blues",
-                "formerTeam": "St. Louis Blues",
-                "formerTeamShort": "Blues",
-                "formerLeague": "NHL",
-                "teamClass": "team-blues",
-                "stlTenure": fmt_nhl_span(stl_seasons),
-                "stlLastYear": (stl_seasons[-1] % 10000) if stl_seasons else 0,
-                "stlSeasons": len(stl_seasons),
-                "currentTeam": team_info.get(ab, ab),
-                "currentTeamAbbr": ab,
-                "currentLeague": "NHL",
-                "freeAgent": False,
-                "lastClub": "",
-                "position": pos,
-                "jersey": jersey,
-                "age": age,
-                "statSeason": season_label,
-                "statLine": stat_line,
-                "profileUrl": "https://www.nhl.com/player/%d" % pid,
-                "sortScore": round(sort_score + h["gp"] * 0.35, 1),
-            }
-        )
+        headshot = d.get("headshot") or ("https://assets.nhle.com/mugs/nhl/latest/%d.png" % pid)
+        jersey = str(d.get("sweaterNumber") or "")
+        age = calc_age(d.get("birthDate"))
 
-    print("  Blues active alumni: %d" % len(players))
+        return {
+            "id": "nhl-%d" % pid,
+            "name": name,
+            "initials": initials_for(name),
+            "headshot": headshot,
+            "formerTeamKey": "blues",
+            "formerTeam": "St. Louis Blues",
+            "formerTeamShort": "Blues",
+            "formerLeague": "NHL",
+            "teamClass": "team-blues",
+            "stlTenure": fmt_nhl_span(stl_seasons),
+            "stlLastYear": (stl_seasons[-1] % 10000) if stl_seasons else 0,
+            "stlSeasons": len(stl_seasons),
+            "currentTeam": team_name,
+            "currentTeamAbbr": team_abbr,
+            "currentLeague": league,
+            "freeAgent": False,
+            "lastClub": "",
+            "position": pos,
+            "jersey": jersey,
+            "age": age,
+            "statSeason": season_label,
+            "statLine": stat_line,
+            "profileUrl": "https://www.nhl.com/player/%d" % pid,
+            "sortScore": round(tier_bonus + stat_score + h["gp"] * 0.35, 1),
+        }
+
+    players = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+        for res in ex.map(check_blue_landing, cand_pids):
+            if res:
+                players.append(res)
+
+    print("  Blues active alumni worldwide: %d" % len(players))
     return players
 
 
 # ---------------------------------------------------------------------------
-# 3. ST. LOUIS CITY SC (ESPN MLS + Global Soccer)
+# 3. ST. LOUIS CITY SC (ESPN MLS + Wikipedia Season Cross-Check + Global Soccer)
 # ---------------------------------------------------------------------------
 def build_city_sc(now_year):
-    print("Fetching CITY SC alumni via ESPN Soccer API...")
+    print("Fetching CITY SC alumni via ESPN Soccer API + Wikipedia cross-check...")
     city_hist = {}
     for yr in range(2023, now_year + 1):
         try:
@@ -626,14 +954,56 @@ def build_city_sc(now_year):
             pass
 
     cur_city = set()
+    cur_city_names = set()
     try:
         d = get_json(
             "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/21812/roster"
         )
         for p in d.get("athletes") or []:
             cur_city.add(str(p.get("id") or ""))
+            cur_city_names.add(norm_name(p.get("displayName")))
     except Exception:
         pass
+
+    # Cross-check Wikipedia 2023-2026 CITY SC season pages for mid-season departures missed by ESPN season rosters (e.g. Isak Jensen)
+    known_names = {norm_name(v["name"]) for v in city_hist.values()} | cur_city_names
+    wiki_missing = {}
+    try:
+        wt_map = wiki_batch_wikitext(
+            ["%d St. Louis City SC season" % yr for yr in range(2023, now_year + 1)]
+        )
+        for title, wt in wt_map.items():
+            ym = re.search(r"(20\d{2})", title)
+            yr = int(ym.group(1)) if ym else now_year
+            for m in re.finditer(r"name\s*=\s*\[\[(?:[^|\]]+\|)?([^\]]+)\]\]", wt, re.I):
+                nm = re.sub(r"\s*\([^)]*\)$", "", m.group(1)).strip()
+                k = norm_name(nm)
+                if k and k not in known_names:
+                    wiki_missing.setdefault(k, {"name": nm, "years": []})["years"].append(yr)
+    except Exception:
+        pass
+
+    def lookup_missing_city(item):
+        k, info = item
+        try:
+            q = urllib.parse.urlencode(
+                {"query": info["name"], "limit": 4, "type": "player", "sport": "soccer"}
+            )
+            res = get_json("https://site.web.api.espn.com/apis/common/v3/search?" + q)
+            for it in res.get("items") or []:
+                if norm_name(it.get("displayName")) == k and it.get("id"):
+                    return str(it["id"]), info["name"], sorted(set(info["years"]))
+        except Exception:
+            pass
+        return None
+
+    if wiki_missing:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            for hit in ex.map(lookup_missing_city, list(wiki_missing.items())):
+                if hit:
+                    pid, nm, yrs = hit
+                    if pid not in city_hist and pid not in cur_city:
+                        city_hist[pid] = {"name": nm, "years": yrs, "pos": ""}
 
     # Check all 29 other MLS teams FIRST (prevents any global athlete-ID ambiguity)
     mls_teams_raw = get_json(
@@ -677,6 +1047,16 @@ def build_city_sc(now_year):
         pid for pid in city_hist if pid not in cur_city and pid not in mls_found
     ]
 
+    def soccer_names_match(a_name, h_name):
+        na, nh = norm_name(a_name), norm_name(h_name)
+        if not na or not nh:
+            return False
+        if na == nh or na in nh or nh in na:
+            return True
+        ta = set(na.split())
+        th = set(nh.split())
+        return bool(ta & th) and (na.split()[-1] == nh.split()[-1])
+
     def fetch_global_soccer(pid):
         try:
             d = get_json(
@@ -689,8 +1069,9 @@ def build_city_sc(now_year):
                 return None
             if not tm.get("displayName") or str(tm.get("id")) == "21812":
                 return None
-            # Verify name matches reasonably (guard against any rare ID reuse)
-            if norm_name(a.get("displayName")) != norm_name(city_hist[pid]["name"]):
+            if "st. louis city" in str(tm.get("displayName") or "").lower():
+                return None
+            if not soccer_names_match(a.get("displayName"), city_hist[pid]["name"]):
                 return None
             return pid, a
         except Exception:
@@ -722,14 +1103,13 @@ def build_city_sc(now_year):
 
     def parse_soccer_league(a_obj, fallback="Pro Soccer"):
         dn = str((a_obj.get("statsSummary") or {}).get("displayName") or "").strip()
-        # e.g. "2026-27 2. Bundesliga Stats" -> "2. Bundesliga"
         m = re.sub(r"^\d{4}(?:[-–]\d{2,4})?\s+", "", dn)
         m = re.sub(r"\s+Stats$", "", m, flags=re.I).strip()
-        if m and m.lower() not in ("career", "season"):
+        if m and m.lower() not in ("career", "season", "stats"):
             return m
         return fallback
 
-    def soccer_stat_line(a_obj):
+    def soccer_stat_line(a_obj, pos=""):
         stats_summary = a_obj.get("statsSummary") or {}
         s_list = stats_summary.get("statistics") or []
         by_name = {
@@ -752,7 +1132,7 @@ def build_city_sc(now_year):
         goals = by_name.get("totalgoals") or by_name.get("goals")
         assists = by_name.get("goalassists") or by_name.get("assists")
         saves = by_name.get("saves")
-        if saves is not None and saves != "":
+        if pos == "G" and saves is not None and saves != "":
             bits.append("%s SV" % saves)
             ga = by_name.get("goalsconceded")
             if ga is not None and ga != "":
@@ -772,7 +1152,7 @@ def build_city_sc(now_year):
     players = []
     for pid, (t, p) in mls_found.items():
         h = city_hist[pid]
-        yrs = sorted(h["years"])
+        yrs = sorted(set(h["years"]))
         a_prof = mls_hydrated.get(pid) or {}
         name = p.get("displayName") or h["name"]
         pos = (p.get("position") or {}).get("abbreviation") or h["pos"]
@@ -803,7 +1183,7 @@ def build_city_sc(now_year):
                 "jersey": str(p.get("jersey") or ""),
                 "age": age,
                 "statSeason": soccer_stat_season(a_prof, now_year),
-                "statLine": soccer_stat_line(a_prof),
+                "statLine": soccer_stat_line(a_prof, pos),
                 "profileUrl": "https://www.espn.com/soccer/player/_/id/%s" % pid,
                 "sortScore": round(len(yrs) * 40 + 30, 1),
             }
@@ -811,13 +1191,16 @@ def build_city_sc(now_year):
 
     for pid, a in global_found.items():
         h = city_hist[pid]
-        yrs = sorted(h["years"])
+        yrs = sorted(set(h["years"]))
         tm = a.get("team") or {}
         league = parse_soccer_league(a, "Pro Soccer")
         name = a.get("displayName") or h["name"]
         pos = (a.get("position") or {}).get("abbreviation") or h["pos"]
         headshot = (a.get("headshot") or {}).get("href") or ""
         age = a.get("age") or calc_age(a.get("dateOfBirth"))
+        club_name = tm.get("displayName") or ""
+        if club_name.isupper() and len(club_name) > 5:
+            club_name = club_name.title()
         players.append(
             {
                 "id": "soccer-%s" % pid,
@@ -832,7 +1215,7 @@ def build_city_sc(now_year):
                 "stlTenure": fmt_year_span(yrs),
                 "stlLastYear": yrs[-1] if yrs else 0,
                 "stlSeasons": len(yrs),
-                "currentTeam": tm.get("displayName") or "",
+                "currentTeam": club_name,
                 "currentTeamAbbr": tm.get("abbreviation") or "",
                 "currentLeague": league,
                 "freeAgent": False,
@@ -841,7 +1224,7 @@ def build_city_sc(now_year):
                 "jersey": str(a.get("jersey") or ""),
                 "age": age,
                 "statSeason": soccer_stat_season(a, now_year),
-                "statLine": soccer_stat_line(a),
+                "statLine": soccer_stat_line(a, pos),
                 "profileUrl": "https://www.espn.com/soccer/player/_/id/%s" % pid,
                 "sortScore": round(len(yrs) * 35 + 10, 1),
             }
@@ -852,7 +1235,7 @@ def build_city_sc(now_year):
 
 
 # ---------------------------------------------------------------------------
-# 4 & 5. ST. LOUIS BATTLEHAWKS (UFL + NFL) & ST. LOUIS RAMS (NFL)
+# 4 & 5. ST. LOUIS BATTLEHAWKS (NFL + UFL + CFL) & ST. LOUIS RAMS (NFL/CFL/UFL)
 # ---------------------------------------------------------------------------
 def is_nfl_active_player(p):
     st = p.get("status") or {}
@@ -865,8 +1248,104 @@ def is_nfl_active_player(p):
     return True
 
 
+def parse_xfl_wiki_roster(wt):
+    """Parse {{XFLplayer|num|Name|...}} with section-derived positions from Wikipedia."""
+    section_pos = {
+        "quarterbacks": "QB",
+        "running_backs": "RB",
+        "running backs": "RB",
+        "wide_receivers": "WR",
+        "wide receivers": "WR",
+        "tight_ends": "TE",
+        "tight ends": "TE",
+        "offensive_linemen": "OL",
+        "offensive linemen": "OL",
+        "defensive_linemen": "DL",
+        "defensive linemen": "DL",
+        "linebackers": "LB",
+        "defensive_backs": "DB",
+        "defensive backs": "DB",
+        "special_teams": "ST",
+        "special teams": "ST",
+    }
+    out = []
+    cur_pos = ""
+    for line in (wt or "").splitlines():
+        sm = re.match(r"^\|\s*([a-zA-Z_ ]+?)\s*=", line)
+        if sm:
+            key = sm.group(1).strip().lower()
+            cur_pos = section_pos.get(key, "")
+        for pm in re.finditer(r"\{\{XFLplayer\|([^|]*)\|([^|}]+)", line, re.I):
+            nm = pm.group(2).strip()
+            if nm:
+                out.append((nm, cur_pos))
+    return out
+
+
+def fetch_cfl_rosters():
+    """Fetch all 9 active CFL rosters in one batched Wikipedia API call."""
+    cfl_by_name = {}
+    cfl_pos_abbr = {
+        "quarterbacks": "QB",
+        "running backs": "RB",
+        "fullbacks": "FB",
+        "receivers": "WR",
+        "wide receivers": "WR",
+        "offensive linemen": "OL",
+        "defensive linemen": "DL",
+        "linebackers": "LB",
+        "defensive backs": "DB",
+        "special teams": "ST",
+    }
+    try:
+        wt_map = wiki_batch_wikitext(list(CFL_ROSTER_TEMPLATES.keys()))
+    except Exception:
+        return cfl_by_name
+
+    for title, wt in wt_map.items():
+        tname, abbr, url = CFL_ROSTER_TEMPLATES.get(title, (title, "CFL", "https://www.cfl.ca/players/"))
+        cur_sec = ""
+        for line in wt.splitlines():
+            hm = re.search(r"'''([^']+)'''", line)
+            if hm and "roster" not in hm.group(1).lower():
+                cur_sec = hm.group(1).strip()
+            sec_l = cur_sec.lower()
+            # Exclude retired / suspended-rights lists so only genuinely active CFL players are listed
+            if "retir" in sec_l or "suspend" in sec_l or "negotiation" in sec_l:
+                continue
+            for pm in re.finditer(r"\{\{CFL player\|([^|]*)\|([^|]*)\|([^}]+)\}\}", line, re.I):
+                num = re.sub(r"&nbsp;|--", "", pm.group(1)).strip()
+                raw_nm = pm.group(3).strip()
+                lm = re.search(r"\[\[([^|\]]+)(?:\|([^\]]+))?\]\]", raw_nm)
+                wiki_title = lm.group(1).strip() if lm else ""
+                nm = (lm.group(2) or lm.group(1)).strip() if lm else re.sub(r"\[|\]", "", raw_nm).strip()
+                nm = re.sub(r"\s*\([^)]*\)$", "", nm).strip()
+                k = norm_football_name(nm)
+                if not k:
+                    continue
+                pos = cfl_pos_abbr.get(sec_l, "")
+                status_lbl = "CFL Active Roster"
+                if "injured" in sec_l:
+                    status_lbl = "CFL Injured List"
+                elif "practice" in sec_l:
+                    status_lbl = "CFL Practice Roster"
+                cfl_by_name.setdefault(k, []).append(
+                    {
+                        "name": nm,
+                        "wikiTitle": wiki_title,
+                        "team": tname,
+                        "abbr": abbr,
+                        "url": url,
+                        "jersey": num,
+                        "pos": pos,
+                        "statusLabel": status_lbl,
+                    }
+                )
+    return cfl_by_name
+
+
 def build_football_alumni(now_year):
-    print("Fetching Battlehawks & St. Louis Rams alumni via UFL + ESPN NFL APIs...")
+    print("Fetching Battlehawks & St. Louis Rams alumni via UFL + ESPN NFL + CFL rosters...")
 
     # Fetch all 32 NFL rosters once (reused for both Battlehawks & St. Louis Rams!)
     nfl_teams_raw = get_json(
@@ -895,7 +1374,7 @@ def build_football_alumni(now_year):
                     continue
                 for p in grp.get("items") or []:
                     if is_nfl_active_player(p):
-                        out.append((t, p))
+                        out.append((t, p, gname))
             return out
         except Exception:
             return []
@@ -906,21 +1385,56 @@ def build_football_alumni(now_year):
             nfl_all.extend(rows)
 
     nfl_by_name = {}
-    for t, p in nfl_all:
-        k = norm_name(p.get("displayName"))
+    for t, p, gname in nfl_all:
+        k = norm_football_name(p.get("displayName"))
         if k:
-            nfl_by_name[k] = (t, p)
+            nfl_by_name.setdefault(k, []).append((t, p, gname))
 
-    # --- Battlehawks (UFL API + XFL 2020/2023 seed) ---
+    # Fetch all 9 CFL rosters in one batched Wikipedia API call
+    cfl_by_name = fetch_cfl_rosters()
+    print("  Parsed CFL roster pool: %d unique names" % len(cfl_by_name))
+
+    # --- Battlehawks (Wikipedia 2020/2023 + UFL API 2024-2026) ---
+    bh_hist = {}
+    try:
+        bh_wiki = wiki_batch_wikitext(
+            ["2020 St. Louis BattleHawks season", "2023 St. Louis Battlehawks season"]
+        )
+        for title, wt in bh_wiki.items():
+            yr = "2020" if "2020" in title else "2023"
+            for nm, pos in parse_xfl_wiki_roster(wt):
+                k = norm_football_name(nm)
+                if not k:
+                    continue
+                entry = bh_hist.setdefault(k, {"name": nm, "years": set(), "positions": set()})
+                entry["years"].add(yr)
+                if pos:
+                    entry["positions"].add(pos)
+    except Exception:
+        pass
+
+    # Merge fallback verified 2020/2023 names if Wikipedia failed
+    if not bh_hist:
+        for k, v in XFL_BATTLEHAWKS_FALLBACK.items():
+            kn = norm_football_name(k)
+            bh_hist[kn] = {
+                "name": v["name"],
+                "years": set(v["years"]),
+                "positions": {v["pos"]} if v.get("pos") else set(),
+            }
+
     ufl_rosters = get_json(
         "https://www.theufl.com/api/rosters?include=season&per_page=200"
     ).get("data") or []
     ufl_teams_raw = get_json("https://www.theufl.com/api/teams?per_page=50").get("data") or []
     ufl_teams = {}
     for t in ufl_teams_raw:
+        nm = t.get("name") or t.get("short_name") or str(t["id"])
+        words = [w for w in re.split(r"\s+", nm) if w]
+        default_abbr = (words[0][:3] if words else "UFL").upper()
         ufl_teams[str(t["id"])] = {
-            "name": t.get("name") or t.get("short_name") or str(t["id"]),
-            "abbr": (t.get("abbreviation") or t.get("short_name") or "")[:4].upper(),
+            "name": nm,
+            "abbr": (t.get("abbreviation") or default_abbr)[:4].upper(),
         }
 
     def fetch_ufl_roster(rid):
@@ -933,27 +1447,26 @@ def build_football_alumni(now_year):
         except Exception:
             return []
 
-    # Identify Battlehawks rosters by season
+    # Collect ALL Battlehawks UFL rosters (including postseason so late-season signings are captured!)
     bh_rosters = []
-    other_latest = {}
+    other_rosters_by_team = {}
     for r in ufl_rosters:
         stitle = (r.get("season") or {}).get("title") or ""
-        if "Postseason" in stitle:
-            continue
         tid = str(r.get("team_id") or "")
         sdate = (r.get("season") or {}).get("start_date") or ""
         if tid == "1":
             bh_rosters.append((sdate, r["id"], stitle))
-        elif tid and tid != "9":
-            if tid not in other_latest or sdate > other_latest[tid][0]:
-                other_latest[tid] = (sdate, r["id"], stitle)
+        elif tid and tid != "9" and "Postseason" not in stitle:
+            other_rosters_by_team.setdefault(tid, []).append((sdate, r["id"], stitle))
 
-    bh_rosters.sort(key=lambda x: x[0])
-    latest_bh_rid = bh_rosters[-1][1] if bh_rosters else None
-
-    bh_hist = {}
-    for k, v in XFL_BATTLEHAWKS_ALUMNI.items():
-        bh_hist[norm_name(k)] = {"name": v["name"], "years": set(v["years"])}
+    # Latest non-postseason Battlehawks roster is the current active team
+    bh_reg_rosters = [x for x in bh_rosters if "Postseason" not in x[2]]
+    bh_reg_rosters.sort(key=lambda x: x[0])
+    latest_bh_rid = bh_reg_rosters[-1][1] if bh_reg_rosters else None
+    latest_ufl_year = ""
+    if bh_reg_rosters:
+        ym = re.search(r"(20\d{2})", bh_reg_rosters[-1][2])
+        latest_ufl_year = ym.group(1) if ym else ""
 
     cur_bh = set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
@@ -965,15 +1478,18 @@ def build_football_alumni(now_year):
             for pr in fut.result():
                 p = pr.get("player") or {}
                 nm = (p.get("full_name") or "").strip()
-                k = norm_name(nm)
+                pos = pr.get("position") or p.get("position") or ""
+                k = norm_football_name(nm)
                 if not k:
                     continue
                 if rid == latest_bh_rid:
                     cur_bh.add(k)
                 else:
-                    entry = bh_hist.setdefault(k, {"name": nm, "years": set()})
+                    entry = bh_hist.setdefault(k, {"name": nm, "years": set(), "positions": set()})
                     if yr:
                         entry["years"].add(yr)
+                    if pos:
+                        entry["positions"].add(pos)
 
     battlehawks_players = []
     seen_bh = set()
@@ -995,9 +1511,11 @@ def build_football_alumni(now_year):
                 return fallback
             vals = reg.get("stats") or []
             by_lbl = {str(l).upper(): str(v).strip() for l, v in zip(labels, vals)}
+
             def has_val(k):
                 v = by_lbl.get(k, "")
                 return bool(v and v not in ("-", "—", "0", "0.0", "0-0"))
+
             if pos in ("PK", "K") and has_val("FG"):
                 bits = ["%s FG" % by_lbl["FG"]]
                 if has_val("FG%"):
@@ -1037,54 +1555,149 @@ def build_football_alumni(now_year):
             pass
         return fallback
 
-    # 4a. Former Battlehawks active in the NFL right now
+    # 4a. Former Battlehawks active in the NFL right now (with position-group guard)
     for k, h in bh_hist.items():
         if k in nfl_by_name:
-            t, p = nfl_by_name[k]
-            seen_bh.add(k)
-            yrs = sorted(h["years"])
-            pos = (p.get("position") or {}).get("abbreviation") or ""
-            headshot = (p.get("headshot") or {}).get("href") or ""
-            pid = str(p.get("id") or k)
-            battlehawks_players.append(
-                {
-                    "id": "bh-nfl-%s" % pid,
-                    "name": p.get("displayName") or h["name"],
-                    "initials": initials_for(p.get("displayName") or h["name"]),
-                    "headshot": headshot,
-                    "formerTeamKey": "battlehawks",
-                    "formerTeam": "St. Louis Battlehawks",
-                    "formerTeamShort": "Battlehawks",
-                    "formerLeague": "UFL / XFL",
-                    "teamClass": "team-battlehawks",
-                    "stlTenure": fmt_year_span(yrs),
-                    "stlLastYear": int(yrs[-1]) if yrs else 0,
-                    "stlSeasons": len(yrs),
-                    "currentTeam": t.get("displayName") or "",
-                    "currentTeamAbbr": t.get("abbreviation") or "",
-                    "currentLeague": "NFL",
-                    "freeAgent": False,
-                    "lastClub": "",
-                    "position": pos,
-                    "jersey": str(p.get("jersey") or ""),
-                    "age": p.get("age") or calc_age(p.get("dateOfBirth")),
-                    "statSeason": str(now_year),
-                    "statLine": fetch_nfl_stat_line(pid, pos, "Active NFL Roster"),
-                    "profileUrl": "https://www.espn.com/nfl/player/_/id/%s" % pid,
-                    "sortScore": round(120 + len(yrs) * 20, 1),
-                }
-            )
+            for t, p, gname in nfl_by_name[k]:
+                pos = (p.get("position") or {}).get("abbreviation") or ""
+                if not football_positions_compatible(h["positions"], pos):
+                    continue
+                seen_bh.add(k)
+                yrs = sorted(h["years"])
+                headshot = (p.get("headshot") or {}).get("href") or ""
+                pid = str(p.get("id") or k)
+                fallback_lbl = "NFL Practice Squad" if "practice" in gname else "Active NFL Roster"
+                battlehawks_players.append(
+                    {
+                        "id": "bh-nfl-%s" % pid,
+                        "name": p.get("displayName") or h["name"],
+                        "initials": initials_for(p.get("displayName") or h["name"]),
+                        "headshot": headshot,
+                        "formerTeamKey": "battlehawks",
+                        "formerTeam": "St. Louis Battlehawks",
+                        "formerTeamShort": "Battlehawks",
+                        "formerLeague": "UFL / XFL",
+                        "teamClass": "team-battlehawks",
+                        "stlTenure": fmt_year_span(yrs),
+                        "stlLastYear": int(yrs[-1]) if yrs else 0,
+                        "stlSeasons": len(yrs),
+                        "currentTeam": t.get("displayName") or "",
+                        "currentTeamAbbr": t.get("abbreviation") or "",
+                        "currentLeague": "NFL",
+                        "freeAgent": False,
+                        "lastClub": "",
+                        "position": pos,
+                        "jersey": str(p.get("jersey") or ""),
+                        "age": p.get("age") or calc_age(p.get("dateOfBirth")),
+                        "statSeason": str(now_year),
+                        "statLine": fetch_nfl_stat_line(pid, pos, fallback_lbl),
+                        "profileUrl": "https://www.espn.com/nfl/player/_/id/%s" % pid,
+                        "sortScore": round(130 + len(yrs) * 20, 1),
+                    }
+                )
+                break
 
-    # 4b. Former Battlehawks on OTHER UFL teams' current rosters
+    # 4b. Former Battlehawks active in the CFL right now (all 9 CFL teams)
+    # Fetch Wikipedia Category:St. Louis Battlehawks players for exact article-title disambiguation
+    # (prevents same-name collisions like CFL DT Mike Rose vs Battlehawks LB Mike Rose, AND catches mid-season signings!)
+    bh_wiki_cat = set()
+    try:
+        cat_d = get_json(
+            "https://en.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=Category:St._Louis_Battlehawks_players&cmlimit=500&format=json"
+        )
+        for m in (cat_d.get("query") or {}).get("categorymembers") or []:
+            if m.get("title"):
+                bh_wiki_cat.add(m["title"])
+    except Exception:
+        pass
+
+    cfl_candidates = []
+    for k, clist in cfl_by_name.items():
+        if k in cur_bh or k in seen_bh:
+            continue
+        for c in clist:
+            wt = c.get("wikiTitle") or ""
+            in_cat = bool(wt and wt in bh_wiki_cat)
+            in_hist = k in bh_hist
+            if not in_cat and not in_hist:
+                continue
+            # If Wikipedia explicitly disambiguated this person and they are NOT in the Battlehawks category, skip!
+            if bh_wiki_cat and wt and not in_cat and "(" in wt:
+                continue
+            if not in_cat and in_hist and not football_positions_compatible(bh_hist[k]["positions"], c["pos"]):
+                continue
+            cfl_candidates.append((k, c))
+            break
+
+    # Resolve Battlehawks years from Wikipedia infobox for any CFL match found via category but missing from final rosters
+    need_years = [c["wikiTitle"] for k, c in cfl_candidates if k not in bh_hist and c.get("wikiTitle")]
+    cat_years_map = {}
+    if need_years:
+        try:
+            wt_map = wiki_batch_wikitext(need_years)
+            for title, wt in wt_map.items():
+                yrs_found = set()
+                for m in re.finditer(r"(202\d)[^\n]{0,40}St\.\s*Louis\s*Battle[Hh]awks", wt):
+                    yrs_found.add(m.group(1))
+                for m in re.finditer(r"St\.\s*Louis\s*Battle[Hh]awks[^\n]{0,40}(202\d)", wt):
+                    yrs_found.add(m.group(1))
+                if yrs_found:
+                    cat_years_map[title] = sorted(yrs_found)
+        except Exception:
+            pass
+
+    for k, c in cfl_candidates:
+        seen_bh.add(k)
+        h = bh_hist.get(k) or {"years": set(), "positions": set()}
+        yrs = sorted(set(h["years"]) | set(cat_years_map.get(c.get("wikiTitle") or "", [])))
+        pos = c["pos"] or (sorted(h["positions"])[0] if h["positions"] else "")
+        battlehawks_players.append(
+            {
+                "id": "bh-cfl-%s" % re.sub(r"\W+", "-", k),
+                "name": c["name"],
+                "initials": initials_for(c["name"]),
+                "headshot": "",
+                "formerTeamKey": "battlehawks",
+                "formerTeam": "St. Louis Battlehawks",
+                "formerTeamShort": "Battlehawks",
+                "formerLeague": "UFL / XFL",
+                "teamClass": "team-battlehawks",
+                "stlTenure": fmt_year_span(yrs) or "XFL / UFL",
+                "stlLastYear": int(yrs[-1]) if yrs else 2023,
+                "stlSeasons": len(yrs) or 1,
+                "currentTeam": c["team"],
+                "currentTeamAbbr": c["abbr"],
+                "currentLeague": "CFL",
+                "freeAgent": False,
+                "lastClub": "",
+                "position": pos,
+                "jersey": c["jersey"],
+                "age": None,
+                "statSeason": str(now_year),
+                "statLine": c["statusLabel"],
+                "profileUrl": c["url"],
+                "sortScore": round(95 + (len(yrs) or 1) * 20, 1),
+            }
+        )
+
+    # 4c. Former Battlehawks on OTHER UFL teams' current (latest_ufl_year) rosters
+    other_current = {}
+    for tid, rlist in other_rosters_by_team.items():
+        rlist.sort(key=lambda x: x[0])
+        # Use latest season matching latest_ufl_year (avoids folded teams' old rosters)
+        cand = [x for x in rlist if latest_ufl_year and latest_ufl_year in x[2]]
+        chosen = cand[-1] if cand else rlist[-1]
+        other_current[tid] = chosen
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
-        futs = {ex.submit(fetch_ufl_roster, info[1]): (tid, info[2]) for tid, info in other_latest.items()}
+        futs = {ex.submit(fetch_ufl_roster, info[1]): (tid, info[2]) for tid, info in other_current.items()}
         for fut in concurrent.futures.as_completed(futs):
             tid, stitle = futs[fut]
             tm = ufl_teams.get(tid) or {"name": "UFL Team", "abbr": "UFL"}
             for pr in fut.result():
                 p = pr.get("player") or {}
                 nm = (p.get("full_name") or "").strip()
-                k = norm_name(nm)
+                k = norm_football_name(nm)
                 if k in bh_hist and k not in cur_bh and k not in seen_bh:
                     seen_bh.add(k)
                     h = bh_hist[k]
@@ -1117,30 +1730,48 @@ def build_football_alumni(now_year):
                             "statSeason": stitle[:4] if stitle else str(now_year),
                             "statLine": "%s UFL Roster" % (stitle[:4] if stitle else "Current"),
                             "profileUrl": "https://www.theufl.com/teams",
-                            "sortScore": round(60 + len(yrs) * 20, 1),
+                            "sortScore": round(65 + len(yrs) * 20, 1),
                         }
                     )
 
-    print("  Battlehawks active alumni: %d" % len(battlehawks_players))
+    print("  Battlehawks active alumni (NFL + CFL + UFL): %d" % len(battlehawks_players))
 
     # --- St. Louis Rams (1995-2015 STL era) still active in NFL ---
+    # Must have 11+ years experience in 2026+ (automatically excludes retired 10-yr vets like Aaron Donald)
     vets = [
         (t, p)
-        for t, p in nfl_all
+        for t, p, _ in nfl_all
         if ((p.get("experience") or {}).get("years") or 0) >= 11
     ]
+
+    # Also cross-check Wikipedia 2010-2015 St. Louis Rams rosters (catches OL/P/LS whose ESPN stats lack early years)
+    wiki_rams = {}
+    try:
+        r_wt = wiki_batch_wikitext(["%d St. Louis Rams season" % yr for yr in range(2010, 2016)])
+        for title, wt in r_wt.items():
+            yr = int(re.search(r"(20\d{2})", title).group(1))
+            m = re.search(r"={2,3}\s*(?:Final\s+)?Roster\s*={2,3}(.*?)(?:\n==[^=]|$)", wt, re.I | re.S)
+            sec = m.group(1) if m else ""
+            for pm in re.finditer(r"\{\{(?:NFLplayer|player)\|[^|]*\|([^|}]+)", sec, re.I):
+                nm = pm.group(1).strip()
+                wiki_rams.setdefault(norm_football_name(nm), set()).add(yr)
+            for lm in re.finditer(r"\*\s*(?:\d+|--|\{\{[^}]+\}\})\s*\[\[(?:[^|\]]+\|)?([A-Z][^\]]+?)\]\]", sec):
+                nm = re.sub(r"\s*\([^)]*\)$", "", lm.group(1)).strip()
+                wiki_rams.setdefault(norm_football_name(nm), set()).add(yr)
+    except Exception:
+        pass
 
     def check_stl_ram(item):
         t, p = item
         pid = p.get("id")
         if not pid:
             return None
+        yrs = set(wiki_rams.get(norm_football_name(p.get("displayName")), set()))
         try:
             d = get_json(
                 "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/%s/stats"
                 % pid
             )
-            yrs = set()
             for cat in d.get("categories") or []:
                 for st in cat.get("statistics") or []:
                     yr = (st.get("season") or {}).get("year")
@@ -1155,19 +1786,23 @@ def build_football_alumni(now_year):
                 dr = (o.get("athlete") or {}).get("draft") or {}
                 if dr.get("year") and int(dr["year"]) <= 2015 and "rams" in str(dr.get("displayText") or "").lower():
                     yrs.add(int(dr["year"]))
-            if yrs:
-                return (t, p, sorted(yrs))
         except Exception:
             pass
+        if yrs:
+            return (t, p, sorted(yrs))
         return None
 
     rams_players = []
+    seen_rams = set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
         for res in ex.map(check_stl_ram, vets):
             if not res:
                 continue
             t, p, yrs = res
             pid = str(p.get("id"))
+            if pid in seen_rams:
+                continue
+            seen_rams.add(pid)
             pos = (p.get("position") or {}).get("abbreviation") or ""
             exp = (p.get("experience") or {}).get("years")
             rams_players.append(
@@ -1204,10 +1839,10 @@ def build_football_alumni(now_year):
 
 
 # ---------------------------------------------------------------------------
-# 6. ST. LOUIS AMBUSH (MASL / DigitalShift API)
+# 6. ST. LOUIS AMBUSH (MASL / DigitalShift API — ALL historical seasons)
 # ---------------------------------------------------------------------------
 def build_ambush():
-    print("Fetching Ambush alumni via DigitalShift MASL API...")
+    print("Fetching Ambush alumni across all MASL seasons via DigitalShift API...")
     try:
         login = post_json(DS_BASE + "/login", {"client_service_id": DS_CLIENT_ID})
         ticket = (login.get("ticket") or {}).get("hash")
@@ -1219,12 +1854,11 @@ def build_ambush():
     def ds_get(path):
         return get_json(
             DS_BASE + "/" + path.lstrip("/"),
-            timeout=12,
+            timeout=14,
             headers={"Authorization": 'ticket="%s"' % ticket, "Accept": "application/json"},
         )
 
     def parse_roster_html(h):
-        # Extract photo map from li.col blocks if present
         photos = {}
         for m in re.finditer(r'<li[^>]*class="[^"]*\bcol\b[^"]*"[^>]*>(.*?)</li>', h or "", re.S | re.I):
             blk = m.group(1)
@@ -1285,7 +1919,6 @@ def build_ambush():
     except Exception:
         return []
 
-    # Current MASL teams from Sports/data/ambush.json
     other_masl_teams = []
     try:
         with open(AMBUSH_DATA_PATH, "r", encoding="utf-8") as f:
@@ -1297,7 +1930,6 @@ def build_ambush():
     except Exception:
         return []
 
-    # Current Ambush roster
     try:
         cur_amb_list = parse_roster_html(
             ds_get("partials/stats/team/roster?team_id=680522").get("content") or ""
@@ -1306,30 +1938,34 @@ def build_ambush():
     except Exception:
         cur_amb = set()
 
-    # Historical Ambush rosters (up to 4 prior seasons)
-    prior_seasons = [o for o in s_opts if o.get("id") != cur_sid][:4]
-    amb_hist = {}
+    # Fetch ALL prior Ambush seasons (2014-2015 through last season) in parallel
+    prior_seasons = [o for o in s_opts if o.get("id") != cur_sid]
 
-    for opt in prior_seasons:
+    def fetch_prior_ambush(opt):
         sid = opt.get("id")
         sname = opt.get("name") or ""
         yr_m = re.match(r"(\d{4})-(\d{4})", sname)
         yr_lbl = ("%s–%s" % (yr_m.group(1), yr_m.group(2)[2:])) if yr_m else sname
-        yr_end = int(yr_m.group(2)) if yr_m else 0
+        yr_end = int(yr_m.group(2)) if yr_m else (int(sname) if sname.isdigit() else 0)
         try:
             st_html = ds_get("partials/stats/standings/table?league_id=192&season_id=%s" % sid).get("content") or ""
             m = re.search(r"/team/(\d+)(?:(?!/team/).){0,300}Ambush", st_html, re.I | re.S)
             if not m:
-                continue
+                return []
             old_tid = m.group(1)
             r_html = ds_get("partials/stats/team/roster?team_id=%s" % old_tid).get("content") or ""
-            for p in parse_roster_html(r_html):
+            return [(p, yr_lbl, yr_end) for p in parse_roster_html(r_html)]
+        except Exception:
+            return []
+
+    amb_hist = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        for rows in ex.map(fetch_prior_ambush, prior_seasons):
+            for p, yr_lbl, yr_end in rows:
                 entry = amb_hist.setdefault(p["key"], {"name": p["name"], "seasons": [], "lastYear": 0})
                 entry["seasons"].append(yr_lbl)
                 if yr_end > entry["lastYear"]:
                     entry["lastYear"] = yr_end
-        except Exception:
-            continue
 
     players = []
     seen = set()
@@ -1424,7 +2060,6 @@ def main():
         print("WARN ambush failed: %s" % e, file=sys.stderr)
         counts["ambush"] = 0
 
-    # Sort primarily by former team priority, then prominence / recency, then name
     team_rank = {
         "cardinals": 0,
         "blues": 1,

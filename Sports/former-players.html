@@ -546,7 +546,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     <main id="playersContainer"><div class="loading">Loading active former St. Louis players...</div></main>
 
     <div class="page-foot">
-      <span id="fpFootNote">Active players only &middot; Sources: MLB Stats API, NHL API, ESPN, UFL, DigitalShift</span>
+      <span id="fpFootNote">Active players only &middot; Sources: MLB Stats API, NHL API, ESPN, UFL, CFL, DigitalShift</span>
     </div>
   </div>
 </div>
@@ -557,7 +557,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 (function() {
   var esc = STL.utils.escHtml;
   var safeUrl = STL.utils.safeUrl;
-  var CACHE_KEY = 'stl_former_players_v2';
+  var CACHE_KEY = 'stl_former_players_v3';
   var CACHE_TTL = 15 * 60 * 1000;
 
   var TEAM_META = [
