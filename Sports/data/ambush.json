@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T02:43:16.843628+00:00",
+  "generated_at": "2026-12-18T05:09:37.552480+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -1444,6 +1444,13 @@
   ],
   "news": [
     {
+      "headline": "AMBUSH PLAY ON ROAD, AT HOME THIS WEEKEND",
+      "link": "https://www.stlambush.com/news/ambush-play-on-road-at-home-this-weekend",
+      "published": "2026-12-18T04:56:00+00:00",
+      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-acd0a7b3-d77b-40a3-abcd-7e7d30279d73/1797569915-list.png",
+      "description": "St. Charles, Missouri (December 17, 2026) – The St. Louis Ambush face their biggest test of the new season when they play on the road and at home this weekend. On Friday, December 18, the Ambush visit the UW-Milwaukee Panther Arena to..."
+    },
+    {
       "headline": "AMBUSH SIGN FORWARD JUAN SALAZAR",
       "link": "https://www.stlambush.com/news/ambush-sign-forward-juan-salazar",
       "published": "2026-12-15T17:00:00+00:00",
@@ -1540,13 +1547,6 @@
       "published": "2026-11-05T17:00:00+00:00",
       "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-3c168dd3-a86c-4928-8210-6048fc63ffb0/1793740386-list.png",
       "description": "St. Charles, Missouri (November 5, 2026) – The St. Louis Ambush have reacquired defender John Gates from the Lehigh Valley Spirits for cash considerations, the team announced today. Gates is a hometown product who was originally signed..."
-    },
-    {
-      "headline": "AMBUSH ADD THREE PLAYERS",
-      "link": "https://www.stlambush.com/news/ambush-add-three-players",
-      "published": "2026-11-03T17:00:00+00:00",
-      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-693c022f-8aa5-4333-a918-ac5c3db48211/1793652347-list.png",
-      "description": "St. Charles, Missouri (November 3, 2026) – With their 2026-27 season just weeks away, thee St. Louis Ambush roster continues to take shape. The team announced the signing of three new players today. The 2026-27 season will be the first..."
     }
   ]
 }
