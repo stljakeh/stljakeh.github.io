@@ -402,6 +402,10 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
   color: var(--card-mute);
   margin-top: 2px;
 }
+.fp-ps {
+  color: var(--accent);
+  font-weight: 700;
+}
 .fp-last-club {
   font-family: var(--mono);
   font-size: 0.68rem;
@@ -557,7 +561,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 (function() {
   var esc = STL.utils.escHtml;
   var safeUrl = STL.utils.safeUrl;
-  var CACHE_KEY = 'stl_former_players_v3';
+  var CACHE_KEY = 'stl_former_players_v4';
   var CACHE_TTL = 15 * 60 * 1000;
 
   var TEAM_META = [
@@ -670,7 +674,9 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 
     var destHtml = '<div class="fp-dest">' +
       '<div class="fp-club' + (p.freeAgent ? ' is-fa' : '') + '">' + esc(p.currentTeam || 'Active') + '</div>' +
-      '<div class="fp-league">' + esc(p.currentLeague || p.formerLeague || '') + '</div>' +
+      '<div class="fp-league">' + esc(p.currentLeague || p.formerLeague || '') +
+        (p.practiceSquad ? ' &middot; <span class="fp-ps">Practice Squad</span>' : '') +
+      '</div>' +
       (p.freeAgent && p.lastClub ? '<div class="fp-last-club">Last: ' + esc(p.lastClub) + '</div>' : '') +
     '</div>';
 
@@ -736,6 +742,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
           p.currentTeam,
           p.currentTeamAbbr,
           p.currentLeague,
+          p.practiceSquad ? 'practice squad ps' : '',
           p.lastClub,
           p.formerTeam,
           p.position,
@@ -811,7 +818,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     var upd = fmtUpdated(metaGeneratedAt);
     subEl.textContent = 'ACTIVE ST. LOUIS ALUMNI · ' + allPlayers.length + ' TRACKED' + (upd ? ' · ' + upd.toUpperCase() : '');
     if (upd) {
-      footEl.textContent = 'Active players only · Updated ' + upd + ' · Sources: MLB Stats API, NHL API, ESPN, UFL, DigitalShift';
+      footEl.textContent = 'Active players only · Updated ' + upd + ' · Sources: MLB Stats API, NHL API, ESPN, UFL, CFL, DigitalShift';
     }
     render();
   }

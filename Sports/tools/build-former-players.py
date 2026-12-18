@@ -839,14 +839,51 @@ def build_blues():
         team_abbr = ""
         tier_bonus = 0.0
 
+        def combine_hockey_rows(rows):
+            if not rows:
+                return None
+            if len(rows) == 1:
+                return rows[0]
+            base = dict(rows[-1])
+            gp = sum(int(r.get("gamesPlayed") or 0) for r in rows)
+            base["gamesPlayed"] = gp
+            if is_goalie:
+                w = sum(int(r.get("wins") or 0) for r in rows)
+                l = sum(int(r.get("losses") or 0) for r in rows)
+                otl = sum(int(r.get("otLosses") or r.get("overtimeLosses") or 0) for r in rows)
+                ga = sum(int(r.get("goalsAgainst") or 0) for r in rows)
+                sa = sum(int(r.get("shotsAgainst") or 0) for r in rows)
+                base["wins"] = w
+                base["losses"] = l
+                base["otLosses"] = otl
+                if sa > 0:
+                    base["savePctg"] = (sa - ga) / float(sa)
+                # Weighted GAA by GP if timeOnIce isn't parsed
+                if gp > 0:
+                    gaa_sum = sum(float(r.get("goalsAgainstAvg") or 0) * int(r.get("gamesPlayed") or 0) for r in rows)
+                    base["goalsAgainstAvg"] = gaa_sum / float(gp)
+            else:
+                g = sum(int(r.get("goals") or 0) for r in rows)
+                a = sum(int(r.get("assists") or 0) for r in rows)
+                base["goals"] = g
+                base["assists"] = a
+                base["points"] = g + a
+            return base
+
         # Priority 1: On another NHL team's active roster right now
         if pid in nhl_roster_team:
             ab = nhl_roster_team[pid]
             league = "NHL"
             team_name = team_info.get(ab, ab)
             team_abbr = ab
+            all_nhl_cur = [s for s in cur_entries if s.get("leagueAbbrev") == "NHL"]
             nhl_cur = [s for s in non_stl_entries if s.get("leagueAbbrev") == "NHL"]
-            chosen = nhl_cur[-1] if nhl_cur else (non_stl_entries[-1] if non_stl_entries else None)
+            if all_nhl_cur:
+                chosen = combine_hockey_rows(all_nhl_cur)
+            elif nhl_cur:
+                chosen = combine_hockey_rows(nhl_cur)
+            else:
+                chosen = non_stl_entries[-1] if non_stl_entries else None
             tier_bonus = 160.0
         # Priority 2: Played 2026-27 games in NHL or any pro league worldwide
         elif non_stl_entries:
@@ -854,7 +891,7 @@ def build_blues():
             ahl_cur = [s for s in non_stl_entries if s.get("leagueAbbrev") == "AHL"]
             # If they played AHL most recently (e.g. sent down) vs NHL, prefer last entry unless currently on NHL roster
             if nhl_cur and not ahl_cur:
-                chosen = nhl_cur[-1]
+                chosen = combine_hockey_rows([s for s in cur_entries if s.get("leagueAbbrev") == "NHL"] or nhl_cur)
             else:
                 # Prefer domestic/league stats over Champions HL if both exist
                 reg_lg = [s for s in non_stl_entries if s.get("leagueAbbrev") != "Champions HL"]
@@ -1117,21 +1154,38 @@ def build_city_sc(now_year):
             for s in s_list
             if s.get("displayValue") is not None
         }
-        bits = []
+        tot_app = None
         starts_sub = by_name.get("starts-subins")
         apps = by_name.get("appearances")
         if starts_sub:
             m = re.match(r"(\d+)\s*\((\d+)\)", str(starts_sub))
             if m:
                 tot_app = int(m.group(1)) + int(m.group(2))
-                bits.append("%d APP" % tot_app)
-            else:
-                bits.append("%s APP" % starts_sub)
-        elif apps:
-            bits.append("%s APP" % apps)
+        elif apps and str(apps).isdigit():
+            tot_app = int(apps)
+
         goals = by_name.get("totalgoals") or by_name.get("goals")
         assists = by_name.get("goalassists") or by_name.get("assists")
         saves = by_name.get("saves")
+
+        def is_pos_num(v):
+            try:
+                return float(str(v).replace(",", "")) > 0
+            except Exception:
+                return False
+
+        # Suppress empty 0-appearance stat shells when ESPN lacks match stats for a league/season
+        if tot_app == 0 and not any(is_pos_num(x) for x in (goals, assists, saves)):
+            return ""
+
+        bits = []
+        if tot_app is not None:
+            bits.append("%d APP" % tot_app)
+        elif starts_sub:
+            bits.append("%s APP" % starts_sub)
+        elif apps:
+            bits.append("%s APP" % apps)
+
         if pos == "G" and saves is not None and saves != "":
             bits.append("%s SV" % saves)
             ga = by_name.get("goalsconceded")
@@ -1494,66 +1548,261 @@ def build_football_alumni(now_year):
     battlehawks_players = []
     seen_bh = set()
 
+    def is_nfl_practice_squad(p, gname):
+        st = p.get("status") or {}
+        st_type = str(st.get("type") or "").lower()
+        st_name = str(st.get("name") or "").lower()
+        return (
+            "practice" in str(gname or "").lower()
+            or st_type == "practice-squad"
+            or "practice" in st_name
+        )
+
     def fetch_nfl_stat_line(pid, pos, fallback="Active NFL Roster"):
+        """Fetch accurate current-season NFL stats using ESPN's categorized /stats endpoint.
+
+        Avoids column-name collisions (e.g., Rushing YDS vs Receiving YDS or Passing YDS vs Rushing YDS)
+        that occur in /overview's flat labels array, and captures kick/punt returning production too.
+        Returns (stat_season_str, stat_line_str).
+        """
+        def parse_num(v):
+            s = str(v or "").replace(",", "").strip()
+            if not s or s in ("-", "—", "--"):
+                return None
+            try:
+                return float(s)
+            except Exception:
+                return None
+
+        def is_nz(v):
+            n = parse_num(v)
+            if n is not None:
+                return n != 0
+            s = str(v or "").strip()
+            return bool(s and s not in ("-", "—", "--", "0-0"))
+
+        def fmt_int(n):
+            return str(int(round(n)))
+
+        def merge_cat_rows(labels, rows):
+            """Pick combined row or sum multiple team rows for the same season."""
+            if not rows:
+                return []
+            if len(rows) == 1:
+                return [str(v).strip() for v in (rows[0].get("stats") or [])]
+            tot_row = next((r for r in rows if not r.get("teamId") or str(r.get("teamSlug") or "").lower() == "tot"), None)
+            if tot_row:
+                return [str(v).strip() for v in (tot_row.get("stats") or [])]
+            # Sum counting columns; keep last value for ratios/longs
+            n_cols = len(labels)
+            out = []
+            for idx in range(n_cols):
+                lbl = str(labels[idx] or "").strip().upper()
+                vals = [str((r.get("stats") or [""] * n_cols)[idx]).strip() for r in rows if idx < len(r.get("stats") or [])]
+                if lbl in ("AVG", "CMP%", "FG%", "RTG", "QBR", "LNG"):
+                    out.append(vals[-1] if vals else "")
+                elif "-" in (vals[0] if vals else ""):
+                    # e.g., FG "12-14"
+                    m_tot, a_tot = 0, 0
+                    ok = True
+                    for v in vals:
+                        parts = v.split("-")
+                        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                            m_tot += int(parts[0])
+                            a_tot += int(parts[1])
+                        else:
+                            ok = False
+                            break
+                    out.append("%d-%d" % (m_tot, a_tot) if ok else (vals[-1] if vals else ""))
+                else:
+                    nums = [parse_num(v) for v in vals]
+                    if any(x is not None for x in nums):
+                        tot = sum(x for x in nums if x is not None)
+                        out.append(str(tot if tot % 1 else int(tot)))
+                    else:
+                        out.append(vals[-1] if vals else "")
+            return out
+
+        def pair_unique(labels, vals):
+            """First-occurrence dict for categories without duplicate needed keys."""
+            d = {}
+            for l, v in zip(labels, vals):
+                k = str(l or "").strip().upper()
+                if k and k not in d:
+                    d[k] = str(v or "").strip()
+            return d
+
         try:
-            ov = get_json(
-                "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/%s/overview"
+            d = get_json(
+                "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/%s/stats"
                 % pid
             )
-            st = ov.get("statistics") or {}
-            labels = st.get("labels") or []
-            splits = st.get("splits") or []
-            reg = next(
-                (sp for sp in splits if "regular" in str(sp.get("displayName") or "").lower()),
-                splits[0] if splits else None,
-            )
-            if not reg or not labels:
-                return fallback
-            vals = reg.get("stats") or []
-            by_lbl = {str(l).upper(): str(v).strip() for l, v in zip(labels, vals)}
+            cats = d.get("categories") or []
+            # Find the latest season year present across all categories (preferring current/recent season)
+            years_seen = set()
+            for c in cats:
+                for st in c.get("statistics") or []:
+                    yr = (st.get("season") or {}).get("year")
+                    if yr:
+                        years_seen.add(int(yr))
+            if not years_seen:
+                return str(now_year), fallback
+            target_yr = max(years_seen)
+            # Only display stats from current or immediately preceding NFL season
+            if target_yr < now_year - 1:
+                return str(now_year), fallback
 
-            def has_val(k):
-                v = by_lbl.get(k, "")
-                return bool(v and v not in ("-", "—", "0", "0.0", "0-0"))
+            cat_data = {}
+            gp_max = 0
+            for c in cats:
+                cname = str(c.get("name") or "").lower()
+                labels = [str(l or "").strip().upper() for l in (c.get("labels") or [])]
+                rows = [st for st in (c.get("statistics") or []) if (st.get("season") or {}).get("year") == target_yr]
+                if not rows or not labels:
+                    continue
+                vals = merge_cat_rows(labels, rows)
+                cat_data[cname] = (labels, vals)
+                if labels and labels[0] == "GP" and vals:
+                    gpn = parse_num(vals[0])
+                    if gpn and int(gpn) > gp_max:
+                        gp_max = int(gpn)
 
-            if pos in ("PK", "K") and has_val("FG"):
-                bits = ["%s FG" % by_lbl["FG"]]
-                if has_val("FG%"):
-                    bits.append("%s%%" % by_lbl["FG%"])
-                if has_val("XPM") and has_val("XPA"):
-                    bits.append("%s-%s XP" % (by_lbl["XPM"], by_lbl["XPA"]))
-                if has_val("PTS"):
-                    bits.append("%s PTS" % by_lbl["PTS"])
-                return " · ".join(bits)
-            if has_val("TOT"):
-                bits = ["%s TKL" % by_lbl["TOT"]]
-                if has_val("SACK"):
-                    bits.append("%s SACK" % by_lbl["SACK"])
-                if has_val("INT"):
-                    bits.append("%s INT" % by_lbl["INT"])
-                if has_val("PD"):
-                    bits.append("%s PD" % by_lbl["PD"])
-                return " · ".join(bits)
-            if has_val("CAR") or has_val("REC"):
-                bits = []
-                if has_val("CAR"):
-                    bits.append("%s CAR · %s YDS" % (by_lbl["CAR"], by_lbl.get("YDS", "0")))
-                if has_val("REC"):
-                    bits.append("%s REC" % by_lbl["REC"])
-                if has_val("TD"):
-                    bits.append("%s TD" % by_lbl["TD"])
+            bits = []
+
+            # Kicking
+            if pos in ("PK", "K") and "kicking" in cat_data:
+                kmap = pair_unique(*cat_data["kicking"])
+                if is_nz(kmap.get("FG")):
+                    if gp_max:
+                        bits.append("%d GP" % gp_max)
+                    fg_str = "%s FG" % kmap["FG"]
+                    if is_nz(kmap.get("FG%")):
+                        fg_str += " (%s%%)" % kmap["FG%"]
+                    bits.append(fg_str)
+                    if is_nz(kmap.get("XPM")) or is_nz(kmap.get("XPA")):
+                        bits.append("%s-%s XP" % (kmap.get("XPM", "0"), kmap.get("XPA", "0")))
+                    if is_nz(kmap.get("PTS")):
+                        bits.append("%s PTS" % kmap["PTS"])
+                    return str(target_yr), " · ".join(bits)
+
+            # Punting
+            if pos == "P" and "punting" in cat_data:
+                pmap = pair_unique(*cat_data["punting"])
+                if is_nz(pmap.get("PUNTS")) or is_nz(pmap.get("NO")):
+                    if gp_max:
+                        bits.append("%d GP" % gp_max)
+                    cnt = pmap.get("PUNTS") or pmap.get("NO")
+                    bits.append("%s P" % cnt)
+                    if is_nz(pmap.get("AVG")):
+                        bits.append("%s AVG" % pmap["AVG"])
+                    if is_nz(pmap.get("IN20")):
+                        bits.append("%s IN20" % pmap["IN20"])
+                    return str(target_yr), " · ".join(bits)
+
+            # Passing (QBs or anyone with pass attempts)
+            if "passing" in cat_data:
+                pmap = pair_unique(*cat_data["passing"])
+                if is_nz(pmap.get("ATT")):
+                    if gp_max:
+                        bits.append("%d GP" % gp_max)
+                    bits.append("%s/%s" % (pmap.get("CMP", "0"), pmap["ATT"]))
+                    bits.append("%s YDS" % pmap.get("YDS", "0"))
+                    bits.append("%s TD" % pmap.get("TD", "0"))
+                    if is_nz(pmap.get("INT")):
+                        bits.append("%s INT" % pmap["INT"])
+                    if "rushing" in cat_data:
+                        rmap = pair_unique(*cat_data["rushing"])
+                        if is_nz(rmap.get("TD")):
+                            bits.append("%s RUSH TD" % rmap["TD"])
+                    return str(target_yr), " · ".join(bits)
+
+            # Parse Returning cleanly (PR block before KRFC, KR block at second ATT/YDS/TD)
+            pr_att = pr_yds = pr_td = 0
+            kr_att = kr_yds = kr_td = 0
+            if "returning" in cat_data:
+                r_lbls, r_vals = cat_data["returning"]
+                att_idxs = [i for i, l in enumerate(r_lbls) if l == "ATT"]
+                if len(att_idxs) >= 2:
+                    i_pr, i_kr = att_idxs[0], att_idxs[1]
+                    pr_att = parse_num(r_vals[i_pr]) or 0
+                    pr_yds = parse_num(r_vals[i_pr + 1]) if i_pr + 1 < len(r_vals) else 0
+                    pr_td = parse_num(r_vals[i_pr + 2]) if i_pr + 2 < len(r_vals) else 0
+                    kr_att = parse_num(r_vals[i_kr]) or 0
+                    kr_yds = parse_num(r_vals[i_kr + 1]) if i_kr + 1 < len(r_vals) else 0
+                    kr_td = parse_num(r_vals[i_kr + 2]) if i_kr + 2 < len(r_vals) else 0
+                elif len(att_idxs) == 1:
+                    i_kr = att_idxs[0]
+                    kr_att = parse_num(r_vals[i_kr]) or 0
+                    kr_yds = parse_num(r_vals[i_kr + 1]) if i_kr + 1 < len(r_vals) else 0
+                    kr_td = parse_num(r_vals[i_kr + 2]) if i_kr + 2 < len(r_vals) else 0
+
+            # Offensive skill positions (Rushing + Receiving + Returning)
+            is_def_pos = football_pos_group(pos) in ("DL", "LB", "DB")
+            if not is_def_pos:
+                if "rushing" in cat_data:
+                    rmap = pair_unique(*cat_data["rushing"])
+                    if is_nz(rmap.get("CAR")):
+                        bits.append("%s CAR · %s YDS" % (rmap["CAR"], rmap.get("YDS", "0")))
+                        if is_nz(rmap.get("TD")):
+                            bits.append("%s RUSH TD" % rmap["TD"])
+                if "receiving" in cat_data:
+                    recmap = pair_unique(*cat_data["receiving"])
+                    if is_nz(recmap.get("REC")):
+                        bits.append("%s REC · %s YDS" % (recmap["REC"], recmap.get("YDS", "0")))
+                        if is_nz(recmap.get("TD")):
+                            bits.append("%s REC TD" % recmap["TD"])
+                if kr_att > 0:
+                    kr_s = "%s KR · %s YDS" % (fmt_int(kr_att), fmt_int(kr_yds or 0))
+                    if kr_td and kr_td > 0:
+                        kr_s += " · %s TD" % fmt_int(kr_td)
+                    bits.append(kr_s)
+                if pr_att > 0:
+                    pr_s = "%s PR · %s YDS" % (fmt_int(pr_att), fmt_int(pr_yds or 0))
+                    if pr_td and pr_td > 0:
+                        pr_s += " · %s TD" % fmt_int(pr_td)
+                    bits.append(pr_s)
                 if bits:
-                    return " · ".join(bits)
-            if has_val("CMP") and has_val("ATT"):
-                return "%s/%s · %s YDS · %s TD" % (
-                    by_lbl["CMP"],
-                    by_lbl["ATT"],
-                    by_lbl.get("YDS", "0"),
-                    by_lbl.get("TD", "0"),
-                )
+                    if gp_max:
+                        bits.insert(0, "%d GP" % gp_max)
+                    return str(target_yr), " · ".join(bits)
+
+            # Defense (plus kick/punt returns if a DB returns kicks like Sean Fresch)
+            if "defensive" in cat_data:
+                dmap = pair_unique(*cat_data["defensive"])
+                if is_nz(dmap.get("TOT")) or is_nz(dmap.get("SACK")) or is_nz(dmap.get("INT")) or is_nz(dmap.get("PD")):
+                    if gp_max:
+                        bits.append("%d GP" % gp_max)
+                    if is_nz(dmap.get("TOT")):
+                        bits.append("%s TKL" % dmap["TOT"])
+                    if is_nz(dmap.get("SACK")):
+                        bits.append("%s SACK" % dmap["SACK"])
+                    if is_nz(dmap.get("INT")):
+                        bits.append("%s INT" % dmap["INT"])
+                    if is_nz(dmap.get("PD")):
+                        bits.append("%s PD" % dmap["PD"])
+                    if is_nz(dmap.get("FF")):
+                        bits.append("%s FF" % dmap["FF"])
+                    if kr_att > 0:
+                        bits.append("%s KR · %s YDS" % (fmt_int(kr_att), fmt_int(kr_yds or 0)))
+                    if pr_att > 0:
+                        bits.append("%s PR · %s YDS" % (fmt_int(pr_att), fmt_int(pr_yds or 0)))
+                    return str(target_yr), " · ".join(bits)
+
+            # Pure returner or GP-only appearance (e.g. OL / ST)
+            if kr_att > 0 or pr_att > 0:
+                if gp_max:
+                    bits.append("%d GP" % gp_max)
+                if kr_att > 0:
+                    bits.append("%s KR · %s YDS" % (fmt_int(kr_att), fmt_int(kr_yds or 0)))
+                if pr_att > 0:
+                    bits.append("%s PR · %s YDS" % (fmt_int(pr_att), fmt_int(pr_yds or 0)))
+                return str(target_yr), " · ".join(bits)
+
+            if gp_max > 0:
+                return str(target_yr), "%d GP" % gp_max
         except Exception:
             pass
-        return fallback
+        return str(now_year), fallback
 
     # 4a. Former Battlehawks active in the NFL right now (with position-group guard)
     for k, h in bh_hist.items():
@@ -1566,7 +1815,9 @@ def build_football_alumni(now_year):
                 yrs = sorted(h["years"])
                 headshot = (p.get("headshot") or {}).get("href") or ""
                 pid = str(p.get("id") or k)
-                fallback_lbl = "NFL Practice Squad" if "practice" in gname else "Active NFL Roster"
+                is_ps = is_nfl_practice_squad(p, gname)
+                fallback_lbl = "" if is_ps else "Active NFL Roster"
+                stat_yr, stat_line = fetch_nfl_stat_line(pid, pos, fallback_lbl)
                 battlehawks_players.append(
                     {
                         "id": "bh-nfl-%s" % pid,
@@ -1584,15 +1835,16 @@ def build_football_alumni(now_year):
                         "currentTeam": t.get("displayName") or "",
                         "currentTeamAbbr": t.get("abbreviation") or "",
                         "currentLeague": "NFL",
+                        "practiceSquad": is_ps,
                         "freeAgent": False,
                         "lastClub": "",
                         "position": pos,
                         "jersey": str(p.get("jersey") or ""),
                         "age": p.get("age") or calc_age(p.get("dateOfBirth")),
-                        "statSeason": str(now_year),
-                        "statLine": fetch_nfl_stat_line(pid, pos, fallback_lbl),
+                        "statSeason": stat_yr if stat_line else "",
+                        "statLine": stat_line,
                         "profileUrl": "https://www.espn.com/nfl/player/_/id/%s" % pid,
-                        "sortScore": round(130 + len(yrs) * 20, 1),
+                        "sortScore": round((115 if is_ps else 130) + len(yrs) * 20, 1),
                     }
                 )
                 break
@@ -1739,8 +1991,8 @@ def build_football_alumni(now_year):
     # --- St. Louis Rams (1995-2015 STL era) still active in NFL ---
     # Must have 11+ years experience in 2026+ (automatically excludes retired 10-yr vets like Aaron Donald)
     vets = [
-        (t, p)
-        for t, p, _ in nfl_all
+        (t, p, gname)
+        for t, p, gname in nfl_all
         if ((p.get("experience") or {}).get("years") or 0) >= 11
     ]
 
@@ -1762,7 +2014,7 @@ def build_football_alumni(now_year):
         pass
 
     def check_stl_ram(item):
-        t, p = item
+        t, p, gname = item
         pid = p.get("id")
         if not pid:
             return None
@@ -1789,7 +2041,7 @@ def build_football_alumni(now_year):
         except Exception:
             pass
         if yrs:
-            return (t, p, sorted(yrs))
+            return (t, p, gname, sorted(yrs))
         return None
 
     rams_players = []
@@ -1798,13 +2050,16 @@ def build_football_alumni(now_year):
         for res in ex.map(check_stl_ram, vets):
             if not res:
                 continue
-            t, p, yrs = res
+            t, p, gname, yrs = res
             pid = str(p.get("id"))
             if pid in seen_rams:
                 continue
             seen_rams.add(pid)
             pos = (p.get("position") or {}).get("abbreviation") or ""
             exp = (p.get("experience") or {}).get("years")
+            is_ps = is_nfl_practice_squad(p, gname)
+            fallback_lbl = "" if is_ps else ("NFL Yr %s · Active Roster" % exp if exp else "Active NFL Roster")
+            stat_yr, stat_line = fetch_nfl_stat_line(pid, pos, fallback_lbl)
             rams_players.append(
                 {
                     "id": "rams-nfl-%s" % pid,
@@ -1822,15 +2077,16 @@ def build_football_alumni(now_year):
                     "currentTeam": t.get("displayName") or "",
                     "currentTeamAbbr": t.get("abbreviation") or "",
                     "currentLeague": "NFL",
+                    "practiceSquad": is_ps,
                     "freeAgent": False,
                     "lastClub": "",
                     "position": pos,
                     "jersey": str(p.get("jersey") or ""),
                     "age": p.get("age") or calc_age(p.get("dateOfBirth")),
-                    "statSeason": str(now_year),
-                    "statLine": "NFL Yr %s · Active Roster" % exp if exp else "Active NFL Roster",
+                    "statSeason": stat_yr if stat_line else "",
+                    "statLine": stat_line,
                     "profileUrl": "https://www.espn.com/nfl/player/_/id/%s" % pid,
-                    "sortScore": round(100 + len(yrs) * 20, 1),
+                    "sortScore": round((85 if is_ps else 100) + len(yrs) * 20, 1),
                 }
             )
 
