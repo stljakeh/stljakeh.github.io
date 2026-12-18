@@ -60,6 +60,13 @@ html[data-theme="dark"] .roster-section[data-team="ambush"] tr.group-row td { co
 .section-team { font-size: 0.75rem; color: var(--card-mute); text-transform: uppercase; letter-spacing: 0.5px; }
 .section-avg { font-size: 0.74rem; color: var(--card-mute); font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
 .roster-section.open .section-avg { display: none; }
+.section-hint {
+  display: none;
+  font-size: 0.72rem;
+  color: var(--card-mute);
+  letter-spacing: 0.2px;
+}
+.roster-section.open .section-hint { display: inline; }
 .roster-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .roster-table th {
@@ -79,12 +86,460 @@ html[data-theme="dark"] .roster-section[data-team="ambush"] tr.group-row td { co
   color: var(--card-mute); padding: 10px 10px 4px; border-bottom: none;
 }
 .player-name { font-weight: 600; }
+.roster-table tr.player-row-clickable {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.roster-table tr.player-row-clickable:hover .player-name,
+.roster-table tr.player-row-clickable:focus-visible .player-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roster-table tr.player-row-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.roster-table tr.player-row-clickable .row-cue {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 0.78em;
+  color: var(--card-mute);
+  opacity: 0.55;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.roster-table tr.player-row-clickable:hover .row-cue {
+  opacity: 0.95;
+  transform: translateX(2px);
+}
 .roster-table tfoot td { font-weight: 700; border-top: 2px solid rgba(var(--ink-rgb),.15); }
 .muted { color: var(--card-mute); }
 .error-msg { text-align: center; color: var(--danger); padding: 40px; }
 .loading { text-align: center; color: var(--card-mute); padding: 40px; }
+
+/* ---- St. Louis Player Card Modal / Bottom Sheet ---- */
+.pc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(18, 10, 13, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s ease;
+}
+.pc-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.pc-sheet {
+  --pc-team: var(--accent);
+  width: 100%;
+  max-width: 540px;
+  max-height: min(88vh, 760px);
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--pc-team);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateY(14px) scale(0.985);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pc-backdrop.open .pc-sheet {
+  transform: translateY(0) scale(1);
+}
+.pc-sheet[data-team="cardinals"]   { --pc-team: #C41E3A; }
+.pc-sheet[data-team="blues"]       { --pc-team: #003087; }
+.pc-sheet[data-team="citysc"]      { --pc-team: #E80A4D; }
+.pc-sheet[data-team="battlehawks"] { --pc-team: #00529B; }
+.pc-sheet[data-team="ambush"]      { --pc-team: #018c9e; }
+html[data-theme="dark"] .pc-sheet[data-team="cardinals"]   { --pc-team: #ff5c77; }
+html[data-theme="dark"] .pc-sheet[data-team="blues"]       { --pc-team: #FCB514; }
+html[data-theme="dark"] .pc-sheet[data-team="citysc"]      { --pc-team: #ff4d82; }
+html[data-theme="dark"] .pc-sheet[data-team="battlehawks"] { --pc-team: #5a9eff; }
+html[data-theme="dark"] .pc-sheet[data-team="ambush"]      { --pc-team: #14b8cc; }
+
+.pc-grab {
+  display: none;
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(var(--ink-rgb), 0.2);
+  margin: 10px auto 2px;
+  flex-shrink: 0;
+}
+.pc-head {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.pc-head > *:not(.pc-head-flag) {
+  position: relative;
+  z-index: 1;
+}
+.pc-head-flag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 210px;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 92% 96% at 26% 50%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.42) 48%, transparent 82%);
+  mask-image: radial-gradient(ellipse 92% 96% at 26% 50%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.42) 48%, transparent 82%);
+}
+.pc-head-flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.24;
+  transform: scale(1.06);
+  display: block;
+}
+html[data-theme="dark"] .pc-head-flag img {
+  opacity: 0.28;
+}
+.pc-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.05);
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pc-avatar-flag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.62;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+html[data-theme="dark"] .pc-avatar-flag {
+  opacity: 0.56;
+}
+.pc-avatar.has-flag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(18, 12, 15, 0.22) 100%);
+}
+.pc-avatar.has-flag.is-fallback::after {
+  background: rgba(255, 255, 255, 0.64);
+}
+html[data-theme="dark"] .pc-avatar.has-flag.is-fallback::after {
+  background: rgba(18, 12, 15, 0.6);
+}
+.pc-avatar img.pc-avatar-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.26));
+}
+.pc-avatar-fallback {
+  position: relative;
+  z-index: 2;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.5px;
+  color: var(--pc-team);
+  user-select: none;
+}
+.pc-ident {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+.pc-kicker {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--pc-team);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pc-name {
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 3.8vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--card-ink);
+  text-wrap: balance;
+}
+.pc-subline {
+  margin-top: 5px;
+  font-size: 0.8rem;
+  color: var(--card-mute);
+  line-height: 1.35;
+}
+.pc-status-warn {
+  color: var(--danger);
+  font-weight: 600;
+}
+.pc-close {
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--card-mute);
+  font-size: 1.55rem;
+  line-height: 1;
+  border-radius: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.pc-close:hover {
+  background: rgba(var(--ink-rgb), 0.08);
+  color: var(--card-ink);
+}
+.pc-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pc-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+
+.pc-vitals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.pc-vital {
+  padding: 13px 12px;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+}
+.pc-vital:last-child { border-right: none; }
+.pc-vital-lbl {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.6px;
+  color: var(--card-mute);
+  margin-bottom: 4px;
+}
+.pc-vital-val {
+  font-family: var(--mono);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-sec {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.pc-sec:last-child { border-bottom: none; }
+.pc-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.pc-sec-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--pc-team);
+}
+.pc-sec-meta {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-stat-loading,
+.pc-stat-empty {
+  font-size: 0.82rem;
+  color: var(--card-mute);
+  padding: 6px 0 2px;
+}
+.pc-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 10px 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+}
+.pc-stat-kpi-val {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.pc-stat-kpi-lbl {
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  color: var(--card-mute);
+  margin-top: 3px;
+  letter-spacing: 0.4px;
+}
+
+.pc-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.pc-stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+.pc-stat-table th {
+  text-align: right;
+  padding: 6px 7px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--card-mute);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pc-stat-table th:first-child,
+.pc-stat-table td:first-child {
+  text-align: left;
+  padding-left: 2px;
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--card-ink);
+}
+.pc-stat-table td {
+  text-align: right;
+  padding: 7px 7px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.06);
+  white-space: nowrap;
+  color: var(--card-ink);
+}
+.pc-stat-table tr:last-child td { border-bottom: none; }
+
+.pc-bio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 16px;
+}
+.pc-bio-item { min-width: 0; }
+.pc-bio-item.full { grid-column: 1 / -1; }
+.pc-bio-lbl {
+  font-size: 0.7rem;
+  color: var(--card-mute);
+  margin-bottom: 2px;
+}
+.pc-bio-val {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--card-ink);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pc-bio-note {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(var(--ink-rgb), 0.08);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--card-mute);
+}
+.pc-ext-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--pc-team);
+  text-decoration: none;
+}
+.pc-ext-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pc-ext-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.pc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  flex-shrink: 0;
+}
+.pc-nav-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--card-ink);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+.pc-nav-btn:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
+.pc-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.pc-nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-pos-counter {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (pointer: coarse) {
   .roster-section .details-btn { min-height: 44px; padding: 6px 14px; display: inline-flex; align-items: center; }
+  .roster-table tr.player-row-clickable td { padding-top: 10px; padding-bottom: 10px; }
 }
 @media (max-width: 640px) {
   .roster-section { padding: 14px; }
@@ -93,6 +548,34 @@ html[data-theme="dark"] .roster-section[data-team="ambush"] tr.group-row td { co
   .roster-table th, .roster-table td { padding: 7px 8px; white-space: nowrap; }
   .roster-table td:nth-child(2) { white-space: normal; min-width: 120px; }
   .roster-table td:nth-child(6) { white-space: normal; min-width: 140px; }
+
+  .pc-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .pc-sheet {
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 22px 22px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    transform: translateY(36px);
+  }
+  .pc-grab { display: block; }
+  .pc-head { padding: 12px 16px 14px; gap: 12px; }
+  .pc-avatar { width: 66px; height: 66px; }
+  .pc-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc-vital:nth-child(2) { border-right: none; }
+  .pc-vital:nth-child(1),
+  .pc-vital:nth-child(2) { border-bottom: 1px solid var(--line); }
+  .pc-sec { padding: 14px 16px; }
+  .pc-foot { padding: 10px 14px max(12px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-backdrop, .pc-sheet, .roster-table tr.player-row-clickable, .roster-table tr.player-row-clickable .row-cue {
+    transition: none !important;
+  }
 }
 </style>
 <link rel="stylesheet" href="css/nav.css?v=20261205e">
@@ -133,6 +616,28 @@ html[data-theme="dark"] .roster-section[data-team="ambush"] tr.group-row td { co
   </div>
 </div>
 
+<div class="pc-backdrop" id="playerCardBackdrop" aria-hidden="true">
+  <div class="pc-sheet" id="playerCardSheet" role="dialog" aria-modal="true" aria-labelledby="pcName">
+    <div class="pc-grab" aria-hidden="true"></div>
+    <div class="pc-head">
+      <div class="pc-head-flag" id="pcHeadFlag" aria-hidden="true"></div>
+      <div class="pc-avatar" id="pcAvatar"></div>
+      <div class="pc-ident">
+        <div class="pc-kicker" id="pcKicker"></div>
+        <h2 class="pc-name" id="pcName"></h2>
+        <div class="pc-subline" id="pcSubline"></div>
+      </div>
+      <button class="pc-close" id="pcCloseBtn" type="button" aria-label="Close player card">&times;</button>
+    </div>
+    <div class="pc-body" id="pcBody"></div>
+    <div class="pc-foot">
+      <button class="pc-nav-btn" id="pcPrevBtn" type="button">&larr; Prev</button>
+      <span class="pc-pos-counter" id="pcCounter"></span>
+      <button class="pc-nav-btn" id="pcNextBtn" type="button">Next &rarr;</button>
+    </div>
+  </div>
+</div>
+
 <script src="js/utils.js"></script>
 <script src="js/shared.js"></script>
 <script>
@@ -140,31 +645,33 @@ var TEAMS = [
   {
     id: 'cardinals', name: 'St. Louis Cardinals', color: '#C41E3A',
     type: 'espn', sport: 'baseball', slug: 'mlb', teamId: '24',
-    posGroups: null
+    posGroups: null, stlCard: true
   },
   {
     id: 'blues', name: 'St. Louis Blues', color: '#003087',
     type: 'espn', sport: 'hockey', slug: 'nhl', teamId: '19',
-    posGroups: null
+    posGroups: null, stlCard: true
   },
   {
     id: 'citysc', name: 'St. Louis CITY SC', color: '#E80A4D',
     type: 'espn', sport: 'soccer', slug: 'usa.1', teamId: '21812',
-    posLabels: { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' }
+    posLabels: { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' },
+    stlCard: true
   },
   {
     id: 'battlehawks', name: 'St. Louis Battlehawks', color: '#00529B',
-    type: 'ufl', teamId: '1', showAge: true
+    type: 'ufl', teamId: '1', showAge: true, stlCard: true
   },
   {
     id: 'ambush', name: 'St. Louis Ambush', color: '#018c9e',
     type: 'masl', teamId: '680522', showAge: true,
-    posLabels: { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' }
+    posLabels: { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' },
+    stlCard: true
   },
   {
     id: 'siue', name: 'SIUE', color: '#C8102E',
     type: 'espn', sport: 'basketball', slug: 'mens-college-basketball', teamId: '2565',
-    showAge: false,
+    showAge: false, stlCard: false,
     posLabels: { G: 'Guards', F: 'Forwards', C: 'Centers',
                  'F/G': 'F/G', 'G/F': 'G/F', 'F/C': 'F/C', 'C/F': 'C/F' }
   }
@@ -298,15 +805,29 @@ function fmtHtIn(inches) {
 }
 
 var esc = STL.utils.escHtml;
+var safeUrl = STL.utils.safeUrl;
 var ROSTER_CACHE_TTL = 6 * 3600000;
-function rosterCacheKey(id) { return 'stl_roster_v1_' + id; }
+function rosterCacheKey(id) { return 'stl_roster_v2_' + id; }
 
-function rosterRow(player, jersey, pos, ht, wt, extra, showAge) {
+var TEAM_BY_ID = {};
+TEAMS.forEach(function(t) { TEAM_BY_ID[t.id] = t; });
+var ROSTER_STORE = {};
+var AMBUSH_STATS_CACHE = null;
+var UFL_HIST_STATS_CACHE = null;
+var UFL_HIST_STATS_PROMISE = null;
+var PLAYER_STATS_CACHE = {};
+
+function rosterRow(player, jersey, pos, ht, wt, extra, showAge, cardMeta) {
   var name = player.displayName || player.full_name || '';
-  if (HIDDEN_PLAYERS.indexOf(String(name).toLowerCase()) !== -1) name = '';
-  return '<tr>' +
+  var hidden = HIDDEN_PLAYERS.indexOf(String(name).toLowerCase()) !== -1;
+  if (hidden) name = '';
+  var clickable = !!(cardMeta && cardMeta.enabled && !hidden && name);
+  var trAttrs = clickable
+    ? ' class="player-row-clickable" tabindex="0" role="button" data-card-team="' + esc(cardMeta.teamId) + '" data-card-idx="' + cardMeta.idx + '" aria-label="View player card for ' + esc(name) + '"'
+    : '';
+  return '<tr' + trAttrs + '>' +
     '<td class="num"><span class="muted">' + (jersey ? esc(jersey) : '&mdash;') + '</span></td>' +
-    '<td><span class="player-name">' + esc(name) + '</span></td>' +
+    '<td><span class="player-name">' + esc(name) + '</span>' + (clickable ? '<span class="row-cue" aria-hidden="true">&rsaquo;</span>' : '') + '</td>' +
     '<td>' + esc(pos) + '</td>' +
     '<td>' + ht + '</td>' +
     '<td>' + wt + '</td>' +
@@ -344,8 +865,10 @@ function headerAvgHtml(team, groups) {
   return '<span class="section-avg">Avg ' + parts.join(' &middot; ') + '</span>';
 }
 
-function tableHtml(cols, groups) {
+function tableHtml(cols, groups, team) {
   var colCount = 5 + (cols.extra ? 1 : 0) + (cols.showAge !== false ? 1 : 0);
+  var cardList = [];
+  var canCard = !!(team && team.stlCard);
   var html = '<div class="table-wrap"><table class="roster-table"><thead><tr>' +
     '<th class="num" style="width:28px;">#</th><th>Name</th><th>Pos</th><th>Ht</th><th>Wt</th>' +
     (cols.extra ? '<th>' + cols.extra + '</th>' : '') +
@@ -359,10 +882,20 @@ function tableHtml(cols, groups) {
         var bits = [item.college, item.hometown].filter(Boolean);
         extra = { html: bits.map(esc).join(' &middot; ') || '&mdash;', extraClass: 'muted' };
       }
-      return rosterRow(item.player, item.jersey, item.pos, item.ht || '&mdash;', item.wt || '&mdash;', extra, cols.showAge);
+      var cardMeta = null;
+      if (canCard) {
+        var nm = item.player && (item.player.displayName || item.player.full_name || '');
+        if (nm && HIDDEN_PLAYERS.indexOf(String(nm).toLowerCase()) === -1) {
+          var idx = cardList.length;
+          cardList.push({ item: item, groupName: g.name });
+          cardMeta = { enabled: true, teamId: team.id, idx: idx };
+        }
+      }
+      return rosterRow(item.player, item.jersey, item.pos, item.ht || '&mdash;', item.wt || '&mdash;', extra, cols.showAge, cardMeta);
     });
     html += rows.join('');
   });
+  if (canCard) ROSTER_STORE[team.id] = cardList;
   html += '</tbody>';
   var avg = rosterAverages(groups);
   html += '<tfoot><tr class="avg-row">' +
@@ -383,7 +916,7 @@ function renderRoster(team, groups) {
     showAge: team.showAge,
     color: team.color
   };
-  return tableHtml(cols, groups);
+  return tableHtml(cols, groups, team);
 }
 
 function espnItem(team, p) {
@@ -471,7 +1004,25 @@ async function fetchUfl() {
     var age = ageFromBirthDate(p.birth_date || (man && man.birthDate));
     if (age == null && man && man.age != null) age = man.age;
     byGroup[g].push({
-      player: { displayName: p.full_name, age: age, photo: p.photo ? p.photo.src : null, headshot: null },
+      player: {
+        id: p.id || null,
+        displayName: p.full_name,
+        age: age,
+        birthDate: p.birth_date || (man && man.birthDate) || null,
+        photo: (pr.photo && pr.photo.src) || (p.photo ? p.photo.src : null),
+        headshot: null,
+        highSchool: p.high_school || null,
+        collegeConf: p.college_conf || null,
+        rookieYear: p.rookie_year || null,
+        previousExperience: pr.previous_experience || p.previous_experience || null,
+        biography: pr.biography || p.biography || null,
+        status: p.status || null,
+        slug: p.slug || null,
+        uflSeason: roster.season ? roster.season.title : null,
+        uflStats: pr.statistics || null,
+        uflGp: pr.games_played || 0,
+        uflGs: pr.games_started || 0
+      },
       jersey: pr.jersey_number || p.jersey_number,
       pos: pos,
       ht: htIn != null ? fmtHeightInches(htIn) : '&mdash;',
@@ -489,7 +1040,13 @@ async function fetchUfl() {
     var mAge = ageFromBirthDate(m.birthDate);
     if (mAge == null && m.age != null) mAge = m.age;
     byGroup[g].push({
-      player: { displayName: m.name, age: mAge, photo: null, headshot: null },
+      player: {
+        displayName: m.name,
+        age: mAge,
+        birthDate: m.birthDate || null,
+        photo: null,
+        headshot: null
+      },
       jersey: m.jersey,
       pos: m.pos,
       ht: m.htIn != null ? fmtHeightInches(m.htIn) : '&mdash;',
@@ -507,7 +1064,8 @@ async function fetchUfl() {
 }
 
 async function fetchMaslRoster(team) {
-  var data = await STL.shared.fetchAmbush({ need: ['roster'] });
+  var data = await STL.shared.fetchAmbush({ need: ['roster', 'stats'] });
+  if (data && data.teamStats) AMBUSH_STATS_CACHE = { seasonName: data.seasonName || '', teamStats: data.teamStats };
   var list = (data && Array.isArray(data.roster)) ? data.roster : [];
   if (!list.length) throw new Error('empty roster');
   var labels = team.posLabels || { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' };
@@ -520,7 +1078,13 @@ async function fetchMaslRoster(team) {
     var age = ageFromBirthDate(p.birthdate);
     if (age == null && p.age != null) age = numOrNull(p.age);
     byPos[pos].push({
-      player: { displayName: p.name || '', age: age, photo: p.photo || null, headshot: null },
+      player: {
+        displayName: p.name || '',
+        age: age,
+        birthDate: p.birthdate || null,
+        photo: p.photo || null,
+        headshot: null
+      },
       jersey: p.number != null ? String(p.number) : '',
       pos: pos,
       ht: htIn != null ? fmtHtIn(htIn) : (p.height ? esc(p.height) : '&mdash;'),
@@ -569,6 +1133,7 @@ function renderRosterSectionInner(team, groups) {
     '<h2 style="color:' + esc(team.color) + ';">' + esc(team.name) + '</h2>' +
     '<span class="section-team">' + (team.type === 'ufl' ? 'theufl.com' : (team.type === 'masl' ? 'stlambush.com' : 'ESPN')) + ' &middot; ' + count + ' players</span>' +
     headerAvgHtml(team, groups) +
+    (team.stlCard ? '<span class="section-hint">Select a player for card</span>' : '') +
     '<button class="details-btn" type="button" data-roster="' + esc(team.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
       (isOpen ? '\u2013 close' : '+ details') +
     '</button>' +
@@ -584,6 +1149,860 @@ function applyRosterSection(team, groups) {
   } else {
     sec.classList.remove('open');
   }
+}
+
+/* =========================================================================
+ * St. Louis Player Card System (Cardinals, Blues, CITY SC, Battlehawks, Ambush)
+ * ========================================================================= */
+var pcState = { teamId: null, idx: -1, reqId: 0, triggerEl: null };
+
+function pcInitials(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function pcNormName(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function pcFmtDate(iso) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var mo = parseInt(m[2], 10) - 1;
+  var dy = parseInt(m[3], 10);
+  if (mo < 0 || mo > 11 || !dy) return '';
+  return months[mo] + ' ' + dy + ', ' + m[1];
+}
+
+function pcStripHtml(raw) {
+  return String(raw || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pcBirthPlaceText(p, item) {
+  if (item && item.hometown) return item.hometown;
+  var bp = p && p.birthPlace;
+  if (!bp) return '';
+  if (typeof bp === 'string') return bp;
+  if (bp.displayText) return bp.displayText;
+  var parts = [bp.city, bp.state || bp.country].filter(Boolean);
+  return parts.join(', ');
+}
+
+function pcPositionLong(team, item, groupName) {
+  var p = item.player || {};
+  if (p.position && (p.position.displayName || p.position.name)) {
+    return p.position.displayName || p.position.name;
+  }
+  if (team.type === 'masl') {
+    var map = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward', 'M/D': 'Midfielder / Defender' };
+    return map[item.pos] || item.pos || groupName || '';
+  }
+  return item.pos || groupName || '';
+}
+
+function pcAvatarUrl(p) {
+  if (!p) return '';
+  if (p.headshot && p.headshot.href) return p.headshot.href;
+  if (typeof p.headshot === 'string' && p.headshot) return p.headshot;
+  if (p.photo && typeof p.photo === 'string') return p.photo;
+  if (p.photo && p.photo.src) return p.photo.src;
+  return '';
+}
+
+var PC_ISO_MAP = {
+  // 3-letter IOC / FIFA / ESPN codes & full country names (lowercase)
+  usa: 'us', 'u.s.a.': 'us', 'united states': 'us', 'united states of america': 'us',
+  can: 'ca', canada: 'ca',
+  mex: 'mx', mexico: 'mx',
+  dom: 'do', 'dominican republic': 'do',
+  pur: 'pr', pri: 'pr', 'puerto rico': 'pr',
+  ven: 've', venezuela: 've',
+  cub: 'cu', cuba: 'cu',
+  pan: 'pa', panama: 'pa',
+  col: 'co', colombia: 'co',
+  bra: 'br', brazil: 'br', brasil: 'br',
+  arg: 'ar', argentina: 'ar',
+  uru: 'uy', uruguay: 'uy',
+  chi: 'cl', chl: 'cl', chile: 'cl',
+  per: 'pe', peru: 'pe',
+  ecu: 'ec', ecuador: 'ec',
+  par: 'py', pry: 'py', paraguay: 'py',
+  bol: 'bo', bolivia: 'bo',
+  crc: 'cr', 'costa rica': 'cr',
+  hon: 'hn', hnd: 'hn', honduras: 'hn',
+  slv: 'sv', 'el salvador': 'sv',
+  gua: 'gt', gtm: 'gt', guatemala: 'gt',
+  nca: 'ni', nic: 'ni', nicaragua: 'ni',
+  jam: 'jm', jamaica: 'jm',
+  tri: 'tt', tto: 'tt', 'trinidad and tobago': 'tt', 'trinidad & tobago': 'tt',
+  cuw: 'cw', curacao: 'cw',
+  abw: 'aw', aru: 'aw', aruba: 'aw',
+  bah: 'bs', bhs: 'bs', bahamas: 'bs',
+  hai: 'ht', hti: 'ht', haiti: 'ht',
+  sui: 'ch', che: 'ch', switzerland: 'ch',
+  ger: 'de', deu: 'de', germany: 'de',
+  fin: 'fi', finland: 'fi',
+  swe: 'se', sweden: 'se',
+  nor: 'no', norway: 'no',
+  den: 'dk', dnk: 'dk', denmark: 'dk',
+  rus: 'ru', russia: 'ru', 'russian federation': 'ru',
+  cze: 'cz', czechia: 'cz', 'czech republic': 'cz',
+  svk: 'sk', slovakia: 'sk',
+  lat: 'lv', lva: 'lv', latvia: 'lv',
+  ltu: 'lt', lithuania: 'lt',
+  est: 'ee', estonia: 'ee',
+  blr: 'by', belarus: 'by',
+  ukr: 'ua', ukraine: 'ua',
+  pol: 'pl', poland: 'pl',
+  aut: 'at', austria: 'at',
+  fra: 'fr', france: 'fr',
+  esp: 'es', spain: 'es',
+  ita: 'it', italy: 'it',
+  por: 'pt', prt: 'pt', portugal: 'pt',
+  ned: 'nl', nld: 'nl', netherlands: 'nl',
+  bel: 'be', belgium: 'be',
+  rou: 'ro', rom: 'ro', romania: 'ro',
+  cro: 'hr', hrv: 'hr', croatia: 'hr',
+  srb: 'rs', serbia: 'rs',
+  slo: 'si', svn: 'si', slovenia: 'si',
+  bih: 'ba', 'bosnia and herzegovina': 'ba', bosnia: 'ba',
+  hun: 'hu', hungary: 'hu',
+  bul: 'bg', bgr: 'bg', bulgaria: 'bg',
+  gre: 'gr', grc: 'gr', greece: 'gr',
+  tur: 'tr', turkey: 'tr', turkiye: 'tr',
+  irl: 'ie', ireland: 'ie', 'republic of ireland': 'ie',
+  isl: 'is', iceland: 'is',
+  gbr: 'gb', uk: 'gb', 'united kingdom': 'gb', 'great britain': 'gb',
+  eng: 'gb-eng', england: 'gb-eng',
+  sco: 'gb-sct', scotland: 'gb-sct',
+  wal: 'gb-wls', wales: 'gb-wls',
+  nir: 'gb-nir', 'northern ireland': 'gb-nir',
+  sen: 'sn', senegal: 'sn',
+  nga: 'ng', ngr: 'ng', nigeria: 'ng',
+  gha: 'gh', ghana: 'gh',
+  cmr: 'cm', cameroon: 'cm',
+  civ: 'ci', 'ivory coast': 'ci', "cote d'ivoire": 'ci',
+  mar: 'ma', morocco: 'ma',
+  egy: 'eg', egypt: 'eg',
+  rsa: 'za', zaf: 'za', 'south africa': 'za',
+  alg: 'dz', dza: 'dz', algeria: 'dz',
+  tun: 'tn', tunisia: 'tn',
+  mli: 'ml', mali: 'ml',
+  cod: 'cd', 'dr congo': 'cd',
+  jpn: 'jp', japan: 'jp',
+  kor: 'kr', 'south korea': 'kr', 'korea republic': 'kr',
+  tpe: 'tw', twn: 'tw', taiwan: 'tw',
+  chn: 'cn', china: 'cn',
+  aus: 'au', australia: 'au',
+  nzl: 'nz', 'new zealand': 'nz',
+  phi: 'ph', phl: 'ph', philippines: 'ph',
+  isr: 'il', israel: 'il',
+  kaz: 'kz', kazakhstan: 'kz',
+  sam: 'ws', wsm: 'ws', samoa: 'ws',
+  asa: 'as', 'american samoa': 'as'
+};
+
+var PC_US_STATES = {
+  al: 1, ak: 1, az: 1, ar: 1, ca: 1, co: 1, ct: 1, de: 1, fl: 1, ga: 1,
+  hi: 1, id: 1, il: 1, in: 1, ia: 1, ks: 1, ky: 1, la: 1, me: 1, md: 1,
+  ma: 1, mi: 1, mn: 1, ms: 1, mo: 1, mt: 1, ne: 1, nv: 1, nh: 1, nj: 1,
+  nm: 1, ny: 1, nc: 1, nd: 1, oh: 1, ok: 1, or: 1, pa: 1, ri: 1, sc: 1,
+  sd: 1, tn: 1, tx: 1, ut: 1, vt: 1, va: 1, wa: 1, wv: 1, wi: 1, wy: 1, dc: 1
+};
+
+var PC_CA_PROVINCES = {
+  ab: 1, bc: 1, mb: 1, nb: 1, nl: 1, ns: 1, nt: 1, nu: 1, on: 1, pe: 1, qc: 1, sk: 1, yt: 1,
+  alberta: 1, 'british columbia': 1, manitoba: 1, 'new brunswick': 1,
+  newfoundland: 1, 'nova scotia': 1, ontario: 1, quebec: 1, saskatchewan: 1
+};
+
+function pcLookupCountryCode(raw) {
+  if (!raw) return '';
+  var norm = String(raw)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+  if (!norm) return '';
+  if (PC_ISO_MAP[norm]) return PC_ISO_MAP[norm];
+  if (norm === 'pr') return 'pr';
+  if (PC_US_STATES[norm]) return 'us';
+  if (PC_CA_PROVINCES[norm]) return 'ca';
+  return '';
+}
+
+function pcCountryFlag(p, item) {
+  p = p || {};
+  var candidates = [];
+  if (p.citizenship) candidates.push(p.citizenship);
+  if (p.citizenshipCountry && p.citizenshipCountry.abbreviation) candidates.push(p.citizenshipCountry.abbreviation);
+  if (p.birthPlace && typeof p.birthPlace === 'object') {
+    if (p.birthPlace.country) candidates.push(p.birthPlace.country);
+    if (p.birthPlace.state) candidates.push(p.birthPlace.state);
+  }
+  var placeText = pcBirthPlaceText(p, item);
+  if (placeText) {
+    var parts = placeText.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    for (var i = parts.length - 1; i >= 0; i--) candidates.push(parts[i]);
+  }
+  for (var j = 0; j < candidates.length; j++) {
+    var code = pcLookupCountryCode(candidates[j]);
+    if (code) {
+      return {
+        code: code,
+        url: 'https://flagcdn.com/' + code + '.svg',
+        label: String(candidates[j])
+      };
+    }
+  }
+  if (p.flag && p.flag.href) {
+    return { code: '', url: p.flag.href, label: p.citizenship || '' };
+  }
+  return null;
+}
+
+function pcProfileUrl(team, p) {
+  if (!p) return '';
+  if (team.type === 'espn' && p.id) {
+    if (team.sport === 'baseball') return 'https://www.espn.com/mlb/player/_/id/' + encodeURIComponent(p.id);
+    if (team.sport === 'hockey') return 'https://www.espn.com/nhl/player/_/id/' + encodeURIComponent(p.id);
+    if (team.sport === 'soccer') return 'https://www.espn.com/soccer/player/_/id/' + encodeURIComponent(p.id);
+  }
+  if (team.type === 'ufl') {
+    return p.slug ? 'https://www.theufl.com/players/' + encodeURIComponent(p.slug) : 'https://www.theufl.com/teams/st-louis/roster';
+  }
+  if (team.type === 'masl') {
+    return 'https://www.maslsoccer.com/stats#/team-roster?team_id=680522';
+  }
+  return '';
+}
+
+function pcFourthVital(team, item) {
+  var p = item.player || {};
+  if (team.id === 'cardinals') {
+    var b = (p.bats && (p.bats.abbreviation || p.bats.displayValue)) || '';
+    var t = (p.throws && (p.throws.abbreviation || p.throws.displayValue)) || '';
+    return { label: 'BATS / THROWS', value: (b || t) ? ((b || '—') + ' / ' + (t || '—')) : '—' };
+  }
+  if (team.id === 'blues') {
+    var h = (p.hand && (p.hand.displayValue || p.hand.abbreviation)) || '';
+    var lbl = item.pos === 'G' ? 'CATCHES' : 'SHOOTS';
+    return { label: lbl, value: h || '—' };
+  }
+  if (team.id === 'citysc') {
+    var nat = p.citizenship || (p.citizenshipCountry && p.citizenshipCountry.abbreviation) || pcBirthPlaceText(p, item);
+    return { label: 'COUNTRY', value: nat || '—' };
+  }
+  if (team.id === 'battlehawks') {
+    return { label: 'COLLEGE', value: item.college || '—' };
+  }
+  if (team.id === 'ambush') {
+    return { label: 'HOMETOWN', value: item.hometown || '—' };
+  }
+  return { label: 'POS', value: item.pos || '—' };
+}
+
+function pcBioItems(team, item, groupName) {
+  var p = item.player || {};
+  var rows = [];
+  var add = function(label, val, full) {
+    if (val != null && String(val).trim() !== '') {
+      rows.push({ label: label, value: String(val).trim(), full: !!full });
+    }
+  };
+
+  var dob = pcFmtDate(p.dateOfBirth || p.birthDate);
+  if (dob) add('Born', dob);
+
+  var bp = pcBirthPlaceText(p, item);
+  if (bp) add(team.type === 'masl' ? 'Hometown' : 'Birthplace', bp);
+
+  if (team.id === 'cardinals') {
+    var b = p.bats && p.bats.displayValue;
+    var th = p.throws && p.throws.displayValue;
+    if (b || th) add('Bats / Throws', (b || '—') + ' / ' + (th || '—'));
+  }
+  if (team.id === 'blues' && p.hand && p.hand.displayValue) {
+    add(item.pos === 'G' ? 'Catches' : 'Shoots', p.hand.displayValue);
+  }
+  if (team.id === 'citysc' && p.citizenship) {
+    add('Nationality', p.citizenship);
+  }
+  if (p.experience && p.experience.years != null) {
+    var yrs = p.experience.years;
+    var expStr = yrs === 0 ? 'Rookie' : (yrs + (yrs === 1 ? ' season' : ' seasons'));
+    if (p.debutYear) expStr += ' · Debut ' + p.debutYear;
+    add('Experience', expStr);
+  } else if (p.debutYear) {
+    add('Pro Debut', String(p.debutYear));
+  }
+  if (p.draft && p.draft.displayText) {
+    add('Draft', p.draft.displayText, true);
+  } else if (p.draft && p.draft.year) {
+    var dBits = [String(p.draft.year)];
+    if (p.draft.round) dBits.push('Rd ' + p.draft.round);
+    if (p.draft.selection) dBits.push('Pick ' + p.draft.selection);
+    add('Draft', dBits.join(' · '));
+  }
+  if (item.college) {
+    var colStr = item.college + (p.collegeConf ? ' (' + p.collegeConf + ')' : '');
+    add('College', colStr, !!p.collegeConf);
+  }
+  if (p.highSchool) add('High School', p.highSchool);
+  if (p.rookieYear) add('Rookie Year', String(p.rookieYear));
+  if (p.previousExperience) add('Previous Experience', pcStripHtml(p.previousExperience), true);
+  if (groupName) add('Roster Group', groupName);
+
+  if (p.injuries && p.injuries.length) {
+    var inj = p.injuries[0];
+    var injTxt = [inj.status, inj.shortComment || inj.longComment].filter(Boolean).join(' — ');
+    if (injTxt) add('Injury Note', injTxt, true);
+  }
+
+  return rows;
+}
+
+function pcRenderTable(headers, rows) {
+  if (!headers || !headers.length || !rows || !rows.length) return '';
+  var h = '<div class="pc-table-wrap"><table class="pc-stat-table"><thead><tr><th>Split</th>';
+  headers.forEach(function(lbl) { h += '<th>' + esc(lbl) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  rows.forEach(function(r) {
+    h += '<tr><td>' + esc(r.label) + '</td>';
+    for (var i = 0; i < headers.length; i++) {
+      var val = r.values[i];
+      h += '<td>' + (val != null && val !== '' ? esc(String(val)) : '&mdash;') + '</td>';
+    }
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function pcRenderKpis(kpis) {
+  if (!kpis || !kpis.length) return '';
+  return '<div class="pc-stat-strip">' + kpis.map(function(k) {
+    return '<div><div class="pc-stat-kpi-val">' + esc(String(k.value)) + '</div>' +
+      '<div class="pc-stat-kpi-lbl">' + esc(k.label) + '</div></div>';
+  }).join('') + '</div>';
+}
+
+function pcPickCols(labels, values, preferred) {
+  var out = [];
+  preferred.forEach(function(lbl) {
+    var idx = -1;
+    for (var i = 0; i < labels.length; i++) {
+      if (String(labels[i] || '').toUpperCase() === lbl.toUpperCase()) { idx = i; break; }
+    }
+    if (idx !== -1 && values[idx] != null && values[idx] !== '' && values[idx] !== '-') {
+      out.push({ label: labels[idx], value: values[idx] });
+    }
+  });
+  return out;
+}
+
+function pcParseEspnOverview(team, item, ov) {
+  var st = ov && ov.statistics;
+  if (!st || !Array.isArray(st.labels) || !st.labels.length || !Array.isArray(st.splits) || !st.splits.length) {
+    return null;
+  }
+  var labels = st.labels;
+  var splits = st.splits.filter(function(sp) { return sp && Array.isArray(sp.stats) && sp.stats.length; });
+  if (!splits.length) return null;
+
+  var reg = splits.find(function(sp) { return /regular/i.test(sp.displayName || ''); }) || splits[0];
+  var kpis = [];
+  if (team.id === 'cardinals') {
+    var isP = /pitch/i.test(st.displayName || '') || ['P', 'SP', 'RP'].indexOf(item.pos) !== -1;
+    kpis = pcPickCols(labels, reg.stats, isP ? ['ERA', 'W', 'IP', 'K', 'SV', 'WHIP', 'GP', 'ER'] : ['AVG', 'HR', 'RBI', 'OPS', 'H', 'R', 'GP']).slice(0, 5);
+  } else if (team.id === 'blues') {
+    var isG = item.pos === 'G';
+    kpis = pcPickCols(labels, reg.stats, isG ? ['GP', 'WINS', 'W', 'GAA', 'SV%', 'SO'] : ['GP', 'G', 'A', 'PTS', '+/-']).slice(0, 5);
+    kpis = kpis.map(function(k) { return k.label === 'WINS' ? { label: 'W', value: k.value } : k; });
+  } else {
+    kpis = pcPickCols(labels, reg.stats, ['STRT', 'G', 'A', 'SV', 'CS', 'GA', 'SHOT', 'SOG']).slice(0, 5);
+  }
+
+  var maxCols = Math.min(labels.length, 14);
+  var sliceLabels = labels.slice(0, maxCols);
+  var rows = splits.slice(0, 4).map(function(sp) {
+    return { label: sp.displayName || 'Season', values: sp.stats.slice(0, maxCols) };
+  });
+  return {
+    seasonLabel: st.displayName || 'Season Stats',
+    kpis: kpis,
+    headers: sliceLabels,
+    rows: rows
+  };
+}
+
+function pcParseEspnWithSummary(team, item, athleteData, ovData) {
+  var a = athleteData && athleteData.athlete;
+  var sum = a && a.statsSummary;
+  var kpis = [];
+  var sumLabel = (sum && sum.displayName) ? sum.displayName.replace(/\s+Stats$/i, '') : '';
+  if (sum && Array.isArray(sum.statistics)) {
+    sum.statistics.forEach(function(s) {
+      if (s && s.displayValue != null && s.displayValue !== '') {
+        kpis.push({ label: s.abbreviation || s.shortDisplayName || s.displayName, value: s.displayValue });
+      }
+    });
+  }
+  var ov = pcParseEspnOverview(team, item, ovData);
+  if (!kpis.length && ov && ov.kpis.length) kpis = ov.kpis;
+  if (!kpis.length && (!ov || !ov.rows.length)) return null;
+  var seasonLabel = sumLabel || (ov && ov.seasonLabel) || (team.id === 'citysc' ? 'MLS Stats' : 'Season Stats');
+  return {
+    seasonLabel: seasonLabel,
+    kpis: kpis.slice(0, 5),
+    headers: ov ? ov.headers : [],
+    rows: ov ? ov.rows : []
+  };
+}
+
+function pcExtractUflStatPayload(seasonTitle, statsObj, gp, gs) {
+  if (!statsObj) return null;
+  var games = Number(statsObj.games_played || gp || 0);
+  var starts = Number(statsObj.games_started || gs || 0);
+  var kpis = [];
+  var headers = ['GP', 'GS'];
+  var vals = [String(games), String(starts)];
+
+  var pushStat = function(lbl, v, asKpi) {
+    headers.push(lbl);
+    vals.push(String(v));
+    if (asKpi && kpis.length < 5) kpis.push({ label: lbl, value: v });
+  };
+
+  if (games > 0) kpis.push({ label: 'GP', value: games });
+
+  var pass = statsObj.passing;
+  if (pass && Number(pass.attempts || 0) > 0) {
+    pushStat('CMP', pass.completions || 0, false);
+    pushStat('ATT', pass.attempts || 0, false);
+    pushStat('YDS', pass.yards || 0, true);
+    pushStat('TD', pass.touchdowns || 0, true);
+    pushStat('INT', pass.interceptions || 0, true);
+    if (pass.rating != null) pushStat('RTG', Number(pass.rating).toFixed(1), true);
+  }
+  var rush = statsObj.rushing;
+  if (rush && Number(rush.attempts || 0) > 0) {
+    pushStat('CAR', rush.attempts || 0, true);
+    pushStat('RUSH YD', rush.yards || 0, true);
+    if (rush.avg_yards != null) pushStat('AVG', Number(rush.avg_yards).toFixed(1), false);
+    pushStat('RUSH TD', rush.touchdowns || 0, true);
+  }
+  var rec = statsObj.receiving;
+  if (rec && (Number(rec.receptions || 0) > 0 || Number(rec.targets || 0) > 0)) {
+    pushStat('REC', rec.receptions || 0, true);
+    pushStat('TGT', rec.targets || 0, false);
+    pushStat('REC YD', rec.yards || 0, true);
+    pushStat('REC TD', rec.touchdowns || 0, true);
+  }
+  var def = statsObj.defense;
+  if (def) {
+    var tkl = Number(def.combined || def.tackles || 0) + Number(def.sp_tackles || 0);
+    var sacks = Number(def.sacks || 0);
+    var ints = Number(def.interceptions || 0);
+    var pd = Number(def.passes_defended || 0);
+    var tfl = Number(def.tloss || 0);
+    if (tkl > 0 || sacks > 0 || ints > 0 || pd > 0 || tfl > 0) {
+      pushStat('TKL', tkl, true);
+      if (tfl > 0) pushStat('TFL', tfl, true);
+      if (sacks > 0) pushStat('SACK', sacks, true);
+      if (ints > 0) pushStat('INT', ints, true);
+      if (pd > 0) pushStat('PD', pd, true);
+    }
+  }
+  var fg = statsObj.field_goals;
+  if (fg && Number(fg.attempts || 0) > 0) {
+    pushStat('FG', (fg.made || 0) + '/' + (fg.attempts || 0), true);
+    if (fg.longest) pushStat('LNG', fg.longest, true);
+  }
+  var pt = statsObj.punts;
+  if (pt && Number(pt.attempts || 0) > 0) {
+    pushStat('PUNTS', pt.attempts || 0, true);
+    if (pt.avg_yards != null) pushStat('AVG', Number(pt.avg_yards).toFixed(1), true);
+    if (pt.inside20 != null) pushStat('IN20', pt.inside20, true);
+    if (pt.longest) pushStat('LNG', pt.longest, false);
+  }
+  var kr = statsObj.kick_returns;
+  if (kr && Number(kr.returns || 0) > 0) {
+    pushStat('KR', kr.returns || 0, false);
+    pushStat('KR YD', kr.yards || 0, true);
+  }
+  if (games === 0 && headers.length <= 2) return null;
+  return {
+    seasonLabel: (seasonTitle ? seasonTitle + ' UFL' : 'UFL') + ' Stats',
+    kpis: kpis.slice(0, 5),
+    headers: headers,
+    rows: [{ label: seasonTitle || 'UFL', values: vals }]
+  };
+}
+
+async function fetchUflHistoricalStatsMap() {
+  if (UFL_HIST_STATS_CACHE) return UFL_HIST_STATS_CACHE;
+  if (UFL_HIST_STATS_PROMISE) return UFL_HIST_STATS_PROMISE;
+  UFL_HIST_STATS_PROMISE = (async function() {
+    var map = {};
+    try {
+      var listResp = await STL.shared.fetchWithTimeout('https://www.theufl.com/api/rosters?filter[team_id]=1&include=season', 8000);
+      if (!listResp.ok) return map;
+      var list = (await listResp.json()).data || [];
+      var reg = list
+        .filter(function(r) { return String(r.team_id) === '1' && r.season && r.season.title && r.season.title.indexOf('Postseason') === -1; })
+        .sort(function(a, b) { return new Date(b.season.start_date) - new Date(a.season.start_date); });
+      // Fetch up to 2 most recent completed Battlehawks seasons (e.g. 2026 & 2025)
+      var past = reg.slice(1, 3);
+      for (var i = 0; i < past.length; i++) {
+        var r = past[i];
+        var yr = r.season ? r.season.title : '';
+        try {
+          var dResp = await STL.shared.fetchWithTimeout('https://www.theufl.com/api/rosters/' + r.id + '?include=visiblePlayerRosters.player', 8000);
+          if (!dResp.ok) continue;
+          var prs = ((await dResp.json()).data || {}).visible_player_rosters || [];
+          prs.forEach(function(pr) {
+            var p = pr.player || {};
+            var k = pcNormName(p.full_name);
+            if (!k || map[k]) return;
+            var parsed = pcExtractUflStatPayload(yr, pr.statistics, pr.games_played, pr.games_started);
+            if (parsed) map[k] = parsed;
+          });
+        } catch (e) {}
+      }
+    } catch (e) {}
+    UFL_HIST_STATS_CACHE = map;
+    return map;
+  })();
+  return UFL_HIST_STATS_PROMISE;
+}
+
+async function fetchAmbushPlayerStats(item) {
+  if (!AMBUSH_STATS_CACHE) {
+    try {
+      var data = await STL.shared.fetchAmbush({ need: ['roster', 'stats'] });
+      if (data && data.teamStats) {
+        AMBUSH_STATS_CACHE = { seasonName: data.seasonName || '', teamStats: data.teamStats };
+      }
+    } catch (e) {}
+  }
+  if (!AMBUSH_STATS_CACHE || !AMBUSH_STATS_CACHE.teamStats) return null;
+  var ts = AMBUSH_STATS_CACHE.teamStats;
+  var sName = AMBUSH_STATS_CACHE.seasonName ? AMBUSH_STATS_CACHE.seasonName + ' MASL' : 'MASL Season';
+  var key = pcNormName(item.player && item.player.displayName);
+  var isGoalie = item.pos === 'G';
+
+  if (isGoalie && Array.isArray(ts.goalies)) {
+    var g = ts.goalies.find(function(x) { return pcNormName(x.name) === key; });
+    if (g) {
+      return {
+        seasonLabel: sName,
+        kpis: [
+          { label: 'GP', value: g.gp != null ? g.gp : 0 },
+          { label: 'W–L', value: (g.w || 0) + '–' + (g.l || 0) },
+          { label: 'GAA', value: g.gaa || '0.00' },
+          { label: 'SV', value: g.sv != null ? g.sv : 0 },
+          { label: 'SV%', value: g.svPct || '.000' }
+        ],
+        headers: ['GP', 'GS', 'W', 'L', 'OTL', 'SA', 'GA', 'SV', 'SV%', 'GAA', 'MP'],
+        rows: [{ label: 'Regular', values: [g.gp, g.gs, g.w, g.l, g.otl, g.sa, g.ga, g.sv, g.svPct, g.gaa, g.mp] }]
+      };
+    }
+  }
+  if (Array.isArray(ts.skaters)) {
+    var sk = ts.skaters.find(function(x) { return pcNormName(x.name) === key; });
+    if (sk) {
+      return {
+        seasonLabel: sName,
+        kpis: [
+          { label: 'GP', value: sk.gp != null ? sk.gp : 0 },
+          { label: 'G', value: sk.g != null ? sk.g : 0 },
+          { label: 'A', value: sk.a != null ? sk.a : 0 },
+          { label: 'PTS', value: sk.pts != null ? sk.pts : 0 },
+          { label: 'SH', value: sk.shots != null ? sk.shots : 0 }
+        ],
+        headers: ['GP', 'G', 'A', 'PTS', 'PPG/G', 'SH', 'S%', 'PP', 'SHG', 'GWG', 'BS', 'PIM'],
+        rows: [{ label: 'Regular', values: [sk.gp, sk.g, sk.a, sk.pts, sk.ppga, sk.shots, sk.sPct, sk.ppg, sk.shg, sk.gwg, sk.bs, sk.pim] }]
+      };
+    }
+  }
+  return null;
+}
+
+async function fetchPlayerCardStats(team, item) {
+  var p = item.player || {};
+  var cacheKey = team.id + '|' + (p.id || pcNormName(p.displayName));
+  if (Object.prototype.hasOwnProperty.call(PLAYER_STATS_CACHE, cacheKey)) {
+    return PLAYER_STATS_CACHE[cacheKey];
+  }
+  var result = null;
+  try {
+    if (team.type === 'espn' && p.id) {
+      if (team.sport === 'soccer' || team.sport === 'baseball') {
+        var baseUrl = team.sport === 'soccer'
+          ? 'https://site.web.api.espn.com/apis/common/v3/sports/soccer/athletes/' + encodeURIComponent(p.id)
+          : 'https://site.web.api.espn.com/apis/common/v3/sports/' + team.sport + '/' + team.slug + '/athletes/' + encodeURIComponent(p.id);
+        var r1 = STL.shared.fetchWithTimeout(baseUrl, 7000)
+          .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+        var r2 = STL.shared.fetchWithTimeout(baseUrl + '/overview', 7000)
+          .then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+        var pair = await Promise.all([r1, r2]);
+        result = pcParseEspnWithSummary(team, item, pair[0], pair[1]);
+      } else {
+        var ovUrl = 'https://site.web.api.espn.com/apis/common/v3/sports/' + team.sport + '/' + team.slug + '/athletes/' + encodeURIComponent(p.id) + '/overview';
+        var resp = await STL.shared.fetchWithTimeout(ovUrl, 7000);
+        if (resp.ok) {
+          result = pcParseEspnOverview(team, item, await resp.json());
+        }
+      }
+    } else if (team.type === 'ufl') {
+      result = pcExtractUflStatPayload(p.uflSeason, p.uflStats, p.uflGp, p.uflGs);
+      if (!result) {
+        var histMap = await fetchUflHistoricalStatsMap();
+        result = histMap[pcNormName(p.displayName)] || null;
+      }
+    } else if (team.type === 'masl') {
+      result = await fetchAmbushPlayerStats(item);
+    }
+  } catch (e) {
+    result = null;
+  }
+  PLAYER_STATS_CACHE[cacheKey] = result;
+  return result;
+}
+
+function renderPlayerCard(teamId, idx) {
+  var team = TEAM_BY_ID[teamId];
+  var list = ROSTER_STORE[teamId];
+  if (!team || !team.stlCard || !list || !list[idx]) return;
+
+  pcState.teamId = teamId;
+  pcState.idx = idx;
+  var reqId = ++pcState.reqId;
+
+  var entry = list[idx];
+  var item = entry.item;
+  var p = item.player || {};
+  var name = p.displayName || p.full_name || '';
+
+  var sheet = document.getElementById('playerCardSheet');
+  sheet.setAttribute('data-team', team.id);
+
+  // Avatar + home country flag backdrop (with zero-broken-image fallback)
+  var avatarEl = document.getElementById('pcAvatar');
+  var headFlagEl = document.getElementById('pcHeadFlag');
+  var imgUrl = safeUrl(pcAvatarUrl(p));
+  var flagInfo = pcCountryFlag(p, item);
+  var flagUrl = flagInfo ? safeUrl(flagInfo.url) : '';
+  var inits = pcInitials(name);
+
+  if (headFlagEl) {
+    headFlagEl.innerHTML = flagUrl
+      ? '<img src="' + esc(flagUrl) + '" alt="" referrerpolicy="no-referrer">'
+      : '';
+    var hfImg = headFlagEl.querySelector('img');
+    if (hfImg) {
+      hfImg.addEventListener('error', function() { headFlagEl.innerHTML = ''; });
+    }
+  }
+
+  var flagLayerHtml = flagUrl
+    ? '<img class="pc-avatar-flag" src="' + esc(flagUrl) + '" alt="" aria-hidden="true" referrerpolicy="no-referrer">'
+    : '';
+
+  avatarEl.classList.toggle('has-flag', !!flagUrl);
+  if (imgUrl) {
+    avatarEl.classList.remove('is-fallback');
+    avatarEl.innerHTML = flagLayerHtml +
+      '<img class="pc-avatar-img" src="' + esc(imgUrl) + '" alt="' + esc(name) + '" referrerpolicy="no-referrer">';
+    var img = avatarEl.querySelector('img.pc-avatar-img');
+    if (img) {
+      img.addEventListener('error', function() {
+        avatarEl.classList.add('is-fallback');
+        var existingFlag = avatarEl.querySelector('img.pc-avatar-flag');
+        avatarEl.innerHTML = (existingFlag ? existingFlag.outerHTML : '') +
+          '<span class="pc-avatar-fallback">' + esc(inits) + '</span>';
+      });
+    }
+  } else {
+    avatarEl.classList.add('is-fallback');
+    avatarEl.innerHTML = flagLayerHtml +
+      '<span class="pc-avatar-fallback">' + esc(inits) + '</span>';
+  }
+  var avFlagImg = avatarEl.querySelector('img.pc-avatar-flag');
+  if (avFlagImg) {
+    avFlagImg.addEventListener('error', function() {
+      avFlagImg.remove();
+      avatarEl.classList.remove('has-flag');
+    });
+  }
+
+  // Header kicker & name
+  var posLong = pcPositionLong(team, item, entry.groupName);
+  var kickerParts = [team.name];
+  if (item.jersey) kickerParts.push('#' + item.jersey);
+  if (posLong) kickerParts.push(posLong);
+  document.getElementById('pcKicker').textContent = kickerParts.join(' · ');
+  document.getElementById('pcName').textContent = name;
+
+  // Subline (status / debut / hometown quick summary)
+  var subEl = document.getElementById('pcSubline');
+  var subBits = [];
+  var stName = (p.status && (p.status.name || p.status.type)) || (typeof p.status === 'string' ? p.status : '');
+  if (stName && !/^active$/i.test(stName)) {
+    subBits.push('<span class="pc-status-warn">' + esc(stName) + '</span>');
+  } else if (stName) {
+    subBits.push('Active');
+  }
+  var bpShort = pcBirthPlaceText(p, item);
+  if (bpShort) subBits.push(esc(bpShort));
+  if (p.experience && p.experience.years != null) {
+    subBits.push(p.experience.years === 0 ? 'Rookie' : 'Yr ' + (p.experience.years + 1));
+  }
+  subEl.innerHTML = subBits.join(' &middot; ');
+
+  // 4-cell Vitals Strip (Height, Weight, Age, 4th sport vital)
+  var v4 = pcFourthVital(team, item);
+  var htRaw = item.htIn != null ? fmtHtIn(item.htIn) : (item.ht && item.ht !== '&mdash;' ? pcStripHtml(item.ht) : '');
+  var htVal = htRaw || '—';
+  var wtRaw = item.wtLb != null ? (String(Math.round(item.wtLb)) + ' lbs') : (item.wt && item.wt !== '&mdash;' ? pcStripHtml(item.wt) : '');
+  var wtVal = wtRaw ? (wtRaw.indexOf('lb') !== -1 ? wtRaw : wtRaw + ' lbs') : '—';
+  var ageVal = p.age != null ? String(p.age) : '—';
+
+  var vitalsHtml = '<div class="pc-vitals">' +
+    '<div class="pc-vital"><div class="pc-vital-lbl">HEIGHT</div><div class="pc-vital-val">' + esc(htVal) + '</div></div>' +
+    '<div class="pc-vital"><div class="pc-vital-lbl">WEIGHT</div><div class="pc-vital-val">' + esc(wtVal) + '</div></div>' +
+    '<div class="pc-vital"><div class="pc-vital-lbl">AGE</div><div class="pc-vital-val">' + esc(ageVal) + '</div></div>' +
+    '<div class="pc-vital"><div class="pc-vital-lbl">' + esc(v4.label) + '</div><div class="pc-vital-val" title="' + esc(v4.value) + '">' + esc(v4.value) + '</div></div>' +
+  '</div>';
+
+  // Stats placeholder (filled async)
+  var statsHtml = '<section class="pc-sec">' +
+    '<div class="pc-sec-head"><div class="pc-sec-title">Stats</div><div class="pc-sec-meta" id="pcStatMeta"></div></div>' +
+    '<div id="pcStatsSlot"><div class="pc-stat-loading">Loading stats...</div></div>' +
+  '</section>';
+
+  // Bio & Background
+  var bioRows = pcBioItems(team, item, entry.groupName);
+  var bioHtml = '';
+  var bioText = p.biography ? pcStripHtml(p.biography) : '';
+  var extUrl = safeUrl(pcProfileUrl(team, p));
+  if (bioRows.length || bioText || extUrl) {
+    bioHtml = '<section class="pc-sec">' +
+      '<div class="pc-sec-head"><div class="pc-sec-title">Player Profile</div></div>' +
+      (bioRows.length ? '<div class="pc-bio-grid">' + bioRows.map(function(r) {
+        return '<div class="pc-bio-item' + (r.full ? ' full' : '') + '">' +
+          '<div class="pc-bio-lbl">' + esc(r.label) + '</div>' +
+          '<div class="pc-bio-val">' + esc(r.value) + '</div>' +
+        '</div>';
+      }).join('') + '</div>' : '') +
+      (bioText ? '<div class="pc-bio-note">' + esc(bioText) + '</div>' : '') +
+      (extUrl ? '<a class="pc-ext-link" href="' + esc(extUrl) + '" target="_blank" rel="noopener noreferrer">Open full profile &rarr;</a>' : '') +
+    '</section>';
+  }
+
+  var bodyEl = document.getElementById('pcBody');
+  bodyEl.innerHTML = vitalsHtml + statsHtml + bioHtml;
+  bodyEl.scrollTop = 0;
+
+  // Footer prev/next controls
+  document.getElementById('pcCounter').textContent = (idx + 1) + ' of ' + list.length;
+  document.getElementById('pcPrevBtn').disabled = idx <= 0;
+  document.getElementById('pcNextBtn').disabled = idx >= list.length - 1;
+
+  // Load live stats
+  fetchPlayerCardStats(team, item).then(function(payload) {
+    if (pcState.reqId !== reqId) return;
+    var slot = document.getElementById('pcStatsSlot');
+    var meta = document.getElementById('pcStatMeta');
+    if (!slot) return;
+    if (!payload) {
+      if (meta) meta.textContent = '';
+      slot.innerHTML = '<div class="pc-stat-empty">No season stats recorded yet for this player.</div>';
+      return;
+    }
+    if (meta) meta.textContent = payload.seasonLabel || '';
+    var inner = pcRenderKpis(payload.kpis) + pcRenderTable(payload.headers, payload.rows);
+    slot.innerHTML = inner || '<div class="pc-stat-empty">No season stats recorded yet for this player.</div>';
+  });
+}
+
+function openPlayerCard(teamId, idx, triggerEl) {
+  var team = TEAM_BY_ID[teamId];
+  if (!team || !team.stlCard) return;
+  pcState.triggerEl = triggerEl || document.activeElement;
+  renderPlayerCard(teamId, idx);
+  var bd = document.getElementById('playerCardBackdrop');
+  bd.classList.add('open');
+  bd.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  var closeBtn = document.getElementById('pcCloseBtn');
+  if (closeBtn) closeBtn.focus();
+}
+
+function closePlayerCard() {
+  var bd = document.getElementById('playerCardBackdrop');
+  if (!bd || !bd.classList.contains('open')) return;
+  bd.classList.remove('open');
+  bd.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  pcState.reqId++;
+  var focusTarget = pcState.triggerEl && pcState.triggerEl.isConnected
+    ? pcState.triggerEl
+    : (pcState.teamId != null && pcState.idx >= 0
+      ? document.querySelector('tr[data-card-team="' + pcState.teamId + '"][data-card-idx="' + pcState.idx + '"]')
+      : null);
+  if (focusTarget && typeof focusTarget.focus === 'function') {
+    focusTarget.focus();
+  }
+  pcState.triggerEl = null;
+}
+
+if (!window._playerCardWired) {
+  window._playerCardWired = true;
+  var bdEl = document.getElementById('playerCardBackdrop');
+  bdEl.addEventListener('click', function(e) {
+    if (e.target === bdEl) closePlayerCard();
+  });
+  document.getElementById('pcCloseBtn').addEventListener('click', closePlayerCard);
+  document.getElementById('pcPrevBtn').addEventListener('click', function() {
+    if (pcState.teamId && pcState.idx > 0) renderPlayerCard(pcState.teamId, pcState.idx - 1);
+  });
+  document.getElementById('pcNextBtn').addEventListener('click', function() {
+    var list = pcState.teamId ? ROSTER_STORE[pcState.teamId] : null;
+    if (list && pcState.idx < list.length - 1) renderPlayerCard(pcState.teamId, pcState.idx + 1);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (!bdEl.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePlayerCard();
+    } else if (e.key === 'ArrowLeft' && pcState.teamId && pcState.idx > 0) {
+      e.preventDefault();
+      renderPlayerCard(pcState.teamId, pcState.idx - 1);
+    } else if (e.key === 'ArrowRight' && pcState.teamId) {
+      var list = ROSTER_STORE[pcState.teamId];
+      if (list && pcState.idx < list.length - 1) {
+        e.preventDefault();
+        renderPlayerCard(pcState.teamId, pcState.idx + 1);
+      }
+    }
+  });
 }
 
 async function loadRosters() {
@@ -629,15 +2048,33 @@ async function loadRosters() {
 window._rosterOpen = window._rosterOpen || {};
 if (!window._rosterToggleWired) {
   window._rosterToggleWired = true;
-  document.getElementById('rostersContent').addEventListener('click', function(e) {
+  var rcEl = document.getElementById('rostersContent');
+  rcEl.addEventListener('click', function(e) {
     var btn = e.target && e.target.closest ? e.target.closest('[data-roster]') : null;
-    if (!btn) return;
-    var card = btn.closest('.roster-section');
-    if (!card) return;
-    var open = card.classList.toggle('open');
-    btn.textContent = open ? '\u2013 close' : '+ details';
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    window._rosterOpen[btn.getAttribute('data-roster')] = open;
+    if (btn) {
+      var card = btn.closest('.roster-section');
+      if (!card) return;
+      var open = card.classList.toggle('open');
+      btn.textContent = open ? '\u2013 close' : '+ details';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      window._rosterOpen[btn.getAttribute('data-roster')] = open;
+      return;
+    }
+    var row = e.target && e.target.closest ? e.target.closest('tr[data-card-team]') : null;
+    if (row) {
+      var tid = row.getAttribute('data-card-team');
+      var idx = parseInt(row.getAttribute('data-card-idx'), 10);
+      if (tid && !isNaN(idx)) openPlayerCard(tid, idx, row);
+    }
+  });
+  rcEl.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var row = e.target && e.target.closest ? e.target.closest('tr[data-card-team]') : null;
+    if (!row) return;
+    e.preventDefault();
+    var tid = row.getAttribute('data-card-team');
+    var idx = parseInt(row.getAttribute('data-card-idx'), 10);
+    if (tid && !isNaN(idx)) openPlayerCard(tid, idx, row);
   });
 }
 
