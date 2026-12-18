@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/theme.css?v=20261210a">
 <link rel="stylesheet" href="css/dashboard.css?v=20261210a">
 <link rel="stylesheet" href="css/nav.css?v=20261205e">
+<link rel="stylesheet" href="css/calendar.css?v=20261218a">
 </head>
 <body class="themed">
 <script src="js/theme.js?v=20261205e"></script>
@@ -99,6 +100,16 @@
   <section class="other-logo-grid logo-grid-3" id="logoGrid" aria-label="St. Louis teams"></section>
   <div class="other-prompt" id="otherPrompt">Tap a logo to view team info</div>
   <main class="cards other-cards-stage" id="cardGrid" aria-live="polite"></main>
+
+  <div class="divider" aria-hidden="true">
+    <svg width="34" height="14" viewBox="0 0 34 14">
+      <path d="M1,2 C10,2 12,6 17,6 C22,6 24,2 33,2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M1,12 C10,12 12,8 17,8 C22,8 24,12 33,12" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M17,6 L17,8" stroke="currentColor" stroke-width="1.6"/>
+    </svg>
+    <span>SCHEDULE</span>
+  </div>
+  <section id="scheduleCalendar" data-scope="dashboard" aria-label="St. Louis team schedule calendar"></section>
 
   <div class="skyline-foot" aria-hidden="true">
     <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
@@ -363,15 +374,17 @@
   </div>
 </div>
 
-<script src="js/shared.js?v=20261205e"></script>
+<script src="js/shared.js?v=20261218a"></script>
 <script src="js/config.js?v=20261210a"></script>
 <script src="js/utils.js?v=20261205e"></script>
 <script src="js/toggle.js?v=20261205e"></script>
-<script src="js/render.js?v=20261210b"></script>
+<script src="js/render.js?v=20261218a"></script>
 <script src="js/api.js?v=20261210a"></script>
-<script src="js/dashboard.js?v=20261210a"></script>
+<script src="js/calendar.js?v=20261218a"></script>
+<script src="js/dashboard.js?v=20261218a"></script>
 <script>
 STL.dashboard.init();
+if (window.STL && STL.calendar && STL.calendar.init) STL.calendar.init();
 document.getElementById('refreshBtn').addEventListener('click', function() { STL.dashboard.refresh(true); });
 document.getElementById('shareBtn').addEventListener('click', async function() {
   var url = location.href, title = document.title;

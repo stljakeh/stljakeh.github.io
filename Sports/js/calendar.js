@@ -1,0 +1,920 @@
+window.STL = window.STL || {};
+
+(function() {
+  var MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  var SHORT_TAG = {
+    cardinals: 'STL',
+    blues: 'BLU',
+    'city-sc': 'CTY',
+    battlehawks: 'BH',
+    ambush: 'AMB',
+    'gateway-gold': 'GG',
+    steelers: 'PIT',
+    bayern: 'FCB',
+    forest: 'NFO',
+    grampus: 'NAG',
+    kholood: 'KHO',
+    usmnt: 'USA',
+    germany: 'GER',
+    cougars: 'MBB',
+    'cougars-soccer': 'MSOC',
+    'cougars-hockey': 'ACH'
+  };
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function toLocalIso(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function parseIsoDateLocal(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 12, 0, 0);
+  }
+
+  function formatMonthKey(y, m0) {
+    return y + '-' + pad2(m0 + 1);
+  }
+
+  function parseMonthKey(key) {
+    var p = String(key || '').split('-');
+    return { y: parseInt(p[0], 10), m: parseInt(p[1], 10) - 1 };
+  }
+
+  function formatMonthLabel(y, m0) {
+    return MONTHS[m0] + ' ' + y;
+  }
+
+  function formatAgendaHeading(iso) {
+    var d = parseIsoDateLocal(iso);
+    if (!d || !isFinite(d)) return iso;
+    return d.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  }
+
+  function formatTimeShort(isoStr) {
+    if (!isoStr) return '';
+    var d = new Date(isoStr);
+    if (!isFinite(d)) return '';
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function formatTimeWithTz(isoStr) {
+    if (!isoStr) return '';
+    var d = new Date(isoStr);
+    if (!isFinite(d)) return '';
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  }
+
+  function scoreValue(s) {
+    if (s == null) return '';
+    if (typeof s === 'string' || typeof s === 'number') return String(s);
+    if (s.displayValue != null) return String(s.displayValue);
+    if (s.value != null) return String(s.value);
+    return '';
+  }
+
+  function oppShortFallback(opp) {
+    if (!opp) return 'OPP';
+    if (opp.abbreviation) return String(opp.abbreviation).toUpperCase().slice(0, 4);
+    var nm = String(opp.displayName || '').trim();
+    if (!nm) return 'OPP';
+    return nm.split(/\s+/)[0].slice(0, 3).toUpperCase();
+  }
+
+  function isOvertimeDetail(comp) {
+    try {
+      var t = (comp && comp.status && comp.status.type) || {};
+      var hay = [t.detail, t.shortDetail, t.altDetail].filter(Boolean).join(' ');
+      return /(^|[\/\s])(OT|SO)\b|shootout/i.test(hay);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function teamLabelForTab(t) {
+    return t.tileName || t.heroName || t.name;
+  }
+
+  function normalizeEspnEvents(team, events) {
+    if (!Array.isArray(events) || !events.length) return [];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      if (!ev || !ev.competitions || !ev.competitions[0]) continue;
+      var evId = ev.id != null ? String(ev.id) : (String(ev.date || '') + '-' + i);
+      if (seen[evId]) continue;
+      seen[evId] = true;
+      var comp = ev.competitions[0];
+      var comps = comp.competitors || [];
+      var ha = comps.find(function(c) { return c.team && String(c.team.id) === String(team.id); });
+      var opp = comps.find(function(c) { return c.team && String(c.team.id) !== String(team.id); });
+      if (!ha || !opp) continue;
+      var dtRaw = comp.date || ev.date;
+      var d = new Date(dtRaw);
+      if (!isFinite(d)) continue;
+      var iso = toLocalIso(d);
+      var st = (comp.status && comp.status.type) || {};
+      var state = st.state || 'pre';
+      var isFinal = st.completed === true || state === 'post';
+      var isLive = state === 'in';
+      var isHome = ha.homeAway === 'home';
+      var ourScore = scoreValue(ha.score);
+      var oppScore = scoreValue(opp.score);
+      var result = '';
+      var resultCls = '';
+      if (isFinal && ourScore !== '' && oppScore !== '') {
+        if (ha.winner === true) {
+          result = 'W';
+          resultCls = 'win';
+        } else if (opp.winner === true) {
+          var isOt = team.sport === 'hockey' && isOvertimeDetail(comp);
+          result = isOt ? 'OTL' : 'L';
+          resultCls = 'loss';
+        } else {
+          result = 'D';
+          resultCls = 'draw';
+        }
+      }
+      var broadcasts = '';
+      if (Array.isArray(comp.broadcasts) && comp.broadcasts.length) {
+        var bNames = [];
+        comp.broadcasts.forEach(function(b) {
+          var nm = (b && b.media && b.media.shortName) || (b && Array.isArray(b.names) ? b.names[0] : '');
+          if (nm && bNames.indexOf(nm) === -1) bNames.push(nm);
+        });
+        broadcasts = bNames.slice(0, 2).join(', ');
+      }
+      var venue = comp.venue && (comp.venue.fullName || comp.venue.shortName) ? String(comp.venue.fullName || comp.venue.shortName) : '';
+      var seasonName = (ev.seasonType && ev.seasonType.name) || (comp.seasonType && comp.seasonType.name) || '';
+      var note = /playoff|postseason|semifinal|final|cup|round one|knockout/i.test(seasonName) && !/regular season/i.test(seasonName)
+        ? seasonName
+        : '';
+
+      out.push({
+        id: team.cardClass + '-' + evId,
+        teamClass: team.cardClass,
+        teamName: teamLabelForTab(team),
+        shortTag: SHORT_TAG[team.cardClass] || team.icon || teamLabelForTab(team).slice(0, 3).toUpperCase(),
+        league: team.league,
+        date: iso,
+        datetime: dtRaw,
+        hasTime: true,
+        isHome: isHome,
+        oppAbbr: oppShortFallback(opp.team),
+        oppName: (opp.team && (opp.team.displayName || opp.team.shortDisplayName)) || oppShortFallback(opp.team),
+        isFinal: isFinal,
+        isLive: isLive,
+        statusDetail: st.shortDetail || st.detail || '',
+        ourScore: ourScore,
+        oppScore: oppScore,
+        result: result,
+        resultCls: resultCls,
+        venue: venue,
+        broadcasts: broadcasts,
+        note: note
+      });
+    }
+    return out;
+  }
+
+  function normalizePslGames(team) {
+    var sched = team.pslSchedule || {};
+    var games = Array.isArray(sched.games) ? sched.games : [];
+    var oppMap = sched.opponents || {};
+    return games.map(function(g, i) {
+      var oi = oppMap[g.opp] || { abbr: g.opp, name: g.opp };
+      var subNote = g.note || '';
+      var venue = g.home ? (sched.homeVenue || 'St. Louis (Venue TBA)') : ('at ' + oi.name);
+      return {
+        id: team.cardClass + '-' + g.date + '-' + i,
+        teamClass: team.cardClass,
+        teamName: teamLabelForTab(team),
+        shortTag: SHORT_TAG[team.cardClass] || 'GG',
+        league: team.league,
+        date: g.date,
+        datetime: g.datetime || '',
+        hasTime: !!g.datetime,
+        isHome: !!g.home,
+        oppAbbr: String(oi.abbr || g.opp).toUpperCase(),
+        oppName: oi.name || g.opp,
+        isFinal: false,
+        isLive: false,
+        statusDetail: g.datetime ? '' : 'Time TBA',
+        ourScore: '',
+        oppScore: '',
+        result: '',
+        resultCls: '',
+        venue: venue,
+        broadcasts: '',
+        note: subNote
+      };
+    });
+  }
+
+  function normalizeAmbushGames(team, data) {
+    if (!data || typeof data !== 'object') return [];
+    var raw = [];
+    if (Array.isArray(data.schedule) && data.schedule.length) {
+      raw = data.schedule;
+    } else {
+      var seenIds = {};
+      var add = function(g) {
+        if (!g) return;
+        var k = String(g.gameId || g.date || '');
+        if (!k || seenIds[k]) return;
+        seenIds[k] = true;
+        raw.push(g);
+      };
+      add(data.lastGame);
+      add(data.liveGame);
+      add(data.nextGame);
+      (data.upcomingGames || []).forEach(add);
+    }
+    return raw.map(function(g, idx) {
+      var iso = String(g.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        if (g.datetimeTz) {
+          var dFallback = new Date(g.datetimeTz);
+          if (isFinite(dFallback)) iso = toLocalIso(dFallback);
+        }
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      var isFinal = !!g.isFinal;
+      var isLive = !!g.isLive;
+      var res = g.result || '';
+      var cls = g.cls || (res === 'W' ? 'win' : (res === 'L' || res === 'OTL') ? 'loss' : res === 'D' ? 'draw' : '');
+      var note = (g.gameType && !/regular season/i.test(g.gameType)) ? g.gameType : '';
+      return {
+        id: team.cardClass + '-' + String(g.gameId || idx),
+        teamClass: team.cardClass,
+        teamName: teamLabelForTab(team),
+        shortTag: SHORT_TAG[team.cardClass] || 'AMB',
+        league: team.league,
+        date: iso,
+        datetime: g.datetimeTz || '',
+        hasTime: !!g.datetimeTz,
+        isHome: !!g.isHome,
+        oppAbbr: String(g.oppAbbr || g.oppShort || 'OPP').toUpperCase().slice(0, 4),
+        oppName: g.oppName || g.oppShort || g.oppAbbr || 'Opponent',
+        isFinal: isFinal,
+        isLive: isLive,
+        statusDetail: g.status || '',
+        ourScore: g.ourScore != null ? String(g.ourScore) : '',
+        oppScore: g.oppScore != null ? String(g.oppScore) : '',
+        result: res,
+        resultCls: cls,
+        venue: g.venue || '',
+        broadcasts: '',
+        note: note
+      };
+    }).filter(Boolean);
+  }
+
+  STL.calendar = {
+    _root: null,
+    _scope: 'dashboard',
+    _teams: [],
+    _gamesByTeam: {},
+    _selectedTeam: 'all',
+    _view: 'month',
+    _year: new Date().getFullYear(),
+    _month: new Date().getMonth(),
+    _selectedDate: toLocalIso(new Date()),
+    _prefetchPromise: null,
+    _ambushFullPromise: null,
+    _ambushFullLoaded: false,
+    _ambushFullCount: 0,
+    _inited: false,
+
+    _getTeamsForScope: function() {
+      var cfg = window.STL && STL.config;
+      if (!cfg) return [];
+      var list = STL.calendar._scope === 'others' ? (cfg.OTHER_TEAMS || []) : (cfg.TEAMS || []);
+      return list.filter(function(t) {
+        return t && !t.manual && !t.kbo && !t.npbName && !t.optimx;
+      });
+    },
+
+    init: function() {
+      var root = document.getElementById('scheduleCalendar');
+      if (!root) return;
+      STL.calendar._root = root;
+      STL.calendar._scope = root.getAttribute('data-scope') === 'others' ? 'others' : 'dashboard';
+      STL.calendar._teams = STL.calendar._getTeamsForScope();
+      STL.calendar._gamesByTeam = {};
+      var now = new Date();
+      STL.calendar._year = now.getFullYear();
+      STL.calendar._month = now.getMonth();
+      STL.calendar._selectedDate = toLocalIso(now);
+
+      // Load synchronous sources immediately (PSL + localStorage caches)
+      STL.calendar._collectSyncGames();
+      STL.calendar._ensureUsefulDefaultMonth();
+      STL.calendar.render();
+      STL.calendar._inited = true;
+
+      // Enrich asynchronously with espn-prefetch.json and Ambush full schedule
+      STL.calendar._loadPrefetch();
+      STL.calendar._loadAmbushFull();
+    },
+
+    _collectSyncGames: function() {
+      var teams = STL.calendar._teams;
+      for (var i = 0; i < teams.length; i++) {
+        var t = teams[i];
+        if (t.psl) {
+          STL.calendar._gamesByTeam[t.cardClass] = normalizePslGames(t);
+          continue;
+        }
+        if (t.masl) {
+          var mem = (window.STL && STL.shared && STL.shared._ambushMem) || null;
+          if (!mem) {
+            try {
+              var ac = JSON.parse(localStorage.getItem('stl_ambush_v1'));
+              if (ac && ac.data) mem = ac.data;
+            } catch (e) {}
+          }
+          if (mem) {
+            var ag = normalizeAmbushGames(t, mem);
+            if (ag.length && (!STL.calendar._gamesByTeam[t.cardClass] || ag.length >= STL.calendar._gamesByTeam[t.cardClass].length)) {
+              STL.calendar._gamesByTeam[t.cardClass] = ag;
+            }
+          }
+          continue;
+        }
+        // ESPN teams: prefer fresh cached events from STL.api.readEspnCache
+        if (window.STL && STL.api && STL.api.readEspnCache) {
+          var c = STL.api.readEspnCache(t, true);
+          if (c && Array.isArray(c.events) && c.events.length) {
+            STL.calendar._gamesByTeam[t.cardClass] = normalizeEspnEvents(t, c.events);
+          }
+        }
+      }
+    },
+
+    _loadPrefetch: function() {
+      if (STL.calendar._prefetchPromise) return STL.calendar._prefetchPromise;
+      STL.calendar._prefetchPromise = (async function() {
+        try {
+          var data = null;
+          if (window.STL && STL.api && STL.api.staleBundle) {
+            data = await STL.api.staleBundle();
+          }
+          if (!data || !data.teams) {
+            var resp = await fetch('data/espn-prefetch.json', { cache: 'no-store' });
+            if (resp && resp.ok) data = await resp.json();
+          }
+          if (!data || !data.teams) return;
+          var changed = false;
+          STL.calendar._teams.forEach(function(t) {
+            if (t.psl || t.masl) return;
+            var entry = data.teams[t.cardClass];
+            if (!entry || !Array.isArray(entry.events) || !entry.events.length) return;
+            var existing = STL.calendar._gamesByTeam[t.cardClass] || [];
+            if (entry.events.length >= existing.length) {
+              STL.calendar._gamesByTeam[t.cardClass] = normalizeEspnEvents(t, entry.events);
+              changed = true;
+            }
+          });
+          if (changed && STL.calendar._inited) {
+            STL.calendar.render();
+          }
+        } catch (e) {}
+      })();
+      return STL.calendar._prefetchPromise;
+    },
+
+    _loadAmbushFull: function() {
+      var ambushTeam = STL.calendar._teams.find(function(t) { return !!t.masl; });
+      if (!ambushTeam || STL.calendar._ambushFullLoaded || STL.calendar._ambushFullPromise) return;
+      STL.calendar._ambushFullPromise = (async function() {
+        // First try local snapshot data/ambush.json if nothing loaded yet
+        if (!STL.calendar._gamesByTeam[ambushTeam.cardClass]) {
+          try {
+            var r0 = await fetch('data/ambush.json', { cache: 'no-store' });
+            if (r0 && r0.ok) {
+              var j0 = await r0.json();
+              var g0 = normalizeAmbushGames(ambushTeam, j0);
+              if (g0.length) {
+                STL.calendar._gamesByTeam[ambushTeam.cardClass] = g0;
+                if (STL.calendar._inited) STL.calendar.render();
+              }
+            }
+          } catch (e) {}
+        }
+        // Check if shared mem already has full schedule
+        var mem = window.STL && STL.shared && STL.shared._ambushMem;
+        if (mem && Array.isArray(mem.schedule) && mem.schedule.length) {
+          STL.calendar._gamesByTeam[ambushTeam.cardClass] = normalizeAmbushGames(ambushTeam, mem);
+          STL.calendar._ambushFullLoaded = true;
+          if (STL.calendar._inited) STL.calendar.render();
+          return;
+        }
+        // Fetch full season schedule directly from DigitalShift (CORS *)
+        try {
+          if (window.STL && STL.shared && STL.shared._ambushLogin && STL.shared._ambushDsGet && STL.shared._ambushParseSchedule) {
+            var cfg = STL.shared._ambushConfig;
+            var ticket = await STL.shared._ambushLogin();
+            var flt = await STL.shared._ambushGetFilters(ticket);
+            var res = await STL.shared._ambushDsGet(
+              'partials/stats/schedule/table?team_id=' + cfg.teamId + '&season_id=' + flt.seasonId + '&all=1',
+              ticket,
+              9000
+            );
+            var parsed = STL.shared._ambushParseSchedule(res && res.content);
+            var all = parsed && (parsed.allGames || parsed.upcomingGames);
+            if (Array.isArray(all) && all.length) {
+              var norm = normalizeAmbushGames(ambushTeam, { schedule: all });
+              if (norm.length) {
+                STL.calendar._gamesByTeam[ambushTeam.cardClass] = norm;
+                STL.calendar._ambushFullLoaded = true;
+                if (STL.calendar._inited) STL.calendar.render();
+              }
+            }
+          }
+        } catch (e) {}
+      })();
+    },
+
+    sync: function() {
+      if (!STL.calendar._inited) return;
+      STL.calendar._collectSyncGames();
+      STL.calendar.render();
+    },
+
+    _filteredGames: function() {
+      var sel = STL.calendar._selectedTeam;
+      var out = [];
+      STL.calendar._teams.forEach(function(t) {
+        if (sel !== 'all' && t.cardClass !== sel) return;
+        var list = STL.calendar._gamesByTeam[t.cardClass] || [];
+        for (var i = 0; i < list.length; i++) out.push(list[i]);
+      });
+      out.sort(function(a, b) {
+        var ka = a.datetime || (a.date + 'T23:59:59');
+        var kb = b.datetime || (b.date + 'T23:59:59');
+        return ka.localeCompare(kb) || a.teamName.localeCompare(b.teamName);
+      });
+      return out;
+    },
+
+    _getMonthKeys: function(games) {
+      var set = {};
+      for (var i = 0; i < games.length; i++) {
+        if (games[i].date) set[games[i].date.slice(0, 7)] = true;
+      }
+      return Object.keys(set).sort();
+    },
+
+    _monthGameCount: function(games, monthKey) {
+      var n = 0;
+      for (var i = 0; i < games.length; i++) {
+        if (games[i].date && games[i].date.slice(0, 7) === monthKey) n++;
+      }
+      return n;
+    },
+
+    _nearestMonthKeyFor: function(games) {
+      var keys = STL.calendar._getMonthKeys(games);
+      if (!keys.length) return null;
+      var todayIso = toLocalIso(new Date());
+      var thisMonth = todayIso.slice(0, 7);
+      if (keys.indexOf(thisMonth) !== -1) return thisMonth;
+      // Prefer the earliest upcoming month with games
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i] > thisMonth) return keys[i];
+      }
+      // Otherwise most recent past month
+      return keys[keys.length - 1];
+    },
+
+    _ensureUsefulDefaultMonth: function() {
+      var games = STL.calendar._filteredGames();
+      if (!games.length) return;
+      var curKey = formatMonthKey(STL.calendar._year, STL.calendar._month);
+      if (STL.calendar._monthGameCount(games, curKey) > 0) return;
+      var near = STL.calendar._nearestMonthKeyFor(games);
+      if (near) {
+        var p = parseMonthKey(near);
+        STL.calendar._year = p.y;
+        STL.calendar._month = p.m;
+        var first = games.find(function(g) { return g.date.slice(0, 7) === near; });
+        if (first) STL.calendar._selectedDate = first.date;
+      }
+    },
+
+    selectTeam: function(cardClass) {
+      STL.calendar._selectedTeam = cardClass || 'all';
+      var games = STL.calendar._filteredGames();
+      var curKey = formatMonthKey(STL.calendar._year, STL.calendar._month);
+      if (STL.calendar._monthGameCount(games, curKey) === 0) {
+        var near = STL.calendar._nearestMonthKeyFor(games);
+        if (near) {
+          var p = parseMonthKey(near);
+          STL.calendar._year = p.y;
+          STL.calendar._month = p.m;
+          var todayIso = toLocalIso(new Date());
+          var firstInMonth = games.find(function(g) { return g.date.slice(0, 7) === near && g.date >= todayIso; }) ||
+            games.find(function(g) { return g.date.slice(0, 7) === near; });
+          if (firstInMonth) STL.calendar._selectedDate = firstInMonth.date;
+        }
+      } else {
+        // Keep current month, select today if it has a game else first upcoming game in month
+        var todayIso2 = toLocalIso(new Date());
+        var monthGames = games.filter(function(g) { return g.date.slice(0, 7) === curKey; });
+        var hasOnSelected = monthGames.some(function(g) { return g.date === STL.calendar._selectedDate; });
+        if (!hasOnSelected && monthGames.length) {
+          var pick = monthGames.find(function(g) { return g.date >= todayIso2; }) || monthGames[0];
+          STL.calendar._selectedDate = pick.date;
+        }
+      }
+      STL.calendar.render();
+    },
+
+    focusTeam: function(cardClass) {
+      if (!STL.calendar._inited || !STL.calendar._root) return;
+      STL.calendar.selectTeam(cardClass);
+      requestAnimationFrame(function() {
+        STL.calendar._root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    },
+
+    setView: function(view) {
+      STL.calendar._view = view === 'list' ? 'list' : 'month';
+      STL.calendar.render();
+    },
+
+    stepMonth: function(delta) {
+      var d = new Date(STL.calendar._year, STL.calendar._month + delta, 1);
+      STL.calendar._year = d.getFullYear();
+      STL.calendar._month = d.getMonth();
+      var mk = formatMonthKey(STL.calendar._year, STL.calendar._month);
+      var todayIso = toLocalIso(new Date());
+      if (todayIso.slice(0, 7) === mk) {
+        STL.calendar._selectedDate = todayIso;
+      } else {
+        var monthGames = STL.calendar._filteredGames().filter(function(g) { return g.date.slice(0, 7) === mk; });
+        STL.calendar._selectedDate = monthGames.length ? monthGames[0].date : (mk + '-01');
+      }
+      STL.calendar.render();
+    },
+
+    goToday: function() {
+      var now = new Date();
+      STL.calendar._year = now.getFullYear();
+      STL.calendar._month = now.getMonth();
+      STL.calendar._selectedDate = toLocalIso(now);
+      STL.calendar.render();
+    },
+
+    jumpToMonthKey: function(mk) {
+      var p = parseMonthKey(mk);
+      if (!isFinite(p.y) || !isFinite(p.m)) return;
+      STL.calendar._year = p.y;
+      STL.calendar._month = p.m;
+      var monthGames = STL.calendar._filteredGames().filter(function(g) { return g.date.slice(0, 7) === mk; });
+      if (monthGames.length) STL.calendar._selectedDate = monthGames[0].date;
+      STL.calendar.render();
+    },
+
+    selectDay: function(iso) {
+      STL.calendar._selectedDate = iso;
+      STL.calendar.render();
+    },
+
+    _renderGameRow: function(g, esc, opts) {
+      var isSingle = opts && opts.single;
+      var haCls = g.isHome ? 'home' : 'away';
+      var haLabel = g.isHome ? 'Home' : 'Away';
+      var vs = g.isHome ? 'vs' : '@';
+      var kickerParts = [];
+      if (!isSingle) {
+        kickerParts.push('<span class="cal-team-swatch" style="width:7px;height:7px;" aria-hidden="true"></span><strong>' + esc(g.teamName) + '</strong>');
+        kickerParts.push('<span>&middot;</span><span>' + esc(g.league) + '</span>');
+        kickerParts.push('<span>&middot;</span>');
+      }
+      kickerParts.push('<span class="cal-ha-tag ' + haCls + '">' + haLabel + '</span>');
+      if (g.note) {
+        kickerParts.push('<span>&middot;</span><span>' + esc(g.note) + '</span>');
+      }
+
+      var subBits = [];
+      if (g.venue) subBits.push(g.venue);
+      if (g.broadcasts) subBits.push(g.broadcasts);
+      if (g.isLive && g.statusDetail) subBits.push(g.statusDetail);
+
+      var rightHtml = '';
+      if (g.isLive) {
+        var liveScore = (g.ourScore !== '' && g.oppScore !== '') ? (g.ourScore + '\u2013' + g.oppScore) : 'Live';
+        rightHtml = '<div class="cal-game-result live">LIVE ' + esc(liveScore) + '</div>' +
+          (g.statusDetail ? '<div class="cal-game-date-sm">' + esc(g.statusDetail) + '</div>' : '');
+      } else if (g.isFinal && g.result) {
+        var finalScore = g.result + ' ' + g.ourScore + '\u2013' + g.oppScore;
+        rightHtml = '<div class="cal-game-result ' + esc(g.resultCls) + '">' + esc(finalScore) + '</div>' +
+          '<div class="cal-game-date-sm">Final</div>';
+      } else if (g.hasTime && g.datetime) {
+        rightHtml = '<div class="cal-game-time">' + esc(formatTimeWithTz(g.datetime)) + '</div>';
+      } else {
+        rightHtml = '<div class="cal-game-time" style="color:var(--card-mute);">' + esc(g.statusDetail || 'TBA') + '</div>';
+      }
+
+      return '<div class="cal-game-row team-' + esc(g.teamClass) + '">' +
+        '<div class="cal-game-main">' +
+          '<div class="cal-game-kicker">' + kickerParts.join(' ') + '</div>' +
+          '<div class="cal-game-matchup">' + esc(vs + ' ' + g.oppName) + '</div>' +
+          (subBits.length ? '<div class="cal-game-sub">' + esc(subBits.join(' \u00B7 ')) + '</div>' : '') +
+        '</div>' +
+        '<div class="cal-game-right">' + rightHtml + '</div>' +
+      '</div>';
+    },
+
+    _renderEmptyJumpHtml: function(allFiltered, monthKey, esc, msg) {
+      var keys = STL.calendar._getMonthKeys(allFiltered);
+      var prevKey = null;
+      var nextKey = null;
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i] < monthKey) prevKey = keys[i];
+        else if (keys[i] > monthKey && !nextKey) nextKey = keys[i];
+      }
+      var btns = '';
+      if (prevKey) {
+        var pp = parseMonthKey(prevKey);
+        var pc = STL.calendar._monthGameCount(allFiltered, prevKey);
+        btns += '<button type="button" class="cal-jump-btn" data-jump="' + esc(prevKey) + '">&larr; ' +
+          esc(MONTHS_SHORT[pp.m] + ' ' + pp.y + ' (' + pc + ')') + '</button>';
+      }
+      if (nextKey) {
+        var np = parseMonthKey(nextKey);
+        var nc = STL.calendar._monthGameCount(allFiltered, nextKey);
+        btns += '<button type="button" class="cal-jump-btn" data-jump="' + esc(nextKey) + '">' +
+          esc(MONTHS_SHORT[np.m] + ' ' + np.y + ' (' + nc + ')') + ' &rarr;</button>';
+      }
+      return '<div class="cal-empty">' + esc(msg) +
+        (btns ? '<div class="cal-jump-row">' + btns + '</div>' : '') +
+      '</div>';
+    },
+
+    render: function() {
+      var root = STL.calendar._root;
+      if (!root) return;
+      var esc = (window.STL && STL.utils && STL.utils.escHtml) ? STL.utils.escHtml : function(s) { return String(s || ''); };
+      var teams = STL.calendar._teams;
+      var sel = STL.calendar._selectedTeam;
+      var isSingle = sel !== 'all';
+      var activeTeamObj = isSingle ? teams.find(function(t) { return t.cardClass === sel; }) : null;
+      var allFiltered = STL.calendar._filteredGames();
+      var y = STL.calendar._year;
+      var m = STL.calendar._month;
+      var monthKey = formatMonthKey(y, m);
+      var todayIso = toLocalIso(new Date());
+      var isThisMonth = todayIso.slice(0, 7) === monthKey;
+
+      var monthGames = allFiltered.filter(function(g) { return g.date.slice(0, 7) === monthKey; });
+      var byDate = {};
+      var homeCount = 0;
+      var awayCount = 0;
+      var wCount = 0;
+      var lCount = 0;
+      var tCount = 0;
+      var otlCount = 0;
+      monthGames.forEach(function(g) {
+        if (!byDate[g.date]) byDate[g.date] = [];
+        byDate[g.date].push(g);
+        if (g.isHome) homeCount++;
+        else awayCount++;
+        if (g.isFinal) {
+          if (g.result === 'W') wCount++;
+          else if (g.result === 'L') lCount++;
+          else if (g.result === 'OTL') otlCount++;
+          else if (g.result === 'D') tCount++;
+        }
+      });
+
+      var subtitle = isSingle && activeTeamObj
+        ? (activeTeamObj.league + (activeTeamObj.psl && activeTeamObj.pslSchedule && activeTeamObj.pslSchedule.season ? ' \u00B7 ' + activeTeamObj.pslSchedule.season : ''))
+        : (STL.calendar._scope === 'others' ? 'All tracked teams' : 'All St. Louis teams');
+
+      // Team filter strip
+      var tabsHtml = '<button type="button" class="cal-team-btn cal-team-all' + (sel === 'all' ? ' active' : '') + '" data-team="all">All</button>';
+      teams.forEach(function(t) {
+        var active = sel === t.cardClass;
+        tabsHtml += '<button type="button" class="cal-team-btn team-' + esc(t.cardClass) + (active ? ' active' : '') + '" data-team="' + esc(t.cardClass) + '">' +
+          '<span class="cal-team-swatch" aria-hidden="true"></span>' +
+          esc(teamLabelForTab(t)) +
+        '</button>';
+      });
+
+      // Summary line
+      var summaryBits = [];
+      if (monthGames.length) {
+        summaryBits.push(monthGames.length + (monthGames.length === 1 ? ' game' : ' games'));
+        if (isSingle) {
+          summaryBits.push(homeCount + ' Home');
+          summaryBits.push(awayCount + ' Away');
+        }
+        var finalsN = wCount + lCount + otlCount + tCount;
+        if (isSingle && finalsN > 0) {
+          var recBit = (activeTeamObj && activeTeamObj.sport === 'hockey')
+            ? (wCount + '-' + lCount + '-' + otlCount)
+            : (tCount > 0 ? (wCount + '-' + lCount + '-' + tCount) : (wCount + '-' + lCount));
+          summaryBits.push(recBit + ' in ' + MONTHS_SHORT[m]);
+        }
+      } else {
+        summaryBits.push('No games scheduled');
+      }
+
+      var legendHtml = isSingle
+        ? '<div class="cal-legend">' +
+            '<span class="cal-legend-item"><span class="cal-legend-box home" aria-hidden="true"></span>Home</span>' +
+            '<span class="cal-legend-item"><span class="cal-legend-box away" aria-hidden="true"></span>Away</span>' +
+          '</div>'
+        : '';
+
+      // Body: Month Grid or List Agenda
+      var bodyHtml = '';
+      if (STL.calendar._view === 'month') {
+        var firstDow = new Date(y, m, 1).getDay();
+        var daysInMonth = new Date(y, m + 1, 0).getDate();
+        var wdHtml = WEEKDAYS.map(function(w) { return '<div class="cal-weekday">' + w + '</div>'; }).join('');
+        var cells = '';
+        for (var p = 0; p < firstDow; p++) {
+          cells += '<div class="cal-day-pad" aria-hidden="true"></div>';
+        }
+        for (var day = 1; day <= daysInMonth; day++) {
+          var iso = y + '-' + pad2(m + 1) + '-' + pad2(day);
+          var dg = byDate[iso] || [];
+          var classes = ['cal-day'];
+          if (iso === todayIso) classes.push('is-today');
+          if (iso === STL.calendar._selectedDate) classes.push('is-selected');
+
+          var innerHtml = '<span class="cal-day-num">' + day + '</span>';
+          var aria = MONTHS[m] + ' ' + day + ', ' + y + (dg.length ? (', ' + dg.length + (dg.length === 1 ? ' game' : ' games')) : ', no games');
+
+          if (isSingle && dg.length === 1) {
+            var g0 = dg[0];
+            classes.push(g0.isHome ? 'single-home' : 'single-away');
+            var subLine = '';
+            if (g0.isLive) subLine = 'LIVE';
+            else if (g0.isFinal && g0.result) subLine = g0.result + ' ' + g0.ourScore + '-' + g0.oppScore;
+            else if (g0.hasTime && g0.datetime) subLine = formatTimeShort(g0.datetime).replace(/\s+(AM|PM)/, function(_, ap) { return ap[0].toLowerCase(); });
+            innerHtml += '<div class="cal-single-opp">' +
+              '<span class="cal-single-code">' + esc(g0.oppAbbr) + '</span>' +
+              (subLine ? '<span class="cal-single-sub">' + esc(subLine) + '</span>' : '') +
+            '</div>';
+            aria += ': ' + (g0.isHome ? 'vs ' : '@ ') + g0.oppName;
+          } else if (dg.length > 0) {
+            if (isSingle) {
+              // Doubleheader
+              classes.push(dg[0].isHome ? 'single-home' : 'single-away');
+              innerHtml += '<div class="cal-single-opp">' +
+                '<span class="cal-single-code">' + esc(dg[0].oppAbbr) + '</span>' +
+                '<span class="cal-single-sub">' + dg.length + 'G DH</span>' +
+              '</div>';
+            } else {
+              var shown = dg.slice(0, 3);
+              innerHtml += '<div class="cal-tags">' +
+                shown.map(function(gx) {
+                  return '<div class="cal-tag team-' + esc(gx.teamClass) + '">' +
+                    '<span class="cal-tag-bar" aria-hidden="true"></span>' +
+                    '<span class="cal-tag-txt">' + esc(gx.shortTag) + '</span>' +
+                  '</div>';
+                }).join('') +
+                (dg.length > 3 ? '<div class="cal-tag-more">+' + (dg.length - 3) + '</div>' : '') +
+              '</div>';
+            }
+          }
+
+          cells += '<button type="button" class="' + classes.join(' ') + '" data-date="' + iso + '" aria-label="' + esc(aria) + '">' + innerHtml + '</button>';
+        }
+
+        bodyHtml += '<div class="cal-weekdays" aria-hidden="true">' + wdHtml + '</div>' +
+          '<div class="cal-grid">' + cells + '</div>';
+
+        // Selected day agenda below grid
+        if (monthGames.length === 0) {
+          var who = (isSingle && activeTeamObj) ? teamLabelForTab(activeTeamObj) : 'any tracked team';
+          bodyHtml += '<div class="cal-agenda">' +
+            STL.calendar._renderEmptyJumpHtml(allFiltered, monthKey, esc, 'No games for ' + who + ' in ' + formatMonthLabel(y, m) + '.') +
+          '</div>';
+        } else {
+          var selDate = STL.calendar._selectedDate;
+          if (selDate.slice(0, 7) !== monthKey) {
+            selDate = monthGames[0].date;
+            STL.calendar._selectedDate = selDate;
+          }
+          var selGames = byDate[selDate] || [];
+          bodyHtml += '<div class="cal-agenda">' +
+            '<div class="cal-agenda-head">' +
+              '<div class="cal-agenda-title">' + esc(formatAgendaHeading(selDate)) + '</div>' +
+              (selGames.length ? '<div class="cal-agenda-count">' + selGames.length + (selGames.length === 1 ? ' game' : ' games') + '</div>' : '') +
+            '</div>' +
+            (selGames.length
+              ? selGames.map(function(gx) { return STL.calendar._renderGameRow(gx, esc, { single: isSingle }); }).join('')
+              : '<div class="cal-empty" style="padding:10px 4px 2px;">Off day &mdash; tap a highlighted date to inspect a matchup.</div>') +
+          '</div>';
+        }
+      } else {
+        // List View
+        if (monthGames.length === 0) {
+          var whoList = (isSingle && activeTeamObj) ? teamLabelForTab(activeTeamObj) : 'any tracked team';
+          bodyHtml += STL.calendar._renderEmptyJumpHtml(allFiltered, monthKey, esc, 'No games for ' + whoList + ' in ' + formatMonthLabel(y, m) + '.');
+        } else {
+          var dateKeys = Object.keys(byDate).sort();
+          bodyHtml += '<div class="cal-list">' +
+            dateKeys.map(function(dk) {
+              return '<div class="cal-list-group">' +
+                '<div class="cal-list-day' + (dk === todayIso ? ' is-today' : '') + '">' + esc(formatAgendaHeading(dk)) + (dk === todayIso ? ' &middot; Today' : '') + '</div>' +
+                byDate[dk].map(function(gx) { return STL.calendar._renderGameRow(gx, esc, { single: isSingle }); }).join('') +
+              '</div>';
+            }).join('') +
+          '</div>';
+        }
+      }
+
+      var footerNote = '';
+      if (activeTeamObj && activeTeamObj.psl && activeTeamObj.pslSchedule) {
+        var bits = [];
+        if (activeTeamObj.pslSchedule.homeVenue) bits.push(activeTeamObj.pslSchedule.homeVenue);
+        if (activeTeamObj.pslSchedule.ticketsNote) bits.push(activeTeamObj.pslSchedule.ticketsNote);
+        if (bits.length) footerNote = '<div class="cal-note">' + esc(bits.join(' \u00B7 ')) + '</div>';
+      }
+
+      root.innerHTML =
+        '<div class="cal-card">' +
+          '<div class="cal-top">' +
+            '<div class="cal-title-wrap">' +
+              '<div class="cal-title">Schedule Calendar</div>' +
+              '<div class="cal-subtitle">' + esc(subtitle) + '</div>' +
+            '</div>' +
+            '<div class="cal-view-switch" role="tablist" aria-label="Schedule view">' +
+              '<button type="button" role="tab" aria-selected="' + (STL.calendar._view === 'month' ? 'true' : 'false') + '" class="cal-view-btn' + (STL.calendar._view === 'month' ? ' active' : '') + '" data-view="month">Month</button>' +
+              '<button type="button" role="tab" aria-selected="' + (STL.calendar._view === 'list' ? 'true' : 'false') + '" class="cal-view-btn' + (STL.calendar._view === 'list' ? ' active' : '') + '" data-view="list">List</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="cal-teams" role="tablist" aria-label="Filter schedule by team">' + tabsHtml + '</div>' +
+          '<div class="cal-nav">' +
+            '<button type="button" class="cal-nav-btn" data-step="-1" aria-label="Previous month">&lsaquo;</button>' +
+            '<div class="cal-month-heading">' + esc(formatMonthLabel(y, m)) + '</div>' +
+            '<div class="cal-nav-group">' +
+              '<button type="button" class="cal-today-btn" data-today="1"' + (isThisMonth ? ' disabled' : '') + '>Today</button>' +
+              '<button type="button" class="cal-nav-btn" data-step="1" aria-label="Next month">&rsaquo;</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="cal-meta">' +
+            '<span>' + esc(summaryBits.join(' \u00B7 ')) + '</span>' +
+            legendHtml +
+          '</div>' +
+          bodyHtml +
+          footerNote +
+        '</div>';
+
+      // Bind handlers
+      root.querySelectorAll('[data-team]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          STL.calendar.selectTeam(btn.getAttribute('data-team'));
+        });
+      });
+      root.querySelectorAll('[data-view]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          STL.calendar.setView(btn.getAttribute('data-view'));
+        });
+      });
+      root.querySelectorAll('[data-step]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          STL.calendar.stepMonth(parseInt(btn.getAttribute('data-step'), 10));
+        });
+      });
+      var todayBtn = root.querySelector('[data-today]');
+      if (todayBtn) {
+        todayBtn.addEventListener('click', function() {
+          STL.calendar.goToday();
+        });
+      }
+      root.querySelectorAll('[data-date]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          STL.calendar.selectDay(btn.getAttribute('data-date'));
+        });
+      });
+      root.querySelectorAll('[data-jump]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          STL.calendar.jumpToMonthKey(btn.getAttribute('data-jump'));
+        });
+      });
+    }
+  };
+})();

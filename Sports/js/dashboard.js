@@ -125,6 +125,7 @@ STL.dashboard = {
 
       await livePromise.catch(function() {});
       STL.dashboard.updateHero();
+      if (window.STL && STL.calendar && STL.calendar.sync) STL.calendar.sync();
 
       const now = new Date();
       const ts = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });

@@ -20,6 +20,13 @@ STL.render = {
     return !!document.getElementById('logoGrid');
   },
 
+  calendarLinkHtml: function(team) {
+    if (!document.getElementById('scheduleCalendar') || !team || !team.cardClass) return '';
+    if (team.manual || team.kbo || team.npbName || team.optimx) return '';
+    const esc = STL.utils.escHtml;
+    return '<button type="button" class="cal-card-link-btn" onclick="STL.calendar && STL.calendar.focusTeam(\'' + esc(team.cardClass) + '\')">Calendar</button>';
+  },
+
   selectOtherTeam: function(cardClass, opts) {
     if (!STL.render.isOthersMode()) return;
     const prev = window._selectedOtherTeam || null;
@@ -758,7 +765,10 @@ STL.render = {
     }
 
     const linksEl = document.getElementById('links-' + team.cardClass);
-    linksEl.innerHTML = team.links.map(l => '<a href="' + STL.utils.escHtml(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + STL.utils.escHtml(l.text) + '</a>').join('');
+    if (linksEl) {
+      linksEl.innerHTML = team.links.map(l => '<a href="' + STL.utils.escHtml(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + STL.utils.escHtml(l.text) + '</a>').join('') +
+        STL.render.calendarLinkHtml(team);
+    }
 
     const banner = document.getElementById('liveBanner-' + team.cardClass);
     const scoreEl = document.getElementById('liveScore-' + team.cardClass);
@@ -1274,7 +1284,8 @@ STL.render = {
         }
         return l;
       });
-      linksEl.innerHTML = links.map(l => '<a href="' + esc(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>').join('');
+      linksEl.innerHTML = links.map(l => '<a href="' + esc(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>').join('') +
+        STL.render.calendarLinkHtml(team);
     }
 
     const badge = document.getElementById('badge-' + team.cardClass);
@@ -1496,7 +1507,7 @@ STL.render = {
     if (linksEl) {
       linksEl.innerHTML = (team.links || []).map(function(l) {
         return '<a href="' + esc(STL.utils.safeUrl(l.href)) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>';
-      }).join('');
+      }).join('') + STL.render.calendarLinkHtml(team);
     }
 
     const badge = document.getElementById('badge-' + team.cardClass);

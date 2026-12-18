@@ -542,6 +542,7 @@ STL.shared = {
       lastGame: lastGame,
       nextGame: upcoming[0] || null,
       upcomingGames: upcoming.slice(0, 5),
+      allGames: games,
       gamesTotal: games.length,
       gamesRemaining: upcoming.length
     };
@@ -922,6 +923,7 @@ STL.shared = {
               out.lastGame = s.lastGame;
               out.nextGame = s.nextGame;
               out.upcomingGames = s.upcomingGames;
+              out.schedule = s.allGames || s.upcomingGames;
               out.gamesTotal = s.gamesTotal;
               out.gamesRemaining = s.gamesRemaining;
               out._parts.schedule = true;

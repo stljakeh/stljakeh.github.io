@@ -1,0 +1,844 @@
+/* Schedule calendar card — native to St. Louis Sports Ledger (theme.css).
+   Single-elevation paper surface, hairline dividers, tabular figures,
+   and Navy = Home / Red = Away color-coding in single-team mode. */
+
+.cal-card {
+  --cal-home-bg: #0c2f6e;
+  --cal-home-ink: #ffffff;
+  --cal-away-bg: #b61e34;
+  --cal-away-ink: #ffffff;
+  --cal-cell-bg: rgba(var(--ink-rgb), 0.025);
+  --cal-cell-border: rgba(var(--ink-rgb), 0.09);
+  --cal-cell-hover: rgba(var(--ink-rgb), 0.06);
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 16px;
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  box-shadow: 0 3px 12px rgba(var(--ink-rgb), 0.1);
+  padding: 16px;
+  min-width: 0;
+}
+
+html[data-theme="dark"] .cal-card {
+  --cal-home-bg: #1e4b96;
+  --cal-home-ink: #f7f9fc;
+  --cal-away-bg: #b92b41;
+  --cal-away-ink: #fff7f8;
+  --cal-cell-bg: rgba(255, 255, 255, 0.03);
+  --cal-cell-border: rgba(244, 236, 221, 0.11);
+  --cal-cell-hover: rgba(255, 255, 255, 0.075);
+}
+
+.cal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cal-title-wrap {
+  min-width: 0;
+}
+
+.cal-title {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--card-ink);
+}
+
+.cal-subtitle {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  margin-top: 2px;
+}
+
+.cal-view-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+  background: rgba(var(--ink-rgb), 0.03);
+}
+
+.cal-view-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--card-mute);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  min-height: 30px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cal-view-btn:hover {
+  color: var(--card-ink);
+}
+
+.cal-view-btn.active {
+  background: var(--card-ink);
+  color: var(--card);
+}
+
+.cal-view-btn:focus-visible,
+.cal-team-btn:focus-visible,
+.cal-nav-btn:focus-visible,
+.cal-today-btn:focus-visible,
+.cal-day:focus-visible,
+.cal-jump-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Team filter strip ---- */
+.cal-teams {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cal-teams::-webkit-scrollbar {
+  display: none;
+}
+
+.cal-team-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--card-ink);
+  font-family: var(--mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 6px 11px;
+  min-height: 34px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.cal-team-btn:hover {
+  background: var(--cal-cell-hover);
+}
+
+.cal-team-btn:active {
+  transform: scale(0.97);
+}
+
+.cal-team-btn.active {
+  background: var(--team, var(--card-ink));
+  border-color: var(--team, var(--card-ink));
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .cal-team-btn.active {
+  color: #161013;
+}
+
+html[data-theme="dark"] .cal-team-btn.team-bayern.active,
+html[data-theme="dark"] .cal-team-btn.team-forest.active,
+html[data-theme="dark"] .cal-team-btn.team-cardinals.active,
+html[data-theme="dark"] .cal-team-btn.team-city-sc.active,
+html[data-theme="dark"] .cal-team-btn.team-rakuten.active,
+html[data-theme="dark"] .cal-team-btn.team-cougars.active,
+html[data-theme="dark"] .cal-team-btn.team-cougars-soccer.active,
+html[data-theme="dark"] .cal-team-btn.team-cougars-hockey.active {
+  color: #ffffff;
+}
+
+.cal-team-btn.cal-team-all.active {
+  background: var(--card-ink);
+  border-color: var(--card-ink);
+  color: var(--card);
+}
+
+.cal-team-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--team, var(--accent));
+  flex-shrink: 0;
+}
+
+.cal-team-btn.active .cal-team-swatch {
+  background: currentColor;
+  opacity: 0.9;
+}
+
+/* ---- Month navigation ---- */
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cal-month-heading {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cal-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cal-nav-btn,
+.cal-today-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--card-ink);
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+
+.cal-nav-btn {
+  width: 36px;
+  padding: 0;
+  font-size: 0.95rem;
+}
+
+.cal-today-btn {
+  padding: 0 10px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+}
+
+.cal-today-btn:hover,
+.cal-nav-btn:hover {
+  background: var(--cal-cell-hover);
+  color: var(--card-ink);
+}
+
+.cal-today-btn:active,
+.cal-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.cal-today-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* ---- Meta / legend strip ---- */
+.cal-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 10px;
+}
+
+.cal-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--card-ink);
+}
+
+.cal-legend-box {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.cal-legend-box.home {
+  background: var(--cal-home-bg);
+}
+
+.cal-legend-box.away {
+  background: var(--cal-away-bg);
+}
+
+/* ---- 7-column calendar grid ---- */
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 3px;
+}
+
+.cal-weekday {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 4px 0;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.cal-day-pad {
+  min-height: 54px;
+  border-radius: 7px;
+  background: transparent;
+}
+
+.cal-day {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: 56px;
+  padding: 4px 4px 5px;
+  border-radius: 7px;
+  border: 1px solid var(--cal-cell-border);
+  background: var(--cal-cell-bg);
+  color: var(--card-ink);
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.cal-day:hover {
+  background: var(--cal-cell-hover);
+}
+
+.cal-day:active {
+  transform: scale(0.96);
+}
+
+.cal-day.is-today {
+  border-color: var(--hero);
+  box-shadow: inset 0 0 0 1px var(--hero);
+}
+
+.cal-day.is-selected {
+  box-shadow: 0 0 0 2px var(--card-ink);
+  z-index: 2;
+}
+
+.cal-day-num {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--card-mute);
+  text-align: right;
+  margin-bottom: 3px;
+}
+
+.cal-day.is-today .cal-day-num {
+  color: var(--hero);
+  font-weight: 800;
+}
+
+/* Single-team bold Home / Away fill (mirrors Gateway Gold graphic) */
+.cal-day.single-home {
+  background: var(--cal-home-bg);
+  border-color: var(--cal-home-bg);
+  color: var(--cal-home-ink);
+}
+
+.cal-day.single-away {
+  background: var(--cal-away-bg);
+  border-color: var(--cal-away-bg);
+  color: var(--cal-away-ink);
+}
+
+.cal-day.single-home:hover {
+  filter: brightness(1.08);
+  background: var(--cal-home-bg);
+}
+
+.cal-day.single-away:hover {
+  filter: brightness(1.08);
+  background: var(--cal-away-bg);
+}
+
+.cal-day.single-home .cal-day-num,
+.cal-day.single-away .cal-day-num {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.cal-day.single-home.is-today,
+.cal-day.single-away.is-today {
+  border-color: #f5dc0f;
+  box-shadow: inset 0 0 0 1.5px #f5dc0f;
+}
+
+.cal-day.single-home.is-selected,
+.cal-day.single-away.is-selected {
+  box-shadow: 0 0 0 2px var(--card-ink), 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+.cal-single-opp {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.08;
+  min-width: 0;
+}
+
+.cal-single-code {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.cal-single-sub {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Multi-team (All) cell markers */
+.cal-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cal-tag {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--card-ink);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-tag-bar {
+  width: 3px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--team, var(--accent));
+  flex-shrink: 0;
+}
+
+.cal-tag-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-tag-more {
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: var(--card-mute);
+  line-height: 1;
+  margin-top: 1px;
+}
+
+/* ---- Selected day agenda panel ---- */
+.cal-agenda {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.cal-agenda-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cal-agenda-title {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+}
+
+.cal-agenda-count {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-game-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.07);
+}
+
+.cal-game-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.cal-game-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cal-game-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  margin-bottom: 2px;
+}
+
+.cal-game-kicker strong {
+  color: var(--card-ink);
+  font-weight: 700;
+}
+
+.cal-ha-tag {
+  font-weight: 800;
+}
+
+.cal-ha-tag.home {
+  color: #0c2f6e;
+}
+
+.cal-ha-tag.away {
+  color: #b61e34;
+}
+
+html[data-theme="dark"] .cal-ha-tag.home {
+  color: #7da9f5;
+}
+
+html[data-theme="dark"] .cal-ha-tag.away {
+  color: #ff8093;
+}
+
+.cal-game-matchup {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.25;
+  color: var(--card-ink);
+  overflow-wrap: anywhere;
+}
+
+.cal-game-sub {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-mute);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.cal-game-right {
+  text-align: right;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-game-result {
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cal-game-result.win {
+  color: #1c7a35;
+}
+
+.cal-game-result.loss {
+  color: var(--danger);
+}
+
+.cal-game-result.draw {
+  color: #a86a00;
+}
+
+.cal-game-result.live {
+  color: var(--danger);
+}
+
+html[data-theme="dark"] .cal-game-result.win {
+  color: #5fd483;
+}
+
+html[data-theme="dark"] .cal-game-result.draw {
+  color: #e8c14a;
+}
+
+.cal-game-time {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  white-space: nowrap;
+}
+
+.cal-game-date-sm {
+  font-size: 0.6875rem;
+  color: var(--card-mute);
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+/* ---- List view ---- */
+.cal-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.cal-list-group {
+  margin-top: 8px;
+}
+
+.cal-list-group:first-child {
+  margin-top: 0;
+}
+
+.cal-list-day {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 6px 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cal-list-day.is-today {
+  color: var(--hero);
+}
+
+/* ---- Empty & quick-jump controls ---- */
+.cal-empty {
+  padding: 16px 8px 10px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--card-mute);
+  line-height: 1.5;
+}
+
+.cal-jump-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cal-jump-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--card-ink);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 7px 13px;
+  min-height: 36px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+
+.cal-jump-btn:hover {
+  background: var(--cal-cell-hover);
+}
+
+.cal-jump-btn:active {
+  transform: scale(0.97);
+}
+
+.cal-note {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: var(--card-mute);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.cal-card-link-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: none;
+  padding: 5px 0;
+  margin: 0;
+  color: var(--card-mute);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cal-card-link-btn:hover {
+  color: var(--card-ink);
+  text-decoration: underline;
+}
+
+.cal-card-link-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Mobile & touch ergonomics ---- */
+@media (pointer: coarse) {
+  .cal-view-btn,
+  .cal-team-btn,
+  .cal-nav-btn,
+  .cal-today-btn,
+  .cal-jump-btn,
+  .cal-card-link-btn {
+    min-height: 44px;
+  }
+  .cal-nav-btn {
+    width: 44px;
+  }
+}
+
+@media (max-width: 540px) {
+  .cal-card {
+    padding: 13px 11px 14px;
+    border-radius: 14px;
+  }
+  .cal-day {
+    min-height: 50px;
+    padding: 3px 3px 4px;
+  }
+  .cal-day-pad {
+    min-height: 48px;
+  }
+  .cal-single-code {
+    font-size: 0.8rem;
+  }
+  .cal-single-sub {
+    font-size: 0.54rem;
+  }
+  .cal-tag {
+    font-size: 0.54rem;
+  }
+  .cal-tag-bar {
+    width: 2.5px;
+    height: 8px;
+  }
+}
+
+@media (max-width: 390px) {
+  .cal-grid,
+  .cal-weekdays {
+    gap: 2px;
+  }
+  .cal-day {
+    min-height: 46px;
+    padding: 2px 2px 3px;
+  }
+  .cal-single-code {
+    font-size: 0.72rem;
+  }
+  .cal-single-sub {
+    display: none;
+  }
+  .cal-month-heading {
+    font-size: 0.98rem;
+  }
+  .cal-today-btn {
+    padding: 0 8px;
+    font-size: 0.66rem;
+  }
+}
