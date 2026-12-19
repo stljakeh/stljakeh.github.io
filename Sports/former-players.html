@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/theme.css?v=20261210a">
 <link rel="stylesheet" href="css/nav.css?v=20261205e">
+<link rel="stylesheet" href="css/fp-calendar.css?v=20261218b">
 <style>
 #app { width: 100%; }
 
@@ -507,11 +508,17 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
         <div class="sub" id="fpSub">ACTIVE ST. LOUIS ALUMNI &middot; LOADING...</div>
       </div>
       <div class="fp-head-actions">
+        <div class="fp-mode-switch" role="tablist" aria-label="Former players view">
+          <button class="fp-mode-btn active" id="modeRosterBtn" type="button" role="tab" aria-selected="true" data-fp-mode="roster">Roster</button>
+          <button class="fp-mode-btn" id="modeCalBtn" type="button" role="tab" aria-selected="false" data-fp-mode="calendar">Calendar</button>
+        </div>
         <button class="fp-sync-btn" id="syncBtn" type="button">Sync</button>
       </div>
     </div>
 
-    <section class="fp-controls" aria-label="Filter active former St. Louis players">
+    <section id="fpCalendarWrap" class="fp-cal-wrap" aria-label="Former players game calendar" hidden></section>
+
+    <section class="fp-controls" id="fpControls" aria-label="Filter active former St. Louis players">
       <div class="fp-team-bar" id="teamFilterBar" role="tablist" aria-label="Filter by former St. Louis team"></div>
 
       <div class="fp-toolbar">
@@ -557,6 +564,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 
 <script src="js/utils.js"></script>
 <script src="js/shared.js"></script>
+<script src="js/fp-calendar.js?v=20261218b"></script>
 <script>
 (function() {
   var esc = STL.utils.escHtml;
@@ -592,8 +600,37 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
   var faToggleWrap = document.getElementById('faToggleWrap');
   var summaryEl = document.getElementById('resultSummary');
   var containerEl = document.getElementById('playersContainer');
+  var controlsEl = document.getElementById('fpControls');
+  var calWrapEl = document.getElementById('fpCalendarWrap');
+  var modeRosterBtn = document.getElementById('modeRosterBtn');
+  var modeCalBtn = document.getElementById('modeCalBtn');
   var footEl = document.getElementById('fpFootNote');
   var syncBtn = document.getElementById('syncBtn');
+  var activeMode = 'roster';
+
+  function setMode(mode) {
+    activeMode = mode === 'calendar' ? 'calendar' : 'roster';
+    var isCal = activeMode === 'calendar';
+    if (modeRosterBtn) {
+      modeRosterBtn.classList.toggle('active', !isCal);
+      modeRosterBtn.setAttribute('aria-selected', isCal ? 'false' : 'true');
+    }
+    if (modeCalBtn) {
+      modeCalBtn.classList.toggle('active', isCal);
+      modeCalBtn.setAttribute('aria-selected', isCal ? 'true' : 'false');
+    }
+    if (controlsEl) controlsEl.hidden = isCal;
+    if (containerEl) containerEl.hidden = isCal;
+    if (calWrapEl) calWrapEl.hidden = !isCal;
+    if (isCal && window.STL && STL.fpCalendar) {
+      STL.fpCalendar.setPlayers(allPlayers);
+      STL.fpCalendar.mount(calWrapEl);
+    }
+    try {
+      if (isCal && location.hash !== '#calendar') history.replaceState(null, '', '#calendar');
+      else if (!isCal && location.hash === '#calendar') history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) {}
+  }
 
   function normStr(s) {
     return String(s || '')
@@ -820,6 +857,9 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     if (upd) {
       footEl.textContent = 'Active players only · Updated ' + upd + ' · Sources: MLB Stats API, NHL API, ESPN, UFL, CFL, DigitalShift';
     }
+    if (window.STL && STL.fpCalendar) {
+      STL.fpCalendar.setPlayers(allPlayers);
+    }
     render();
   }
 
@@ -903,12 +943,20 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     render();
   });
 
+  if (modeRosterBtn) {
+    modeRosterBtn.addEventListener('click', function() { setMode('roster'); });
+  }
+  if (modeCalBtn) {
+    modeCalBtn.addEventListener('click', function() { setMode('calendar'); });
+  }
+
   if (syncBtn) {
     syncBtn.addEventListener('click', function() {
       fetchFormerPlayers(true);
     });
   }
 
+  if (location.hash === '#calendar') setMode('calendar');
   fetchFormerPlayers(false);
 })();
 </script>

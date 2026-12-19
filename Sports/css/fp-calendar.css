@@ -1,0 +1,656 @@
+/* Former St. Louis Players — Alumni Game Calendar
+   Native paper-ledger surface matching theme.css and calendar.css. */
+
+.fp-mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgba(var(--ink-rgb), 0.04);
+}
+.fp-mode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--page-mute, var(--card-mute));
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  min-height: 36px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.fp-mode-btn:hover { color: var(--page-ink, var(--card-ink)); }
+.fp-mode-btn.active {
+  background: var(--hero);
+  color: #ffffff;
+}
+.fp-mode-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.fp-cal-wrap {
+  margin-top: 12px;
+  margin-bottom: 18px;
+}
+
+.fp-cal-card {
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 14px;
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
+  box-shadow: 0 3px 12px rgba(var(--ink-rgb), 0.08);
+  padding: 16px 18px 18px;
+}
+
+.fp-cal-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fp-cal-title {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  line-height: 1.15;
+}
+.fp-cal-sub {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  margin-top: 3px;
+}
+
+.fp-cal-controls-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fp-cal-view-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(var(--ink-rgb), 0.03);
+}
+.fp-cal-view-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--card-mute);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  padding: 6px 11px;
+  min-height: 32px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.fp-cal-view-btn:hover { color: var(--card-ink); }
+.fp-cal-view-btn.active {
+  background: var(--card-ink);
+  color: var(--card);
+}
+.fp-cal-view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.fp-cal-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.fp-cal-team-btn {
+  appearance: none;
+  background: rgba(var(--ink-rgb), 0.03);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 5px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.fp-cal-team-btn:hover { background: rgba(var(--ink-rgb), 0.07); color: var(--card-ink); }
+.fp-cal-team-btn.active {
+  background: var(--card-ink);
+  border-color: var(--card-ink);
+  color: var(--card);
+}
+.fp-cal-team-btn .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--team, var(--accent));
+  flex-shrink: 0;
+}
+.fp-cal-team-btn .cnt {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.74;
+}
+
+.fp-cal-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  margin-top: 11px;
+}
+.fp-cal-search {
+  width: 100%;
+  background: rgba(var(--ink-rgb), 0.035);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  color: var(--card-ink);
+  padding: 7px 11px;
+  min-height: 36px;
+}
+.fp-cal-search::placeholder { color: var(--card-mute); opacity: 0.8; }
+.fp-cal-search:focus { outline: none; border-color: var(--accent); }
+
+.fp-cal-hl-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  color: var(--card-ink);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.fp-cal-hl-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.fp-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 13px;
+}
+.fp-cal-month {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  letter-spacing: 0.2px;
+}
+.fp-cal-nav-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fp-cal-nav-btn,
+.fp-cal-today-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--card-ink);
+  font-family: var(--mono);
+  cursor: pointer;
+  min-height: 34px;
+  transition: background 0.14s;
+}
+.fp-cal-nav-btn {
+  width: 34px;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fp-cal-today-btn {
+  padding: 0 11px;
+  font-size: 0.68rem;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+.fp-cal-nav-btn:hover, .fp-cal-today-btn:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
+.fp-cal-today-btn:disabled { opacity: 0.42; cursor: default; }
+
+.fp-cal-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  margin-bottom: 9px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+.fp-cal-rec-win { color: var(--win, #1a7a42); font-weight: 700; }
+.fp-cal-rec-loss { color: var(--loss, #b3261e); font-weight: 700; }
+
+/* Grid */
+.fp-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.fp-cal-wd {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.85px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 4px 0;
+}
+
+.fp-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.fp-cal-pad {
+  min-height: 66px;
+}
+.fp-cal-day {
+  appearance: none;
+  background: rgba(var(--ink-rgb), 0.02);
+  border: 1px solid rgba(var(--ink-rgb), 0.09);
+  border-radius: 8px;
+  min-height: 66px;
+  padding: 5px 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  cursor: pointer;
+  color: var(--card-ink);
+  position: relative;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.fp-cal-day:hover { background: rgba(var(--ink-rgb), 0.06); border-color: rgba(var(--ink-rgb), 0.2); }
+.fp-cal-day.is-today { border-color: var(--accent); }
+.fp-cal-day.is-selected {
+  border-color: var(--hero);
+  box-shadow: 0 0 0 1.5px var(--hero);
+  background: rgba(var(--ink-rgb), 0.065);
+}
+.fp-cal-day.has-upcoming {
+  border-style: dashed;
+  border-color: rgba(var(--ink-rgb), 0.24);
+  background: rgba(var(--ink-rgb), 0.014);
+}
+.fp-cal-day.has-upcoming .fp-cal-day-tag {
+  background: rgba(var(--ink-rgb), 0.035);
+  color: var(--card-mute);
+}
+.fp-cal-day.has-upcoming.is-today { border-style: solid; border-color: var(--accent); }
+.fp-cal-day.has-upcoming.is-selected {
+  border-style: solid;
+  border-color: var(--hero);
+  box-shadow: 0 0 0 1.5px var(--hero);
+  background: rgba(var(--ink-rgb), 0.055);
+}
+.fp-cal-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.fp-cal-day-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+.fp-cal-num {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.fp-cal-day.is-today .fp-cal-num { color: var(--accent); }
+.fp-cal-hl-dot {
+  color: #b47b00;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+html[data-theme="dark"] .fp-cal-hl-dot { color: #f0c24b; }
+
+.fp-cal-day-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 5px;
+}
+.fp-cal-day-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 0.59rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(var(--ink-rgb), 0.06);
+  border-left: 3px solid var(--team, var(--accent));
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.fp-cal-day-dots {
+  display: none;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 5px;
+}
+.fp-cal-day-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--team, var(--accent));
+}
+.fp-cal-day-summary {
+  margin-top: auto;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+.fp-cal-day.has-games .fp-cal-day-summary { color: var(--card-ink); font-weight: 600; }
+.fp-cal-day-summary.is-up { color: var(--card-mute); font-weight: 600; letter-spacing: 0.2px; }
+
+/* Agenda below grid */
+.fp-cal-agenda {
+  margin-top: 15px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.fp-cal-agenda-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.fp-cal-agenda-title {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--card-ink);
+}
+.fp-cal-agenda-meta {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+.fp-cal-agenda-sub {
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  margin: 10px 0 2px;
+  padding: 0 4px 4px;
+  border-bottom: 1px dashed rgba(var(--ink-rgb), 0.14);
+}
+.fp-cal-agenda-head + .fp-cal-agenda-sub { margin-top: 2px; }
+
+.fp-log-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 11px;
+  padding: 10px 4px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+}
+.fp-log-row:last-child { border-bottom: none; }
+.fp-log-row.is-hl {
+  background: linear-gradient(90deg, rgba(180, 123, 0, 0.075), transparent 62%);
+  border-radius: 8px;
+  padding-left: 7px;
+  padding-right: 7px;
+}
+html[data-theme="dark"] .fp-log-row.is-hl {
+  background: linear-gradient(90deg, rgba(240, 194, 75, 0.1), transparent 62%);
+}
+
+.fp-log-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1.5px solid var(--team, var(--line));
+  background: rgba(var(--ink-rgb), 0.06);
+  position: relative;
+  margin-top: 2px;
+}
+.fp-log-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+.fp-log-avatar .fp-mono {
+  width: 100%;
+  height: 100%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--team, var(--hero));
+  color: #fff;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.fp-log-avatar.is-fallback img { display: none; }
+.fp-log-avatar.is-fallback .fp-mono { display: flex; }
+html[data-theme="dark"] .team-blues .fp-log-avatar .fp-mono { color: #171114; }
+
+.fp-log-main { min-width: 0; }
+.fp-log-kicker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+}
+.fp-log-kicker .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--team, var(--accent));
+}
+.fp-log-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--card-ink);
+  line-height: 1.25;
+  margin-top: 1px;
+}
+.fp-log-star {
+  color: #b47b00;
+  font-size: 0.82rem;
+  margin-left: 4px;
+}
+html[data-theme="dark"] .fp-log-star { color: #f0c24b; }
+.fp-log-stat {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--card-ink);
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.fp-log-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.fp-log-res {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fp-log-res.win { color: var(--win, #1a7a42); }
+.fp-log-res.loss { color: var(--loss, #b3261e); }
+.fp-log-res.draw { color: var(--draw, var(--card-mute)); }
+html[data-theme="dark"] .fp-log-res.win { color: #63d48c; }
+html[data-theme="dark"] .fp-log-res.loss { color: #f2847d; }
+
+.fp-log-matchup {
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  color: var(--card-mute);
+  white-space: nowrap;
+}
+.fp-log-link {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: none;
+  margin-top: 1px;
+}
+.fp-log-link:hover { text-decoration: underline; }
+
+.fp-log-stat.is-up {
+  color: var(--card-mute);
+  font-size: 0.7rem;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+}
+.fp-log-time {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--card-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fp-log-row.is-upcoming .fp-log-avatar {
+  opacity: 0.92;
+}
+.fp-log-row.is-upcoming {
+  border-bottom-style: dashed;
+}
+
+/* List view */
+.fp-cal-list-grp { margin-top: 12px; }
+.fp-cal-list-grp:first-child { margin-top: 4px; }
+.fp-cal-list-day {
+  font-family: var(--mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2px;
+}
+.fp-cal-list-day.is-up {
+  border-bottom-style: dashed;
+}
+
+.fp-cal-empty {
+  text-align: center;
+  color: var(--card-mute);
+  padding: 20px 10px 8px;
+  font-size: 0.85rem;
+}
+.fp-cal-jumps {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.fp-cal-jump-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--card-ink);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.fp-cal-jump-btn:hover { background: rgba(var(--ink-rgb), 0.06); }
+
+.fp-cal-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(var(--ink-rgb), 0.14);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--card-mute);
+  line-height: 1.45;
+}
+
+@media (pointer: coarse) {
+  .fp-mode-btn, .fp-cal-view-btn, .fp-cal-team-btn, .fp-cal-nav-btn, .fp-cal-today-btn, .fp-cal-search { min-height: 40px; }
+}
+
+@media (max-width: 580px) {
+  .fp-cal-card { padding: 13px 11px 15px; }
+  .fp-cal-filter-row { grid-template-columns: 1fr; }
+  .fp-cal-pad, .fp-cal-day { min-height: 48px; padding: 4px 3px; }
+  .fp-cal-day-tags { display: none; }
+  .fp-cal-day-dots { display: flex; }
+  .fp-cal-day-summary { font-size: 0.56rem; }
+  .fp-log-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 4px 9px;
+  }
+  .fp-log-avatar { width: 34px; height: 34px; }
+  .fp-log-right {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    text-align: left;
+    margin-top: 1px;
+  }
+}
