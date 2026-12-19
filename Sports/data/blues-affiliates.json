@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T22:14:11.787764+00:00",
+  "generated_at": "2026-12-19T05:30:11.541229+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
@@ -36,32 +36,32 @@
     "Worcester Railers": {
       "record": {
         "wins": 12,
-        "losses": 10,
+        "losses": 11,
         "otl": 0,
         "sol": 1,
         "points": 25,
-        "streak": "1-0-0-0"
+        "streak": "0-1-0-0"
       },
       "prospects": [
         {
+          "name": "Anthony Repaci",
+          "pos": "F",
+          "line": "5 G / 10 A / 15 PTS \u00b7 18 GP"
+        },
+        {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "8 G / 5 A / 13 PTS \u00b7 23 GP"
+          "line": "8 G / 6 A / 14 PTS \u00b7 24 GP"
         },
         {
           "name": "Jordan Kaplan",
           "pos": "F",
-          "line": "5 G / 8 A / 13 PTS \u00b7 23 GP"
-        },
-        {
-          "name": "Anthony Repaci",
-          "pos": "F",
-          "line": "4 G / 8 A / 12 PTS \u00b7 17 GP"
+          "line": "5 G / 8 A / 13 PTS \u00b7 24 GP"
         }
       ],
       "standing": "7th North",
-      "lastGame": "W 4-1 vs Greensboro \u00b7 Dec. 13",
-      "nextGame": "vs Adirondack \u00b7 Dec. 18 \u00b7 7:05 pm EST",
+      "lastGame": "L 4-5 vs Adirondack \u00b7 Dec. 18",
+      "nextGame": "vs Trenton \u00b7 Dec. 19 \u00b7 6:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
