@@ -24,7 +24,9 @@ window.STL = window.STL || {};
     germany: 'GER',
     cougars: 'MBB',
     'cougars-soccer': 'MSOC',
-    'cougars-hockey': 'ACH'
+    'cougars-hockey': 'ACH',
+    dinos: 'NC',
+    rakuten: 'RAK'
   };
 
   function pad2(n) {
@@ -226,6 +228,110 @@ window.STL = window.STL || {};
     });
   }
 
+  function formatKstShort(hhmm) {
+    var m = String(hhmm || '').match(/^(\d{2}):(\d{2})$/);
+    if (!m) return '';
+    var h = parseInt(m[1], 10);
+    var mn = m[2];
+    var ap = h >= 12 ? 'p' : 'a';
+    var h12 = h % 12 || 12;
+    return h12 + ':' + mn + ap;
+  }
+
+  function formatAsiaTimeLong(hhmm, tz) {
+    var m = String(hhmm || '').match(/^(\d{2}):(\d{2})$/);
+    if (!m) return '';
+    var h = parseInt(m[1], 10);
+    var mn = m[2];
+    var ap = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12 || 12;
+    return h12 + ':' + mn + ' ' + ap + ' ' + tz;
+  }
+
+  function normalizeAsiaScheduleGames(team, data, tzLabel) {
+    if (!data || !Array.isArray(data.games)) return [];
+    var oppMap = data.opponents || {};
+    return data.games.map(function(g, i) {
+      var oi = oppMap[g.opp] || { abbr: g.opp, name: g.opp };
+      var timeLocal = g.timeKst || g.timeJst || '';
+      var hasTime = !!(g.datetime && timeLocal);
+      return {
+        id: team.cardClass + '-' + g.date + '-' + i,
+        teamClass: team.cardClass,
+        teamName: teamLabelForTab(team),
+        shortTag: SHORT_TAG[team.cardClass] || (team.icon || 'NPB'),
+        league: team.league,
+        date: g.date,
+        datetime: g.datetime || '',
+        timeLocal: timeLocal,
+        timeTz: tzLabel,
+        hasTime: hasTime,
+        isHome: !!g.home,
+        oppAbbr: String(oi.abbr || g.opp).toUpperCase(),
+        oppName: oi.name || g.opp,
+        isFinal: false,
+        isLive: false,
+        statusDetail: hasTime ? '' : 'Time TBA',
+        ourScore: '',
+        oppScore: '',
+        result: '',
+        resultCls: '',
+        venue: g.venue || (g.home ? (data.homeVenue || '') : ''),
+        broadcasts: '',
+        note: g.note || ''
+      };
+    });
+  }
+
+  function normalizeMlsSprintGames(team, data) {
+    if (!data || !Array.isArray(data.games)) return [];
+    return data.games.map(function(g, i) {
+      var d = new Date(g.datetime);
+      if (!isFinite(d)) return null;
+      var iso = toLocalIso(d);
+      return {
+        id: team.cardClass + '-sprint-' + String(g.id || i),
+        teamClass: team.cardClass,
+        teamName: teamLabelForTab(team),
+        shortTag: SHORT_TAG[team.cardClass] || 'CTY',
+        league: team.league,
+        date: iso,
+        datetime: g.datetime,
+        hasTime: true,
+        isHome: !!g.home,
+        oppAbbr: String(g.opp || 'OPP').toUpperCase().slice(0, 4),
+        oppName: g.oppName || g.oppShort || g.opp || 'Opponent',
+        isFinal: false,
+        isLive: false,
+        statusDetail: '',
+        ourScore: '',
+        oppScore: '',
+        result: '',
+        resultCls: '',
+        venue: g.venue || (g.home ? (data.homeVenue || 'Energizer Park') : ''),
+        broadcasts: g.broadcasts || '',
+        note: g.note || '2027 Sprint Season'
+      };
+    }).filter(Boolean);
+  }
+
+  function mergeGamesByDate(baseGames, extraGames) {
+    var base = Array.isArray(baseGames) ? baseGames : [];
+    var extra = Array.isArray(extraGames) ? extraGames : [];
+    if (!extra.length) return base;
+    var baseDates = {};
+    for (var i = 0; i < base.length; i++) {
+      if (base[i] && base[i].date) baseDates[base[i].date] = true;
+    }
+    var out = base.slice();
+    for (var j = 0; j < extra.length; j++) {
+      var eg = extra[j];
+      if (!eg || !eg.date || baseDates[eg.date]) continue;
+      out.push(eg);
+    }
+    return out;
+  }
+
   function normalizeAmbushGames(team, data) {
     if (!data || typeof data !== 'object') return [];
     var raw = [];
@@ -299,6 +405,13 @@ window.STL = window.STL || {};
     _ambushFullPromise: null,
     _ambushFullLoaded: false,
     _ambushFullCount: 0,
+    _kboSchedulePromise: null,
+    _kboScheduleMeta: null,
+    _npbSchedulePromise: null,
+    _npbScheduleMeta: null,
+    _citySprintPromise: null,
+    _citySprintGames: null,
+    _citySprintMeta: null,
     _inited: false,
 
     _getTeamsForScope: function() {
@@ -306,7 +419,7 @@ window.STL = window.STL || {};
       if (!cfg) return [];
       var list = STL.calendar._scope === 'others' ? (cfg.OTHER_TEAMS || []) : (cfg.TEAMS || []);
       return list.filter(function(t) {
-        return t && !t.manual && !t.kbo && !t.npbName && !t.optimx;
+        return t && !t.manual && !t.optimx;
       });
     },
 
@@ -328,8 +441,11 @@ window.STL = window.STL || {};
       STL.calendar.render();
       STL.calendar._inited = true;
 
-      // Enrich asynchronously with espn-prefetch.json and Ambush full schedule
+      // Enrich asynchronously with espn-prefetch.json, KBO/NPB schedules, CITY SC 2027 Sprint Season, and Ambush full schedule
       STL.calendar._loadPrefetch();
+      STL.calendar._loadKboSchedule();
+      STL.calendar._loadNpbSchedule();
+      STL.calendar._loadCitySprintSchedule();
       STL.calendar._loadAmbushFull();
     },
 
@@ -357,11 +473,18 @@ window.STL = window.STL || {};
           }
           continue;
         }
+        if (t.kbo || t.npbName) continue;
         // ESPN teams: prefer fresh cached events from STL.api.readEspnCache
         if (window.STL && STL.api && STL.api.readEspnCache) {
           var c = STL.api.readEspnCache(t, true);
           if (c && Array.isArray(c.events) && c.events.length) {
-            STL.calendar._gamesByTeam[t.cardClass] = normalizeEspnEvents(t, c.events);
+            var norm = normalizeEspnEvents(t, c.events);
+            if (t.cardClass === 'city-sc' && STL.calendar._citySprintGames) {
+              norm = mergeGamesByDate(norm, STL.calendar._citySprintGames);
+            }
+            STL.calendar._gamesByTeam[t.cardClass] = norm;
+          } else if (t.cardClass === 'city-sc' && STL.calendar._citySprintGames && !STL.calendar._gamesByTeam[t.cardClass]) {
+            STL.calendar._gamesByTeam[t.cardClass] = STL.calendar._citySprintGames.slice();
           }
         }
       }
@@ -382,12 +505,16 @@ window.STL = window.STL || {};
           if (!data || !data.teams) return;
           var changed = false;
           STL.calendar._teams.forEach(function(t) {
-            if (t.psl || t.masl) return;
+            if (t.psl || t.masl || t.kbo || t.npbName) return;
             var entry = data.teams[t.cardClass];
             if (!entry || !Array.isArray(entry.events) || !entry.events.length) return;
             var existing = STL.calendar._gamesByTeam[t.cardClass] || [];
-            if (entry.events.length >= existing.length) {
-              STL.calendar._gamesByTeam[t.cardClass] = normalizeEspnEvents(t, entry.events);
+            var nextGames = normalizeEspnEvents(t, entry.events);
+            if (t.cardClass === 'city-sc' && STL.calendar._citySprintGames) {
+              nextGames = mergeGamesByDate(nextGames, STL.calendar._citySprintGames);
+            }
+            if (nextGames.length >= existing.length) {
+              STL.calendar._gamesByTeam[t.cardClass] = nextGames;
               changed = true;
             }
           });
@@ -449,6 +576,77 @@ window.STL = window.STL || {};
           }
         } catch (e) {}
       })();
+    },
+
+    _loadKboSchedule: function() {
+      var kboTeam = STL.calendar._teams.find(function(t) { return !!t.kbo; });
+      if (!kboTeam || STL.calendar._kboSchedulePromise) return STL.calendar._kboSchedulePromise;
+      STL.calendar._kboSchedulePromise = (async function() {
+        try {
+          var resp = await fetch('data/kbo-schedule.json', { cache: 'no-store' });
+          if (!resp || !resp.ok) return;
+          var data = await resp.json();
+          var games = normalizeAsiaScheduleGames(kboTeam, data, 'KST');
+          if (games.length) {
+            STL.calendar._gamesByTeam[kboTeam.cardClass] = games;
+            STL.calendar._kboScheduleMeta = {
+              season: data.season || '',
+              scheduleNote: data.scheduleNote || '',
+              homeVenue: data.homeVenue || ''
+            };
+            if (STL.calendar._inited) STL.calendar.render();
+          }
+        } catch (e) {}
+      })();
+      return STL.calendar._kboSchedulePromise;
+    },
+
+    _loadNpbSchedule: function() {
+      var npbTeam = STL.calendar._teams.find(function(t) { return !!t.npbName; });
+      if (!npbTeam || STL.calendar._npbSchedulePromise) return STL.calendar._npbSchedulePromise;
+      STL.calendar._npbSchedulePromise = (async function() {
+        try {
+          var resp = await fetch('data/npb-schedule.json', { cache: 'no-store' });
+          if (!resp || !resp.ok) return;
+          var data = await resp.json();
+          var games = normalizeAsiaScheduleGames(npbTeam, data, 'JST');
+          if (games.length) {
+            STL.calendar._gamesByTeam[npbTeam.cardClass] = games;
+            STL.calendar._npbScheduleMeta = {
+              season: data.season || '',
+              scheduleNote: data.scheduleNote || '',
+              homeVenue: data.homeVenue || ''
+            };
+            if (STL.calendar._inited) STL.calendar.render();
+          }
+        } catch (e) {}
+      })();
+      return STL.calendar._npbSchedulePromise;
+    },
+
+    _loadCitySprintSchedule: function() {
+      var cityTeam = STL.calendar._teams.find(function(t) { return t && t.cardClass === 'city-sc'; });
+      if (!cityTeam || STL.calendar._citySprintPromise) return STL.calendar._citySprintPromise;
+      STL.calendar._citySprintPromise = (async function() {
+        try {
+          var resp = await fetch('data/city-sprint-2027.json', { cache: 'no-store' });
+          if (!resp || !resp.ok) return;
+          var data = await resp.json();
+          var games = normalizeMlsSprintGames(cityTeam, data);
+          if (games.length) {
+            STL.calendar._citySprintGames = games;
+            STL.calendar._citySprintMeta = {
+              season: data.season || '2027 Sprint Season',
+              scheduleNote: data.scheduleNote || '',
+              homeVenue: data.homeVenue || 'Energizer Park'
+            };
+            var existing = STL.calendar._gamesByTeam[cityTeam.cardClass] || [];
+            STL.calendar._gamesByTeam[cityTeam.cardClass] = mergeGamesByDate(existing, games);
+            if (STL.calendar._inited) STL.calendar.render();
+          }
+        } catch (e) {}
+      })();
+      return STL.calendar._citySprintPromise;
     },
 
     sync: function() {
@@ -628,7 +826,8 @@ window.STL = window.STL || {};
         rightHtml = '<div class="cal-game-result ' + esc(g.resultCls) + '">' + esc(finalScore) + '</div>' +
           '<div class="cal-game-date-sm">Final</div>';
       } else if (g.hasTime && g.datetime) {
-        rightHtml = '<div class="cal-game-time">' + esc(formatTimeWithTz(g.datetime)) + '</div>';
+        rightHtml = '<div class="cal-game-time">' + esc(formatTimeWithTz(g.datetime)) + '</div>' +
+          (g.timeLocal ? '<div class="cal-game-date-sm">' + esc(formatAsiaTimeLong(g.timeLocal, g.timeTz || 'KST')) + '</div>' : '');
       } else {
         rightHtml = '<div class="cal-game-time" style="color:var(--card-mute);">' + esc(g.statusDetail || 'TBA') + '</div>';
       }
@@ -706,7 +905,10 @@ window.STL = window.STL || {};
       });
 
       var subtitle = isSingle && activeTeamObj
-        ? (activeTeamObj.league + (activeTeamObj.psl && activeTeamObj.pslSchedule && activeTeamObj.pslSchedule.season ? ' \u00B7 ' + activeTeamObj.pslSchedule.season : ''))
+        ? (activeTeamObj.league +
+            (activeTeamObj.psl && activeTeamObj.pslSchedule && activeTeamObj.pslSchedule.season ? ' \u00B7 ' + activeTeamObj.pslSchedule.season : '') +
+            (activeTeamObj.kbo && STL.calendar._kboScheduleMeta && STL.calendar._kboScheduleMeta.season ? ' \u00B7 ' + STL.calendar._kboScheduleMeta.season : '') +
+            (activeTeamObj.npbName && STL.calendar._npbScheduleMeta && STL.calendar._npbScheduleMeta.season ? ' \u00B7 ' + STL.calendar._npbScheduleMeta.season : ''))
         : (STL.calendar._scope === 'others' ? 'All tracked teams' : 'All St. Louis teams');
 
       // Team filter strip
@@ -771,6 +973,7 @@ window.STL = window.STL || {};
             var subLine = '';
             if (g0.isLive) subLine = 'LIVE';
             else if (g0.isFinal && g0.result) subLine = g0.result + ' ' + g0.ourScore + '-' + g0.oppScore;
+            else if (g0.timeLocal) subLine = formatKstShort(g0.timeLocal) + ' ' + (g0.timeTz || 'KST');
             else if (g0.hasTime && g0.datetime) subLine = formatTimeShort(g0.datetime).replace(/\s+(AM|PM)/, function(_, ap) { return ap[0].toLowerCase(); });
             innerHtml += '<div class="cal-single-opp">' +
               '<span class="cal-single-code">' + esc(g0.oppAbbr) + '</span>' +
@@ -852,6 +1055,12 @@ window.STL = window.STL || {};
         if (activeTeamObj.pslSchedule.homeVenue) bits.push(activeTeamObj.pslSchedule.homeVenue);
         if (activeTeamObj.pslSchedule.ticketsNote) bits.push(activeTeamObj.pslSchedule.ticketsNote);
         if (bits.length) footerNote = '<div class="cal-note">' + esc(bits.join(' \u00B7 ')) + '</div>';
+      } else if (activeTeamObj && activeTeamObj.kbo && STL.calendar._kboScheduleMeta && STL.calendar._kboScheduleMeta.scheduleNote) {
+        footerNote = '<div class="cal-note">' + esc(STL.calendar._kboScheduleMeta.scheduleNote) + '</div>';
+      } else if (activeTeamObj && activeTeamObj.npbName && STL.calendar._npbScheduleMeta && STL.calendar._npbScheduleMeta.scheduleNote) {
+        footerNote = '<div class="cal-note">' + esc(STL.calendar._npbScheduleMeta.scheduleNote) + '</div>';
+      } else if (activeTeamObj && activeTeamObj.cardClass === 'city-sc' && STL.calendar._citySprintMeta && STL.calendar._citySprintMeta.scheduleNote && monthKey >= '2027-02' && monthKey <= '2027-05') {
+        footerNote = '<div class="cal-note">' + esc(STL.calendar._citySprintMeta.scheduleNote) + '</div>';
       }
 
       root.innerHTML =

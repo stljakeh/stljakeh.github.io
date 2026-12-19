@@ -1,0 +1,1133 @@
+{
+  "generated_at": "2026-12-19T00:07:18.836605+00:00",
+  "source": "koreabaseball.com",
+  "team": "NC Dinos",
+  "season": "2027",
+  "totalSeasonGames": 144,
+  "homeVenue": "Changwon NC Park",
+  "scheduleNote": "135 of 144 games scheduled (Mar 20–Aug 29) · All-Star Break Jul 2–7 · 9 flex/make-up games TBA",
+  "opponents": {
+    "KIA": {
+      "abbr": "KIA",
+      "name": "KIA Tigers"
+    },
+    "KT": {
+      "abbr": "KT",
+      "name": "KT Wiz"
+    },
+    "LG": {
+      "abbr": "LG",
+      "name": "LG Twins"
+    },
+    "SSG": {
+      "abbr": "SSG",
+      "name": "SSG Landers"
+    },
+    "DOO": {
+      "abbr": "DOO",
+      "name": "Doosan Bears"
+    },
+    "LOT": {
+      "abbr": "LOT",
+      "name": "Lotte Giants"
+    },
+    "SAM": {
+      "abbr": "SAM",
+      "name": "Samsung Lions"
+    },
+    "KIW": {
+      "abbr": "KIW",
+      "name": "Kiwoom Heroes"
+    },
+    "HAN": {
+      "abbr": "HAN",
+      "name": "Hanwha Eagles"
+    }
+  },
+  "games": [
+    {
+      "date": "2027-03-20",
+      "datetime": "2027-03-20T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park",
+      "note": "Opening Day"
+    },
+    {
+      "date": "2027-03-21",
+      "datetime": "2027-03-21T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-03-23",
+      "datetime": "2027-03-23T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-03-24",
+      "datetime": "2027-03-24T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-03-25",
+      "datetime": "2027-03-25T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-03-26",
+      "datetime": "2027-03-26T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park",
+      "note": "Home Opener"
+    },
+    {
+      "date": "2027-03-27",
+      "datetime": "2027-03-27T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-03-28",
+      "datetime": "2027-03-28T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-03-30",
+      "datetime": "2027-03-30T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-03-31",
+      "datetime": "2027-03-31T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-01",
+      "datetime": "2027-04-01T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-02",
+      "datetime": "2027-04-02T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-04-03",
+      "datetime": "2027-04-03T17:00:00+09:00",
+      "timeKst": "17:00",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-04-04",
+      "datetime": "2027-04-04T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-04-06",
+      "datetime": "2027-04-06T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIW",
+      "venue": "Gocheok Sky Dome"
+    },
+    {
+      "date": "2027-04-07",
+      "datetime": "2027-04-07T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIW",
+      "venue": "Gocheok Sky Dome"
+    },
+    {
+      "date": "2027-04-08",
+      "datetime": "2027-04-08T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIW",
+      "venue": "Gocheok Sky Dome"
+    },
+    {
+      "date": "2027-04-09",
+      "datetime": "2027-04-09T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "SSG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-10",
+      "datetime": "2027-04-10T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "SSG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-11",
+      "datetime": "2027-04-11T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "SSG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-13",
+      "datetime": "2027-04-13T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "HAN",
+      "venue": "Daejeon Hanwha Life Ballpark"
+    },
+    {
+      "date": "2027-04-14",
+      "datetime": "2027-04-14T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "HAN",
+      "venue": "Daejeon Hanwha Life Ballpark"
+    },
+    {
+      "date": "2027-04-15",
+      "datetime": "2027-04-15T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "HAN",
+      "venue": "Daejeon Hanwha Life Ballpark"
+    },
+    {
+      "date": "2027-04-16",
+      "datetime": "2027-04-16T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-17",
+      "datetime": "2027-04-17T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-18",
+      "datetime": "2027-04-18T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-20",
+      "datetime": "2027-04-20T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "DOO",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-21",
+      "datetime": "2027-04-21T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "DOO",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-22",
+      "datetime": "2027-04-22T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "DOO",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-04-23",
+      "datetime": "2027-04-23T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-04-24",
+      "datetime": "2027-04-24T17:00:00+09:00",
+      "timeKst": "17:00",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-04-25",
+      "datetime": "2027-04-25T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-04-27",
+      "datetime": "2027-04-27T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-04-28",
+      "datetime": "2027-04-28T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-04-29",
+      "datetime": "2027-04-29T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-04-30",
+      "datetime": "2027-04-30T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-01",
+      "datetime": "2027-05-01T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-02",
+      "datetime": "2027-05-02T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-04",
+      "datetime": "2027-05-04T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIA",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-05",
+      "datetime": "2027-05-05T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "KIA",
+      "venue": "Changwon NC Park",
+      "note": "Children’s Day"
+    },
+    {
+      "date": "2027-05-06",
+      "datetime": "2027-05-06T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIA",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-07",
+      "datetime": "2027-05-07T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LOT",
+      "venue": "Sajik Baseball Stadium"
+    },
+    {
+      "date": "2027-05-08",
+      "datetime": "2027-05-08T17:00:00+09:00",
+      "timeKst": "17:00",
+      "home": false,
+      "opp": "LOT",
+      "venue": "Sajik Baseball Stadium"
+    },
+    {
+      "date": "2027-05-09",
+      "datetime": "2027-05-09T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "LOT",
+      "venue": "Sajik Baseball Stadium"
+    },
+    {
+      "date": "2027-05-11",
+      "datetime": "2027-05-11T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LG",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-05-12",
+      "datetime": "2027-05-12T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LG",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-05-13",
+      "datetime": "2027-05-13T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "LG",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-05-14",
+      "datetime": "2027-05-14T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "SAM",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-15",
+      "datetime": "2027-05-15T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "SAM",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-16",
+      "datetime": "2027-05-16T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "SAM",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-18",
+      "datetime": "2027-05-18T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-19",
+      "datetime": "2027-05-19T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-20",
+      "datetime": "2027-05-20T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-21",
+      "datetime": "2027-05-21T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LOT",
+      "venue": "Sajik Baseball Stadium"
+    },
+    {
+      "date": "2027-05-22",
+      "datetime": "2027-05-22T17:00:00+09:00",
+      "timeKst": "17:00",
+      "home": false,
+      "opp": "LOT",
+      "venue": "Sajik Baseball Stadium"
+    },
+    {
+      "date": "2027-05-23",
+      "datetime": "2027-05-23T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": false,
+      "opp": "LOT",
+      "venue": "Sajik Baseball Stadium"
+    },
+    {
+      "date": "2027-05-25",
+      "datetime": "2027-05-25T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-05-26",
+      "datetime": "2027-05-26T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-05-27",
+      "datetime": "2027-05-27T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-05-28",
+      "datetime": "2027-05-28T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-29",
+      "datetime": "2027-05-29T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-05-30",
+      "datetime": "2027-05-30T14:00:00+09:00",
+      "timeKst": "14:00",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-01",
+      "datetime": "2027-06-01T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "SAM",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-02",
+      "datetime": "2027-06-02T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "SAM",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-03",
+      "datetime": "2027-06-03T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "SAM",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-04",
+      "datetime": "2027-06-04T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-06-05",
+      "datetime": "2027-06-05T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-06-06",
+      "datetime": "2027-06-06T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-06-08",
+      "datetime": "2027-06-08T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIW",
+      "venue": "Gocheok Sky Dome"
+    },
+    {
+      "date": "2027-06-09",
+      "datetime": "2027-06-09T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIW",
+      "venue": "Gocheok Sky Dome"
+    },
+    {
+      "date": "2027-06-10",
+      "datetime": "2027-06-10T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIW",
+      "venue": "Gocheok Sky Dome"
+    },
+    {
+      "date": "2027-06-11",
+      "datetime": "2027-06-11T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "SSG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-12",
+      "datetime": "2027-06-12T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "SSG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-13",
+      "datetime": "2027-06-13T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "SSG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-15",
+      "datetime": "2027-06-15T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "DOO",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-16",
+      "datetime": "2027-06-16T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "DOO",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-17",
+      "datetime": "2027-06-17T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "DOO",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-18",
+      "datetime": "2027-06-18T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-06-19",
+      "datetime": "2027-06-19T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-06-20",
+      "datetime": "2027-06-20T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-06-22",
+      "datetime": "2027-06-22T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LG",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-06-23",
+      "datetime": "2027-06-23T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LG",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-06-24",
+      "datetime": "2027-06-24T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "LG",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-06-25",
+      "datetime": "2027-06-25T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-26",
+      "datetime": "2027-06-26T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-27",
+      "datetime": "2027-06-27T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-29",
+      "datetime": "2027-06-29T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-06-30",
+      "datetime": "2027-06-30T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-01",
+      "datetime": "2027-07-01T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-08",
+      "datetime": "2027-07-08T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park",
+      "note": "Second Half Opener"
+    },
+    {
+      "date": "2027-07-09",
+      "datetime": "2027-07-09T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-07-10",
+      "datetime": "2027-07-10T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-07-11",
+      "datetime": "2027-07-11T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-07-13",
+      "datetime": "2027-07-13T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-14",
+      "datetime": "2027-07-14T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-15",
+      "datetime": "2027-07-15T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-16",
+      "datetime": "2027-07-16T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIA",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-17",
+      "datetime": "2027-07-17T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "KIA",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-18",
+      "datetime": "2027-07-18T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "KIA",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-20",
+      "datetime": "2027-07-20T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "HAN",
+      "venue": "Daejeon Hanwha Life Ballpark"
+    },
+    {
+      "date": "2027-07-21",
+      "datetime": "2027-07-21T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "HAN",
+      "venue": "Daejeon Hanwha Life Ballpark"
+    },
+    {
+      "date": "2027-07-22",
+      "datetime": "2027-07-22T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "HAN",
+      "venue": "Daejeon Hanwha Life Ballpark"
+    },
+    {
+      "date": "2027-07-23",
+      "datetime": "2027-07-23T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-07-24",
+      "datetime": "2027-07-24T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-07-25",
+      "datetime": "2027-07-25T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-07-27",
+      "datetime": "2027-07-27T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-28",
+      "datetime": "2027-07-28T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-29",
+      "datetime": "2027-07-29T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-30",
+      "datetime": "2027-07-30T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-07-31",
+      "datetime": "2027-07-31T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-01",
+      "datetime": "2027-08-01T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LG",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-03",
+      "datetime": "2027-08-03T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-08-04",
+      "datetime": "2027-08-04T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-08-05",
+      "datetime": "2027-08-05T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KIA",
+      "venue": "Gwangju-KIA Champions Field"
+    },
+    {
+      "date": "2027-08-06",
+      "datetime": "2027-08-06T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-07",
+      "datetime": "2027-08-07T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-08",
+      "datetime": "2027-08-08T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "KIW",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-10",
+      "datetime": "2027-08-10T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-08-11",
+      "datetime": "2027-08-11T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-08-12",
+      "datetime": "2027-08-12T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SAM",
+      "venue": "Daegu Samsung Lions Park"
+    },
+    {
+      "date": "2027-08-13",
+      "datetime": "2027-08-13T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-08-14",
+      "datetime": "2027-08-14T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-08-15",
+      "datetime": "2027-08-15T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "SSG",
+      "venue": "Incheon SSG Landers Field"
+    },
+    {
+      "date": "2027-08-17",
+      "datetime": "2027-08-17T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-18",
+      "datetime": "2027-08-18T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-19",
+      "datetime": "2027-08-19T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "HAN",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-20",
+      "datetime": "2027-08-20T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-21",
+      "datetime": "2027-08-21T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-22",
+      "datetime": "2027-08-22T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": true,
+      "opp": "LOT",
+      "venue": "Changwon NC Park"
+    },
+    {
+      "date": "2027-08-24",
+      "datetime": "2027-08-24T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-08-25",
+      "datetime": "2027-08-25T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-08-26",
+      "datetime": "2027-08-26T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "KT",
+      "venue": "Suwon KT Wiz Park"
+    },
+    {
+      "date": "2027-08-27",
+      "datetime": "2027-08-27T18:30:00+09:00",
+      "timeKst": "18:30",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-08-28",
+      "datetime": "2027-08-28T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    },
+    {
+      "date": "2027-08-29",
+      "datetime": "2027-08-29T18:00:00+09:00",
+      "timeKst": "18:00",
+      "home": false,
+      "opp": "DOO",
+      "venue": "Seoul Olympic Stadium"
+    }
+  ]
+}

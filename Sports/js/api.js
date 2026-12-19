@@ -2377,6 +2377,61 @@ STL.api = {
   },
 
   _npbLast: null,
+  _npbSched: null,
+
+  fetchNpbSchedule: async function() {
+    if (STL.api._npbSched) return STL.api._npbSched;
+    try {
+      const resp = await STL.api.fetchWithTimeout('data/npb-schedule.json', 5000);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      STL.api._npbSched = data;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  _deriveAsiaNextGame: function(sched, tzLabel) {
+    if (!sched || !Array.isArray(sched.games) || !sched.games.length) return null;
+    const nowMs = Date.now();
+    const oppMap = sched.opponents || {};
+    let pick = null;
+    for (let i = 0; i < sched.games.length; i++) {
+      const g = sched.games[i];
+      if (!g || !g.date) continue;
+      const tMs = g.datetime ? new Date(g.datetime).getTime() : new Date(g.date + 'T23:59:59+09:00').getTime();
+      if (isFinite(tMs) && tMs > nowMs) {
+        pick = g;
+        break;
+      }
+    }
+    if (!pick) return null;
+    const oi = oppMap[pick.opp] || { abbr: pick.opp, name: pick.opp };
+    const parts = pick.date.split('-');
+    const localDt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0);
+    const dayStr = isFinite(localDt.getTime())
+      ? localDt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+      : pick.date;
+    let timeStr = '';
+    const rawTime = pick.timeKst || pick.timeJst || '';
+    if (rawTime) {
+      const tm = String(rawTime).match(/^(\d{2}):(\d{2})$/);
+      if (tm) {
+        const hh = parseInt(tm[1], 10);
+        timeStr = (hh % 12 || 12) + ':' + tm[2] + (hh >= 12 ? ' PM' : ' AM') + ' ' + tzLabel;
+      }
+    }
+    const vs = pick.home ? 'vs ' : '@ ';
+    const label = vs + (oi.name || pick.opp) + ' \u00B7 ' + dayStr + ' \u00B7 ' + (timeStr || 'Time TBA');
+    const venueLine = [pick.note, pick.venue].filter(Boolean).join(' \u00B7 ');
+    return {
+      text: label,
+      venue: venueLine,
+      date: pick.date,
+      datetime: pick.datetime || ''
+    };
+  },
 
   fetchNpbLastGame: async function(force) {
     const now = Date.now();
@@ -2411,8 +2466,14 @@ STL.api = {
     }
 
     let pre = null;
+    let npbSched = null;
     try {
-      pre = await STL.api.fetchNpbLastGame(force);
+      const res = await Promise.all([
+        STL.api.fetchNpbLastGame(force).catch(function() { return null; }),
+        STL.api.fetchNpbSchedule()
+      ]);
+      pre = res[0];
+      npbSched = res[1];
     } catch (e) {}
 
     const cacheKey = 'npb_pl_standings';
@@ -2464,12 +2525,70 @@ STL.api = {
 
     if (pre && pre.lastGame && pre.lastGame.text) st.lastGame = pre.lastGame;
     if (pre && pre.nextGame && pre.nextGame.text) st.nextGame = pre.nextGame;
+    else {
+      const derivedNpb = STL.api._deriveAsiaNextGame(npbSched, 'JST');
+      if (derivedNpb) st.nextGame = derivedNpb;
+    }
     STL.render.renderAsiaCard(team, st);
     team._renderedOnce = true;
     try { localStorage.setItem(snapKey, JSON.stringify({ data: st, at: Date.now() })); } catch (e) {}
   },
 
   _kboLast: null,
+  _kboSched: null,
+
+  fetchKboSchedule: async function() {
+    if (STL.api._kboSched) return STL.api._kboSched;
+    try {
+      const resp = await STL.api.fetchWithTimeout('data/kbo-schedule.json', 5000);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      STL.api._kboSched = data;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  _deriveKboNextGame: function(sched) {
+    if (!sched || !Array.isArray(sched.games) || !sched.games.length) return null;
+    const nowMs = Date.now();
+    const oppMap = sched.opponents || {};
+    let pick = null;
+    for (let i = 0; i < sched.games.length; i++) {
+      const g = sched.games[i];
+      if (!g || !g.date) continue;
+      const tMs = g.datetime ? new Date(g.datetime).getTime() : new Date(g.date + 'T23:59:59+09:00').getTime();
+      if (isFinite(tMs) && tMs > nowMs) {
+        pick = g;
+        break;
+      }
+    }
+    if (!pick) return null;
+    const oi = oppMap[pick.opp] || { abbr: pick.opp, name: pick.opp };
+    const parts = pick.date.split('-');
+    const localDt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0);
+    const dayStr = isFinite(localDt.getTime())
+      ? localDt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+      : pick.date;
+    let timeStr = '';
+    if (pick.timeKst) {
+      const tm = String(pick.timeKst).match(/^(\d{2}):(\d{2})$/);
+      if (tm) {
+        const hh = parseInt(tm[1], 10);
+        timeStr = (hh % 12 || 12) + ':' + tm[2] + (hh >= 12 ? ' PM' : ' AM') + ' KST';
+      }
+    }
+    const vs = pick.home ? 'vs ' : '@ ';
+    const label = vs + (oi.name || pick.opp) + ' \u00B7 ' + dayStr + (timeStr ? ' \u00B7 ' + timeStr : '');
+    const venueLine = [pick.note, pick.venue].filter(Boolean).join(' \u00B7 ');
+    return {
+      text: label,
+      venue: venueLine,
+      date: pick.date,
+      datetime: pick.datetime || ''
+    };
+  },
 
   fetchKboLastGame: async function(force) {
     const now = Date.now();
@@ -2504,13 +2623,20 @@ STL.api = {
     }
 
     let pre = null;
+    let sched = null;
     try {
-      const lg = await STL.api.fetchKboLastGame(force);
-      if (lg) pre = lg;
+      const res = await Promise.all([
+        STL.api.fetchKboLastGame(force).catch(function() { return null; }),
+        STL.api.fetchKboSchedule()
+      ]);
+      pre = res[0];
+      sched = res[1];
     } catch (e) {}
+    const derivedNext = (!pre || !pre.nextGame || !pre.nextGame.text) ? STL.api._deriveKboNextGame(sched) : null;
     const attachLast = function(st) {
       if (pre && pre.lastGame && pre.lastGame.text) st.lastGame = pre.lastGame;
       if (pre && pre.nextGame && pre.nextGame.text) st.nextGame = pre.nextGame;
+      else if (derivedNext) st.nextGame = derivedNext;
       return st;
     };
     if (pre && pre.standings && ((pre.standings.wins || 0) + (pre.standings.losses || 0) > 0)) {

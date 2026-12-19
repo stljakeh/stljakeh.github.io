@@ -1,0 +1,1226 @@
+{
+  "generated_at": "2026-12-19T00:14:18.085462+00:00",
+  "source": "npb.jp",
+  "team": "Rakuten Eagles",
+  "season": "2027",
+  "totalSeasonGames": 143,
+  "homeVenue": "Rakuten Mobile Park Miyagi",
+  "reserveDates": [
+    "2027-06-14",
+    "2027-09-07",
+    "2027-09-22"
+  ],
+  "scheduleNote": "2027 NPB Regular Season · 143 games (72 Home, 71 Away) · Start times TBA · Interleague Jun 1–20 · All-Star Jul 21–22",
+  "opponents": {
+    "SBH": {
+      "abbr": "SBH",
+      "name": "Fukuoka SoftBank Hawks"
+    },
+    "FNH": {
+      "abbr": "FNH",
+      "name": "Hokkaido Nippon-Ham Fighters"
+    },
+    "SL": {
+      "abbr": "SL",
+      "name": "Saitama Seibu Lions"
+    },
+    "CLM": {
+      "abbr": "CLM",
+      "name": "Chiba Lotte Marines"
+    },
+    "OB": {
+      "abbr": "OB",
+      "name": "Orix Buffaloes"
+    },
+    "YG": {
+      "abbr": "YG",
+      "name": "Yomiuri Giants"
+    },
+    "YS": {
+      "abbr": "YS",
+      "name": "Tokyo Yakult Swallows"
+    },
+    "DB": {
+      "abbr": "DB",
+      "name": "Yokohama DeNA BayStars"
+    },
+    "CD": {
+      "abbr": "CD",
+      "name": "Chunichi Dragons"
+    },
+    "HT": {
+      "abbr": "HT",
+      "name": "Hanshin Tigers"
+    },
+    "HC": {
+      "abbr": "HC",
+      "name": "Hiroshima Toyo Carp"
+    }
+  },
+  "games": [
+    {
+      "date": "2027-03-26",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka",
+      "note": "Opening Day"
+    },
+    {
+      "date": "2027-03-27",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-03-28",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-03-30",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Home Opener"
+    },
+    {
+      "date": "2027-03-31",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-01",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-02",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-04-03",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-04-04",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-04-06",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-07",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-08",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-09",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-04-10",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-04-11",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-04-13",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-04-14",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-04-16",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-17",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-18",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-20",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-04-21",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-04-23",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-24",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-25",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-27",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-28",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-29",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-04-30",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-05-01",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-05-02",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-05-03",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-04",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-05",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-07",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-05-08",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-05-09",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-05-11",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-12",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-13",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-14",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-15",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-16",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-18",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Jomo Shikishima Stadium (Maebashi)"
+    },
+    {
+      "date": "2027-05-19",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-05-21",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-22",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-23",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-25",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-05-26",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-05-28",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-29",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-05-30",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-06-01",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "DB",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-02",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "DB",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-03",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "DB",
+      "venue": "Kaiseizan Stadium (Koriyama)",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-04",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "YS",
+      "venue": "Meiji Jingu Stadium",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-05",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "YS",
+      "venue": "Meiji Jingu Stadium",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-06",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "YS",
+      "venue": "Meiji Jingu Stadium",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-08",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CD",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-09",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CD",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-10",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CD",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-11",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "HT",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-12",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "HT",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-13",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "HT",
+      "venue": "Rakuten Mobile Park Miyagi",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-15",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "YG",
+      "venue": "Tokyo Dome",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-16",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "YG",
+      "venue": "Tokyo Dome",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-17",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "YG",
+      "venue": "Tokyo Dome",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-18",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "HC",
+      "venue": "MAZDA Zoom-Zoom Stadium",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-19",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "HC",
+      "venue": "MAZDA Zoom-Zoom Stadium",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-20",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "HC",
+      "venue": "MAZDA Zoom-Zoom Stadium",
+      "note": "Interleague"
+    },
+    {
+      "date": "2027-06-25",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-06-26",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-06-27",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-06-29",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-06-30",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-02",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-07-03",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-07-04",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-07-06",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-07-07",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-07-08",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "Tokyo Dome"
+    },
+    {
+      "date": "2027-07-09",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-10",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-11",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-13",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-07-14",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-07-15",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-07-17",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-18",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-19",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-24",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-07-25",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-07-27",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Komachi Stadium (Akita)"
+    },
+    {
+      "date": "2027-07-29",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-07-30",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-07-31",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-08-01",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-08-03",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-04",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-05",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-06",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-07",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-08",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "OB",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-10",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-08-11",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-08-12",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SBH",
+      "venue": "Mizuho PayPay Dome Fukuoka"
+    },
+    {
+      "date": "2027-08-13",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-08-14",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-08-15",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-08-17",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-08-18",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-08-19",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-08-20",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-21",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-22",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-24",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Kirayaka Stadium (Yamagata)"
+    },
+    {
+      "date": "2027-08-25",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-08-27",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-08-28",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-08-29",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-08-31",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Kitagin Ballpark (Morioka)"
+    },
+    {
+      "date": "2027-09-01",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Haruka Yume Stadium (Hirosaki)"
+    },
+    {
+      "date": "2027-09-04",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-09-05",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-09-06",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-09-08",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-09",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-10",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SL",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-11",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-09-12",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "OB",
+      "venue": "Kyocera Dome Osaka"
+    },
+    {
+      "date": "2027-09-14",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-09-15",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "SL",
+      "venue": "Belluna Dome"
+    },
+    {
+      "date": "2027-09-17",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-18",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-19",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-20",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "CLM",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-23",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "FNH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-25",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-26",
+      "datetime": "",
+      "timeJst": "",
+      "home": true,
+      "opp": "SBH",
+      "venue": "Rakuten Mobile Park Miyagi"
+    },
+    {
+      "date": "2027-09-27",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "FNH",
+      "venue": "ES CON Field Hokkaido"
+    },
+    {
+      "date": "2027-09-28",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    },
+    {
+      "date": "2027-09-29",
+      "datetime": "",
+      "timeJst": "",
+      "home": false,
+      "opp": "CLM",
+      "venue": "ZOZO Marine Stadium"
+    }
+  ]
+}

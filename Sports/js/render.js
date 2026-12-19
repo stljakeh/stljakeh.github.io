@@ -22,7 +22,7 @@ STL.render = {
 
   calendarLinkHtml: function(team) {
     if (!document.getElementById('scheduleCalendar') || !team || !team.cardClass) return '';
-    if (team.manual || team.kbo || team.npbName || team.optimx) return '';
+    if (team.manual || team.optimx) return '';
     const esc = STL.utils.escHtml;
     return '<button type="button" class="cal-card-link-btn" onclick="STL.calendar && STL.calendar.focusTeam(\'' + esc(team.cardClass) + '\')">Calendar</button>';
   },
@@ -989,7 +989,7 @@ STL.render = {
       }
     }
     const linksEl = document.getElementById('links-' + team.cardClass);
-    if (linksEl) linksEl.innerHTML = team.links.map(x => '<a href="' + esc(STL.utils.safeUrl(x.href)) + '" target="_blank" rel="noopener">' + esc(x.text) + '</a>').join('');
+    if (linksEl) linksEl.innerHTML = team.links.map(x => '<a href="' + esc(STL.utils.safeUrl(x.href)) + '" target="_blank" rel="noopener">' + esc(x.text) + '</a>').join('') + STL.render.calendarLinkHtml(team);
     const badge = document.getElementById('badge-' + team.cardClass);
     if (badge) {
       const active = st.remaining == null || parseInt(st.remaining) > 0;
