@@ -1,55 +1,76 @@
 {
-  "generated_at": "2026-12-18T21:53:37.334345+00:00",
+  "generated_at": "2026-12-19T04:59:17.918729+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
   "divisionId": 50066,
   "seasonName": "2026-2027",
   "ambushStanding": {
-    "rank": 1,
+    "rank": 2,
     "teamId": 680522,
     "name": "St. Louis Ambush",
     "shortName": "Ambush",
     "abbr": "STL",
     "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-small.png",
     "clinched": "",
-    "gp": 2,
+    "gp": 3,
     "wins": 2,
-    "losses": 0,
+    "losses": 1,
     "otl": 0,
     "points": 6,
     "rw": 2,
-    "gf": 8,
-    "ga": 6,
-    "diff": "+2",
+    "gf": 9,
+    "ga": 16,
+    "diff": "-7",
     "home": "2-0-0",
-    "away": "0-0-0",
-    "streak": "W2"
+    "away": "0-1-0",
+    "streak": "L1"
   },
   "standings": [
     {
       "rank": 1,
+      "teamId": 680529,
+      "name": "Milwaukee Wave",
+      "shortName": "Wave",
+      "abbr": "MKE",
+      "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680529-wave-1797214335050587738-small.png",
+      "clinched": "",
+      "gp": 3,
+      "wins": 2,
+      "losses": 1,
+      "otl": 0,
+      "points": 6,
+      "rw": 2,
+      "gf": 16,
+      "ga": 9,
+      "diff": "+7",
+      "home": "1-1-0",
+      "away": "1-0-0",
+      "streak": "W1"
+    },
+    {
+      "rank": 2,
       "teamId": 680522,
       "name": "St. Louis Ambush",
       "shortName": "Ambush",
       "abbr": "STL",
       "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-small.png",
       "clinched": "",
-      "gp": 2,
+      "gp": 3,
       "wins": 2,
-      "losses": 0,
+      "losses": 1,
       "otl": 0,
       "points": 6,
       "rw": 2,
-      "gf": 8,
-      "ga": 6,
-      "diff": "+2",
+      "gf": 9,
+      "ga": 16,
+      "diff": "-7",
       "home": "2-0-0",
-      "away": "0-0-0",
-      "streak": "W2"
+      "away": "0-1-0",
+      "streak": "L1"
     },
     {
-      "rank": 2,
+      "rank": 3,
       "teamId": 680523,
       "name": "Baltimore Blast",
       "shortName": "Blast",
@@ -70,7 +91,7 @@
       "streak": "W1"
     },
     {
-      "rank": 3,
+      "rank": 4,
       "teamId": 680526,
       "name": "San Diego Sockers",
       "shortName": "Sockers",
@@ -91,7 +112,7 @@
       "streak": "W2"
     },
     {
-      "rank": 4,
+      "rank": 5,
       "teamId": 680534,
       "name": "Lehigh Valley Spirits",
       "shortName": "Spirits",
@@ -112,7 +133,7 @@
       "streak": "W1"
     },
     {
-      "rank": 5,
+      "rank": 6,
       "teamId": 680528,
       "name": "Empire Strykers",
       "shortName": "Strykers",
@@ -131,27 +152,6 @@
       "home": "1-0-1",
       "away": "0-1-0",
       "streak": "W1"
-    },
-    {
-      "rank": 6,
-      "teamId": 680529,
-      "name": "Milwaukee Wave",
-      "shortName": "Wave",
-      "abbr": "MKE",
-      "logo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680529-wave-1797214335050587738-small.png",
-      "clinched": "",
-      "gp": 2,
-      "wins": 1,
-      "losses": 1,
-      "otl": 0,
-      "points": 3,
-      "rw": 1,
-      "gf": 6,
-      "ga": 8,
-      "diff": "-2",
-      "home": "0-1-0",
-      "away": "1-0-0",
-      "streak": "L1"
     },
     {
       "rank": 7,
@@ -219,46 +219,46 @@
   ],
   "teamStats": {
     "summary": {
-      "streak": "2W",
-      "goalsForAvg": "4.0",
-      "goalDiff": "+2",
-      "ppPct": "67%",
-      "pkPct": "0%"
+      "streak": "1L",
+      "goalsForAvg": "3.0",
+      "goalDiff": "-7",
+      "ppPct": "50%",
+      "pkPct": "50%"
     },
     "skaters": [
+      {
+        "number": "6",
+        "name": "Riley Urie",
+        "pos": "M",
+        "gp": 3,
+        "g": 2,
+        "a": 1,
+        "pts": 3,
+        "ppga": "1.0",
+        "pim": 0,
+        "gwg": 1,
+        "sPct": ".667",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 3,
+        "bs": 1
+      },
       {
         "number": "25",
         "name": "Gabriel Garcia",
         "pos": "M",
-        "gp": 2,
+        "gp": 3,
         "g": 2,
         "a": 0,
         "pts": 2,
-        "ppga": "1.0",
+        "ppga": "0.7",
         "pim": 0,
         "gwg": 0,
-        "sPct": ".500",
+        "sPct": ".400",
         "ppg": 0,
         "shg": 0,
-        "shots": 4,
+        "shots": 5,
         "bs": 1
-      },
-      {
-        "number": "20",
-        "name": "James Thomas",
-        "pos": "D",
-        "gp": 2,
-        "g": 1,
-        "a": 1,
-        "pts": 2,
-        "ppga": "1.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".333",
-        "ppg": 1,
-        "shg": 0,
-        "shots": 3,
-        "bs": 0
       },
       {
         "number": "10",
@@ -278,37 +278,37 @@
         "bs": 0
       },
       {
-        "number": "6",
-        "name": "Riley Urie",
-        "pos": "M",
-        "gp": 2,
+        "number": "20",
+        "name": "James Thomas",
+        "pos": "D",
+        "gp": 3,
         "g": 1,
         "a": 1,
         "pts": 2,
-        "ppga": "1.0",
+        "ppga": "0.7",
         "pim": 0,
-        "gwg": 1,
-        "sPct": "1.000",
-        "ppg": 0,
+        "gwg": 0,
+        "sPct": ".143",
+        "ppg": 1,
         "shg": 0,
-        "shots": 1,
+        "shots": 7,
         "bs": 1
       },
       {
         "number": "19",
         "name": "Daniel Torrealba",
         "pos": "M",
-        "gp": 2,
+        "gp": 3,
         "g": 0,
         "a": 2,
         "pts": 2,
-        "ppga": "1.0",
+        "ppga": "0.7",
         "pim": 0,
         "gwg": 0,
         "sPct": ".000",
         "ppg": 0,
         "shg": 0,
-        "shots": 4,
+        "shots": 6,
         "bs": 0
       },
       {
@@ -332,11 +332,11 @@
         "number": "23",
         "name": "John Gates",
         "pos": "D",
-        "gp": 2,
+        "gp": 3,
         "g": 1,
         "a": 0,
         "pts": 1,
-        "ppga": "0.5",
+        "ppga": "0.3",
         "pim": 0,
         "gwg": 0,
         "sPct": "1.000",
@@ -349,11 +349,11 @@
         "number": "27",
         "name": "Ryan Khedoo",
         "pos": "M",
-        "gp": 2,
+        "gp": 3,
         "g": 1,
         "a": 0,
         "pts": 1,
-        "ppga": "0.5",
+        "ppga": "0.3",
         "pim": 0,
         "gwg": 1,
         "sPct": ".250",
@@ -363,38 +363,55 @@
         "bs": 3
       },
       {
-        "number": "5",
-        "name": "Robert Williamson",
+        "number": "93",
+        "name": "Jeff Michaud",
         "pos": "D",
-        "gp": 2,
+        "gp": 3,
         "g": 0,
         "a": 1,
         "pts": 1,
-        "ppga": "0.5",
+        "ppga": "0.3",
         "pim": 0,
         "gwg": 0,
         "sPct": ".000",
         "ppg": 0,
         "shg": 0,
-        "shots": 0,
-        "bs": 1
+        "shots": 2,
+        "bs": 0
+      },
+      {
+        "number": "5",
+        "name": "Robert Williamson",
+        "pos": "D",
+        "gp": 3,
+        "g": 0,
+        "a": 1,
+        "pts": 1,
+        "ppga": "0.3",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 1,
+        "bs": 2
       },
       {
         "number": "14",
         "name": "William Eskay",
         "pos": "M",
-        "gp": 2,
+        "gp": 3,
         "g": 0,
         "a": 1,
         "pts": 1,
-        "ppga": "0.5",
-        "pim": 0,
+        "ppga": "0.3",
+        "pim": 2,
         "gwg": 0,
         "sPct": ".000",
         "ppg": 0,
         "shg": 0,
-        "shots": 5,
-        "bs": 2
+        "shots": 7,
+        "bs": 3
       },
       {
         "number": "33",
@@ -482,40 +499,6 @@
         "bs": 0
       },
       {
-        "number": "77",
-        "name": "Zachary Druhe",
-        "pos": "D",
-        "gp": 0,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 0,
-        "bs": 0
-      },
-      {
-        "number": "41",
-        "name": "Brian Bement",
-        "pos": "F",
-        "gp": 1,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 2,
-        "bs": 0
-      },
-      {
         "number": "88",
         "name": "Duduca Carvalho",
         "pos": "F",
@@ -530,57 +513,6 @@
         "ppg": 0,
         "shg": 0,
         "shots": 0,
-        "bs": 0
-      },
-      {
-        "number": "21",
-        "name": "Juan Salazar #21 {{ctrl.show_more == '2108932' ? 'arrow_drop_up' : 'arrow_drop_down'}}",
-        "pos": "F",
-        "gp": 1,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 4,
-        "bs": 0
-      },
-      {
-        "number": "21",
-        "name": "Ambush",
-        "pos": "F",
-        "gp": 0,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 0,
-        "bs": 0
-      },
-      {
-        "number": "17",
-        "name": "Spirits",
-        "pos": "F",
-        "gp": 1,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 4,
         "bs": 0
       },
       {
@@ -601,10 +533,10 @@
         "bs": 0
       },
       {
-        "number": "3",
-        "name": "Christian Briggs",
+        "number": "77",
+        "name": "Zachary Druhe",
         "pos": "D",
-        "gp": 2,
+        "gp": 1,
         "g": 0,
         "a": 0,
         "pts": 0,
@@ -615,12 +547,12 @@
         "ppg": 0,
         "shg": 0,
         "shots": 0,
-        "bs": 0
+        "bs": 1
       },
       {
-        "number": "93",
-        "name": "Jeff Michaud",
-        "pos": "D",
+        "number": "41",
+        "name": "Brian Bement",
+        "pos": "F",
         "gp": 2,
         "g": 0,
         "a": 0,
@@ -631,14 +563,82 @@
         "sPct": ".000",
         "ppg": 0,
         "shg": 0,
-        "shots": 1,
+        "shots": 3,
+        "bs": 1
+      },
+      {
+        "number": "21",
+        "name": "Juan Salazar #21 {{ctrl.show_more == '2108932' ? 'arrow_drop_up' : 'arrow_drop_down'}}",
+        "pos": "F",
+        "gp": 2,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 6,
         "bs": 0
+      },
+      {
+        "number": "21",
+        "name": "Ambush",
+        "pos": "F",
+        "gp": 1,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 2,
+        "bs": 0
+      },
+      {
+        "number": "17",
+        "name": "Spirits",
+        "pos": "F",
+        "gp": 1,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 4,
+        "bs": 0
+      },
+      {
+        "number": "3",
+        "name": "Christian Briggs",
+        "pos": "D",
+        "gp": 3,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 2,
+        "bs": 2
       },
       {
         "number": "12",
         "name": "Mario Falsone",
         "pos": "F",
-        "gp": 2,
+        "gp": 3,
         "g": 0,
         "a": 0,
         "pts": 0,
@@ -654,34 +654,19 @@
     ],
     "goalies": [
       {
-        "number": "0",
-        "name": "Eduardo \"Pollo\" Cortes",
-        "gp": 0,
-        "gs": 0,
-        "w": 0,
-        "l": 0,
-        "otl": 0,
-        "sa": 0,
-        "ga": 0,
-        "gaa": "0.00",
-        "sv": 0,
-        "svPct": ".000",
-        "mp": "00:00"
-      },
-      {
         "number": "99",
         "name": "Jose Ogaz",
-        "gp": 0,
+        "gp": 1,
         "gs": 0,
         "w": 0,
         "l": 0,
         "otl": 0,
-        "sa": 0,
+        "sa": 1,
         "ga": 0,
         "gaa": "0.00",
-        "sv": 0,
-        "svPct": ".000",
-        "mp": "00:00"
+        "sv": 1,
+        "svPct": "1.000",
+        "mp": "02:03"
       },
       {
         "number": "17",
@@ -697,174 +682,32 @@
         "sv": 24,
         "svPct": ".800",
         "mp": "120:00"
+      },
+      {
+        "number": "0",
+        "name": "Eduardo \"Pollo\" Cortes",
+        "gp": 1,
+        "gs": 1,
+        "w": 0,
+        "l": 1,
+        "otl": 0,
+        "sa": 23,
+        "ga": 10,
+        "gaa": "10.35",
+        "sv": 13,
+        "svPct": ".565",
+        "mp": "57:57"
       }
     ]
   },
   "liveGame": null,
   "lastGame": {
-    "gameId": 1352169,
-    "date": "2026-12-12",
-    "time": "18:05",
-    "datetimeTz": "2026-12-13T00:05:00+00:00",
-    "status": "Final",
-    "isFinal": true,
-    "isLive": false,
-    "isHome": true,
-    "gameType": "Regular Season",
-    "overtime": false,
-    "shootout": false,
-    "ourTeamId": 680522,
-    "ourName": "St. Louis Ambush",
-    "ourShort": "Ambush",
-    "ourAbbr": "STL",
-    "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
-    "oppId": 680523,
-    "oppName": "Baltimore Blast",
-    "oppShort": "Blast",
-    "oppAbbr": "BAL",
-    "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-32588-blast-1537208922755343725-100.svg",
-    "ourScore": 4,
-    "oppScore": 3,
-    "ourShots": 14,
-    "oppShots": 14,
-    "homeTeam": "St. Louis Ambush",
-    "homeAbbr": "STL",
-    "homeScore": 4,
-    "awayTeam": "Baltimore Blast",
-    "awayAbbr": "BAL",
-    "awayScore": 3,
-    "venue": "The Family Arena",
-    "watchUrl": "https://sports.yahoo.com/watch/",
-    "ticketsUrl": "https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720",
-    "attendance": 1467,
-    "result": "W",
-    "cls": "win",
-    "text": "W 4-3 vs Baltimore Blast · Dec 12",
-    "boxScore": {
-      "eventId": "masl-1352169",
-      "isLive": false,
-      "header": {
-        "away": {
-          "id": "680523",
-          "abbr": "BAL",
-          "name": "Baltimore Blast",
-          "score": "3"
-        },
-        "home": {
-          "id": "680522",
-          "abbr": "STL",
-          "name": "St. Louis Ambush",
-          "score": "4"
-        }
-      },
-      "parts": [
-        {
-          "label": "1st",
-          "away": "2",
-          "home": "2"
-        },
-        {
-          "label": "2nd",
-          "away": "1",
-          "home": "0"
-        },
-        {
-          "label": "3rd",
-          "away": "0",
-          "home": "0"
-        },
-        {
-          "label": "4th",
-          "away": "0",
-          "home": "2"
-        },
-        {
-          "label": "T",
-          "away": "3",
-          "home": "4"
-        }
-      ],
-      "teamStats": [
-        {
-          "abbr": "BAL",
-          "ours": false,
-          "label": "Shots",
-          "value": "14"
-        },
-        {
-          "abbr": "STL",
-          "ours": true,
-          "label": "Shots",
-          "value": "13"
-        }
-      ],
-      "scoring": [
-        {
-          "period": "1st",
-          "clock": "09:20",
-          "text": "Eber Ospina (Chad Poarch) [PP]",
-          "abbr": "BAL",
-          "ours": false
-        },
-        {
-          "period": "1st",
-          "clock": "09:53",
-          "text": "Daniel Osuji",
-          "abbr": "BAL",
-          "ours": false
-        },
-        {
-          "period": "1st",
-          "clock": "12:36",
-          "text": "Gabriel Garcia",
-          "abbr": "STL",
-          "ours": true
-        },
-        {
-          "period": "1st",
-          "clock": "14:57",
-          "text": "James Thomas (Daniel Torrealba) [PP]",
-          "abbr": "STL",
-          "ours": true
-        },
-        {
-          "period": "2nd",
-          "clock": "08:38",
-          "text": "Jonatas Melo (Wellington Bramusse)",
-          "abbr": "BAL",
-          "ours": false
-        },
-        {
-          "period": "4th",
-          "clock": "07:30",
-          "text": "Ozzy Santana (Robert Williamson)",
-          "abbr": "STL",
-          "ours": true
-        },
-        {
-          "period": "4th",
-          "clock": "13:26",
-          "text": "Riley Urie (Lucas Almeida)",
-          "abbr": "STL",
-          "ours": true
-        },
-        {
-          "period": "Game Info",
-          "clock": "Arena",
-          "text": "The Family Arena · Att. 1,467",
-          "abbr": "",
-          "ours": false
-        }
-      ]
-    }
-  },
-  "nextGame": {
     "gameId": 1352174,
     "date": "2026-12-18",
     "time": "18:35",
     "datetimeTz": "2026-12-19T00:35:00+00:00",
-    "status": "Not Started",
-    "isFinal": false,
+    "status": "Final",
+    "isFinal": true,
     "isLive": false,
     "isHome": false,
     "gameType": "Regular Season",
@@ -880,65 +723,210 @@
     "oppShort": "Wave",
     "oppAbbr": "MKE",
     "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680529-wave-1797214335050587738-100.png",
+    "ourScore": 1,
+    "oppScore": 10,
+    "ourShots": 18,
+    "oppShots": 31,
+    "homeTeam": "Milwaukee Wave",
+    "homeAbbr": "MKE",
+    "homeScore": 10,
+    "awayTeam": "St. Louis Ambush",
+    "awayAbbr": "STL",
+    "awayScore": 1,
+    "venue": "UW-Milwaukee Panth",
+    "watchUrl": "https://www.cbs.com/live-tv/stream/golazo/",
+    "ticketsUrl": "http://www.ticketmaster.com/Milwaukee-Wave-tickets/artist/806607",
+    "attendance": 2089,
+    "result": "L",
+    "cls": "loss",
+    "text": "L 1-10 @ Milwaukee Wave · Dec 18",
+    "boxScore": {
+      "eventId": "masl-1352174",
+      "isLive": false,
+      "header": {
+        "away": {
+          "id": "680522",
+          "abbr": "STL",
+          "name": "St. Louis Ambush",
+          "score": "1"
+        },
+        "home": {
+          "id": "680529",
+          "abbr": "MKE",
+          "name": "Milwaukee Wave",
+          "score": "10"
+        }
+      },
+      "parts": [
+        {
+          "label": "1st",
+          "away": "0",
+          "home": "2"
+        },
+        {
+          "label": "2nd",
+          "away": "1",
+          "home": "3"
+        },
+        {
+          "label": "3rd",
+          "away": "0",
+          "home": "3"
+        },
+        {
+          "label": "4th",
+          "away": "0",
+          "home": "2"
+        },
+        {
+          "label": "T",
+          "away": "1",
+          "home": "10"
+        }
+      ],
+      "teamStats": [
+        {
+          "abbr": "STL",
+          "ours": true,
+          "label": "Shots",
+          "value": "18"
+        },
+        {
+          "abbr": "MKE",
+          "ours": false,
+          "label": "Shots",
+          "value": "31"
+        }
+      ],
+      "scoring": [
+        {
+          "period": "1st",
+          "clock": "07:25",
+          "text": "Mario Alvarez (Oscar Flores)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "1st",
+          "clock": "13:15",
+          "text": "Max Ludwig (Mario Alvarez)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "2nd",
+          "clock": "00:43",
+          "text": "Oscar Flores (Alex Sanchez)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "2nd",
+          "clock": "03:16",
+          "text": "Oscar Flores (Javier Steinwascher)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "2nd",
+          "clock": "09:07",
+          "text": "Riley Urie (Jeff Michaud)",
+          "abbr": "STL",
+          "ours": true
+        },
+        {
+          "period": "2nd",
+          "clock": "14:12",
+          "text": "Gerardo Perez",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "3rd",
+          "clock": "00:58",
+          "text": "Alejandro Chavez (Oscar Flores)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "3rd",
+          "clock": "13:01",
+          "text": "Alejandro Chavez (Oscar Flores)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "3rd",
+          "clock": "14:24",
+          "text": "Ian Bennett (Andre Hayne)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "4th",
+          "clock": "04:29",
+          "text": "Ian Bennett",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "4th",
+          "clock": "12:56",
+          "text": "Javier Steinwascher (Alex Steinwascher)",
+          "abbr": "MKE",
+          "ours": false
+        },
+        {
+          "period": "Game Info",
+          "clock": "Arena",
+          "text": "UW-Milwaukee Panth · Att. 2,089",
+          "abbr": "",
+          "ours": false
+        }
+      ]
+    }
+  },
+  "nextGame": {
+    "gameId": 1352180,
+    "date": "2026-12-20",
+    "time": "15:05",
+    "datetimeTz": "2026-12-20T21:05:00+00:00",
+    "status": "Not Started",
+    "isFinal": false,
+    "isLive": false,
+    "isHome": true,
+    "gameType": "Regular Season",
+    "overtime": false,
+    "shootout": false,
+    "ourTeamId": 680522,
+    "ourName": "St. Louis Ambush",
+    "ourShort": "Ambush",
+    "ourAbbr": "STL",
+    "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
+    "oppId": 680526,
+    "oppName": "San Diego Sockers",
+    "oppShort": "Sockers",
+    "oppAbbr": "SD",
+    "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557366-sockers-1777575495840419237-100.png",
     "ourScore": 0,
     "oppScore": 0,
     "ourShots": 0,
     "oppShots": 0,
-    "homeTeam": "Milwaukee Wave",
-    "homeAbbr": "MKE",
+    "homeTeam": "St. Louis Ambush",
+    "homeAbbr": "STL",
     "homeScore": 0,
-    "awayTeam": "St. Louis Ambush",
-    "awayAbbr": "STL",
+    "awayTeam": "San Diego Sockers",
+    "awayAbbr": "SD",
     "awayScore": 0,
-    "venue": "UW-Milwaukee Panth",
-    "watchUrl": "https://www.cbs.com/live-tv/stream/golazo/",
-    "ticketsUrl": "http://www.ticketmaster.com/Milwaukee-Wave-tickets/artist/806607",
+    "venue": "The Family Arena",
+    "watchUrl": "https://sports.yahoo.com/watch/",
+    "ticketsUrl": "https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720",
     "attendance": null,
     "result": null,
     "cls": "",
     "text": ""
   },
   "upcomingGames": [
-    {
-      "gameId": 1352174,
-      "date": "2026-12-18",
-      "time": "18:35",
-      "datetimeTz": "2026-12-19T00:35:00+00:00",
-      "status": "Not Started",
-      "isFinal": false,
-      "isLive": false,
-      "isHome": false,
-      "gameType": "Regular Season",
-      "overtime": false,
-      "shootout": false,
-      "ourTeamId": 680522,
-      "ourName": "St. Louis Ambush",
-      "ourShort": "Ambush",
-      "ourAbbr": "STL",
-      "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
-      "oppId": 680529,
-      "oppName": "Milwaukee Wave",
-      "oppShort": "Wave",
-      "oppAbbr": "MKE",
-      "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680529-wave-1797214335050587738-100.png",
-      "ourScore": 0,
-      "oppScore": 0,
-      "ourShots": 0,
-      "oppShots": 0,
-      "homeTeam": "Milwaukee Wave",
-      "homeAbbr": "MKE",
-      "homeScore": 0,
-      "awayTeam": "St. Louis Ambush",
-      "awayAbbr": "STL",
-      "awayScore": 0,
-      "venue": "UW-Milwaukee Panth",
-      "watchUrl": "https://www.cbs.com/live-tv/stream/golazo/",
-      "ticketsUrl": "http://www.ticketmaster.com/Milwaukee-Wave-tickets/artist/806607",
-      "attendance": null,
-      "result": null,
-      "cls": "",
-      "text": ""
-    },
     {
       "gameId": 1352180,
       "date": "2026-12-20",
@@ -1098,10 +1086,50 @@
       "result": null,
       "cls": "",
       "text": ""
+    },
+    {
+      "gameId": 1352193,
+      "date": "2027-01-08",
+      "time": "18:35",
+      "datetimeTz": "2027-01-09T00:35:00+00:00",
+      "status": "Not Started",
+      "isFinal": false,
+      "isLive": false,
+      "isHome": false,
+      "gameType": "Regular Season",
+      "overtime": false,
+      "shootout": false,
+      "ourTeamId": 680522,
+      "ourName": "St. Louis Ambush",
+      "ourShort": "Ambush",
+      "ourAbbr": "STL",
+      "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
+      "oppId": 680529,
+      "oppName": "Milwaukee Wave",
+      "oppShort": "Wave",
+      "oppAbbr": "MKE",
+      "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-680529-wave-1797214335050587738-100.png",
+      "ourScore": 0,
+      "oppScore": 0,
+      "ourShots": 0,
+      "oppShots": 0,
+      "homeTeam": "Milwaukee Wave",
+      "homeAbbr": "MKE",
+      "homeScore": 0,
+      "awayTeam": "St. Louis Ambush",
+      "awayAbbr": "STL",
+      "awayScore": 0,
+      "venue": "UW-Milwaukee Panth",
+      "watchUrl": "https://www.cbs.com/live-tv/stream/golazo/",
+      "ticketsUrl": "http://www.ticketmaster.com/Milwaukee-Wave-tickets/artist/806607",
+      "attendance": null,
+      "result": null,
+      "cls": "",
+      "text": ""
     }
   ],
   "gamesTotal": 24,
-  "gamesRemaining": 22,
+  "gamesRemaining": 21,
   "roster": [
     {
       "number": "0",
@@ -1444,6 +1472,13 @@
   ],
   "news": [
     {
+      "headline": "AMBUSH GET THWARTED IN MILWAUKEE",
+      "link": "https://www.stlambush.com/news/ambush-get-thwarted-in-milwaukee",
+      "published": "2026-12-19T02:38:00+00:00",
+      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-aefd0113-a9bc-4016-8575-41963ccb4d47/1797648201-list.png",
+      "description": "St. Charles, Missouri (December 18, 2026) – After starting the season with two wins, the St. Louis Ambush were foiled Friday night when they lost 10-1 to the Milwaukee Wave at the UW-Milwaukee Panther Arena. The loss dropped the Ambush..."
+    },
+    {
       "headline": "AMBUSH PLAY ON ROAD, AT HOME THIS WEEKEND",
       "link": "https://www.stlambush.com/news/ambush-play-on-road-at-home-this-weekend",
       "published": "2026-12-18T04:56:00+00:00",
@@ -1540,13 +1575,6 @@
       "published": "2026-11-10T17:00:00+00:00",
       "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-ba948b0e-7821-4c0f-a1f3-367eb587f138/1794266259-list.png",
       "description": "St. Charles, Missouri (November 10, 2026) – The St. Louis Ambush have chosen Corey Adamson as head coach of the organization’s women’s team in the upcoming inaugural Major Arena Soccer League Women’s Challenge Cup. The competition will..."
-    },
-    {
-      "headline": "AMBUSH REACQUIRE DEFENDER JOHN GATES",
-      "link": "https://www.stlambush.com/news/ambush-reacquire-defender-john-gates",
-      "published": "2026-11-05T17:00:00+00:00",
-      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-3c168dd3-a86c-4928-8210-6048fc63ffb0/1793740386-list.png",
-      "description": "St. Charles, Missouri (November 5, 2026) – The St. Louis Ambush have reacquired defender John Gates from the Lehigh Valley Spirits for cash considerations, the team announced today. Gates is a hometown product who was originally signed..."
     }
   ]
 }
