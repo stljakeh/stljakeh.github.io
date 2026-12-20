@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T17:13:40.955823+00:00",
+  "generated_at": "2026-12-20T21:29:24.212964+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -700,7 +700,114 @@
       }
     ]
   },
-  "liveGame": null,
+  "liveGame": {
+    "gameId": 1352180,
+    "date": "2026-12-20",
+    "time": "15:05",
+    "datetimeTz": "2026-12-20T21:05:00+00:00",
+    "status": "In Progress",
+    "isFinal": false,
+    "isLive": true,
+    "isHome": true,
+    "gameType": "Regular Season",
+    "overtime": false,
+    "shootout": false,
+    "ourTeamId": 680522,
+    "ourName": "St. Louis Ambush",
+    "ourShort": "Ambush",
+    "ourAbbr": "STL",
+    "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
+    "oppId": 680526,
+    "oppName": "San Diego Sockers",
+    "oppShort": "Sockers",
+    "oppAbbr": "SD",
+    "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557366-sockers-1777575495840419237-100.png",
+    "ourScore": 0,
+    "oppScore": 1,
+    "ourShots": 7,
+    "oppShots": 3,
+    "homeTeam": "St. Louis Ambush",
+    "homeAbbr": "STL",
+    "homeScore": 0,
+    "awayTeam": "San Diego Sockers",
+    "awayAbbr": "SD",
+    "awayScore": 1,
+    "venue": "The Family Arena",
+    "watchUrl": "https://sports.yahoo.com/watch/",
+    "ticketsUrl": "https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720",
+    "attendance": null,
+    "result": null,
+    "cls": "",
+    "text": "",
+    "boxScore": {
+      "eventId": "masl-1352180",
+      "isLive": true,
+      "header": {
+        "away": {
+          "id": "680526",
+          "abbr": "SD",
+          "name": "San Diego Sockers",
+          "score": "1"
+        },
+        "home": {
+          "id": "680522",
+          "abbr": "STL",
+          "name": "St. Louis Ambush",
+          "score": "0"
+        }
+      },
+      "parts": [
+        {
+          "label": "1st",
+          "away": "1",
+          "home": "0"
+        },
+        {
+          "label": "2nd",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "3rd",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "4th",
+          "away": "0",
+          "home": "0"
+        },
+        {
+          "label": "T",
+          "away": "1",
+          "home": "0"
+        }
+      ],
+      "teamStats": [
+        {
+          "abbr": "SD",
+          "ours": false,
+          "label": "Shots",
+          "value": "3"
+        },
+        {
+          "abbr": "STL",
+          "ours": true,
+          "label": "Shots",
+          "value": "7"
+        }
+      ],
+      "scoring": [
+        {
+          "period": "1st",
+          "clock": "07:51",
+          "text": "Sebastian Mendez",
+          "abbr": "SD",
+          "ours": false
+        }
+      ]
+    }
+  },
   "lastGame": {
     "gameId": 1352174,
     "date": "2026-12-18",
@@ -739,162 +846,17 @@
     "attendance": 2089,
     "result": "L",
     "cls": "loss",
-    "text": "L 1-10 @ Milwaukee Wave · Dec 18",
-    "boxScore": {
-      "eventId": "masl-1352174",
-      "isLive": false,
-      "header": {
-        "away": {
-          "id": "680522",
-          "abbr": "STL",
-          "name": "St. Louis Ambush",
-          "score": "1"
-        },
-        "home": {
-          "id": "680529",
-          "abbr": "MKE",
-          "name": "Milwaukee Wave",
-          "score": "10"
-        }
-      },
-      "parts": [
-        {
-          "label": "1st",
-          "away": "0",
-          "home": "2"
-        },
-        {
-          "label": "2nd",
-          "away": "1",
-          "home": "3"
-        },
-        {
-          "label": "3rd",
-          "away": "0",
-          "home": "3"
-        },
-        {
-          "label": "4th",
-          "away": "0",
-          "home": "2"
-        },
-        {
-          "label": "T",
-          "away": "1",
-          "home": "10"
-        }
-      ],
-      "teamStats": [
-        {
-          "abbr": "STL",
-          "ours": true,
-          "label": "Shots",
-          "value": "18"
-        },
-        {
-          "abbr": "MKE",
-          "ours": false,
-          "label": "Shots",
-          "value": "31"
-        }
-      ],
-      "scoring": [
-        {
-          "period": "1st",
-          "clock": "07:25",
-          "text": "Mario Alvarez (Oscar Flores)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "1st",
-          "clock": "13:15",
-          "text": "Max Ludwig (Mario Alvarez)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "2nd",
-          "clock": "00:43",
-          "text": "Oscar Flores (Alex Sanchez)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "2nd",
-          "clock": "03:16",
-          "text": "Oscar Flores (Javier Steinwascher)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "2nd",
-          "clock": "09:07",
-          "text": "Riley Urie (Jeff Michaud)",
-          "abbr": "STL",
-          "ours": true
-        },
-        {
-          "period": "2nd",
-          "clock": "14:12",
-          "text": "Gerardo Perez",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "3rd",
-          "clock": "00:58",
-          "text": "Alejandro Chavez (Oscar Flores)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "3rd",
-          "clock": "13:01",
-          "text": "Alejandro Chavez (Oscar Flores)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "3rd",
-          "clock": "14:24",
-          "text": "Ian Bennett (Andre Hayne)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "4th",
-          "clock": "04:29",
-          "text": "Ian Bennett",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "4th",
-          "clock": "12:56",
-          "text": "Javier Steinwascher (Alex Steinwascher)",
-          "abbr": "MKE",
-          "ours": false
-        },
-        {
-          "period": "Game Info",
-          "clock": "Arena",
-          "text": "UW-Milwaukee Panth · Att. 2,089",
-          "abbr": "",
-          "ours": false
-        }
-      ]
-    }
+    "text": "L 1-10 @ Milwaukee Wave · Dec 18"
   },
   "nextGame": {
-    "gameId": 1352180,
-    "date": "2026-12-20",
-    "time": "15:05",
-    "datetimeTz": "2026-12-20T21:05:00+00:00",
+    "gameId": 1352184,
+    "date": "2026-12-30",
+    "time": "19:05",
+    "datetimeTz": "2026-12-31T01:05:00+00:00",
     "status": "Not Started",
     "isFinal": false,
     "isLive": false,
-    "isHome": true,
+    "isHome": false,
     "gameType": "Regular Season",
     "overtime": false,
     "shootout": false,
@@ -903,70 +865,30 @@
     "ourShort": "Ambush",
     "ourAbbr": "STL",
     "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
-    "oppId": 680526,
-    "oppName": "San Diego Sockers",
-    "oppShort": "Sockers",
-    "oppAbbr": "SD",
-    "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557366-sockers-1777575495840419237-100.png",
+    "oppId": 680525,
+    "oppName": "Kansas City Comets",
+    "oppShort": "Comets",
+    "oppAbbr": "KC",
+    "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-12768-comets-1476316749353623007-100.png",
     "ourScore": 0,
     "oppScore": 0,
     "ourShots": 0,
     "oppShots": 0,
-    "homeTeam": "St. Louis Ambush",
-    "homeAbbr": "STL",
+    "homeTeam": "Kansas City Comets",
+    "homeAbbr": "KC",
     "homeScore": 0,
-    "awayTeam": "San Diego Sockers",
-    "awayAbbr": "SD",
+    "awayTeam": "St. Louis Ambush",
+    "awayAbbr": "STL",
     "awayScore": 0,
-    "venue": "The Family Arena",
-    "watchUrl": "https://sports.yahoo.com/watch/",
-    "ticketsUrl": "https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720",
+    "venue": "Cable Dahmer Arena",
+    "watchUrl": "https://www.cbs.com/live-tv/stream/golazo/",
+    "ticketsUrl": "http://bit.ly/CometsTicketMaster",
     "attendance": null,
     "result": null,
     "cls": "",
     "text": ""
   },
   "upcomingGames": [
-    {
-      "gameId": 1352180,
-      "date": "2026-12-20",
-      "time": "15:05",
-      "datetimeTz": "2026-12-20T21:05:00+00:00",
-      "status": "Not Started",
-      "isFinal": false,
-      "isLive": false,
-      "isHome": true,
-      "gameType": "Regular Season",
-      "overtime": false,
-      "shootout": false,
-      "ourTeamId": 680522,
-      "ourName": "St. Louis Ambush",
-      "ourShort": "Ambush",
-      "ourAbbr": "STL",
-      "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
-      "oppId": 680526,
-      "oppName": "San Diego Sockers",
-      "oppShort": "Sockers",
-      "oppAbbr": "SD",
-      "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557366-sockers-1777575495840419237-100.png",
-      "ourScore": 0,
-      "oppScore": 0,
-      "ourShots": 0,
-      "oppShots": 0,
-      "homeTeam": "St. Louis Ambush",
-      "homeAbbr": "STL",
-      "homeScore": 0,
-      "awayTeam": "San Diego Sockers",
-      "awayAbbr": "SD",
-      "awayScore": 0,
-      "venue": "The Family Arena",
-      "watchUrl": "https://sports.yahoo.com/watch/",
-      "ticketsUrl": "https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720",
-      "attendance": null,
-      "result": null,
-      "cls": "",
-      "text": ""
-    },
     {
       "gameId": 1352184,
       "date": "2026-12-30",
@@ -1126,10 +1048,50 @@
       "result": null,
       "cls": "",
       "text": ""
+    },
+    {
+      "gameId": 1352200,
+      "date": "2027-01-16",
+      "time": "16:05",
+      "datetimeTz": "2027-01-16T22:05:00+00:00",
+      "status": "Not Started",
+      "isFinal": false,
+      "isLive": false,
+      "isHome": true,
+      "gameType": "Regular Season",
+      "overtime": false,
+      "shootout": false,
+      "ourTeamId": 680522,
+      "ourName": "St. Louis Ambush",
+      "ourShort": "Ambush",
+      "ourAbbr": "STL",
+      "ourLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-84288-ambush-1606244017657345008-100.png",
+      "oppId": 680527,
+      "oppName": "Tacoma Stars",
+      "oppShort": "Stars",
+      "oppAbbr": "TAC",
+      "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557367-stars-1764107881394382243-100.png",
+      "ourScore": 0,
+      "oppScore": 0,
+      "ourShots": 0,
+      "oppShots": 0,
+      "homeTeam": "St. Louis Ambush",
+      "homeAbbr": "STL",
+      "homeScore": 0,
+      "awayTeam": "Tacoma Stars",
+      "awayAbbr": "TAC",
+      "awayScore": 0,
+      "venue": "The Family Arena",
+      "watchUrl": "https://www.youtube.com/@MASLtv",
+      "ticketsUrl": "https://www.ticketmaster.com/st-louis-ambush-tickets/artist/1146720",
+      "attendance": null,
+      "result": null,
+      "cls": "",
+      "text": ""
     }
   ],
   "gamesTotal": 24,
-  "gamesRemaining": 21,
+  "gamesRemaining": 20,
   "roster": [
     {
       "number": "0",
@@ -1476,7 +1438,7 @@
       "link": "https://www.stlambush.com/news/ambush-get-thwarted-in-milwaukee",
       "published": "2026-12-19T02:38:00+00:00",
       "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-aefd0113-a9bc-4016-8575-41963ccb4d47/1797648201-list.png",
-      "description": "St. Charles, Missouri (December 18, 2026) – After starting the season with two wins, the St. Louis Ambush were foiled Friday night when they lost 10-1 to the Milwaukee Wave at the UW-Milwaukee Panther Arena. The loss dropped the Ambush..."
+      "description": "Milwaukee, Wisconsin (December 18, 2026) – After starting the season with two wins, the St. Louis Ambush were foiled Friday night when they lost 10-1 to the Milwaukee Wave at the UW-Milwaukee Panther Arena. The loss dropped the Ambush..."
     },
     {
       "headline": "AMBUSH PLAY ON ROAD, AT HOME THIS WEEKEND",
