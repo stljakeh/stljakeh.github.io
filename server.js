@@ -1286,13 +1286,29 @@ const rootAssets = [
   'index.html',
   'favicon.ico',
   'favicon.svg',
-  'apple-touch-icon.png'
+  'apple-touch-icon.png',
+  'pwa-192x192.png',
+  'pwa-512x512.png',
+  'pwa-maskable-512x512.png'
 ];
 for (const file of rootAssets) {
   app.get('/' + file, (_req, res) => {
     res.sendFile(path.join(__dirname, file));
   });
 }
+
+app.get('/manifest.webmanifest', (_req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'manifest.webmanifest'));
+});
+
+app.get('/sw.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.sendFile(path.join(__dirname, 'sw.js'));
+});
 
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));

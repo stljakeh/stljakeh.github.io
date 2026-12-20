@@ -2,13 +2,14 @@
   "id": "/",
   "name": "St. Louis Sports Ledger",
   "short_name": "STL Ledger",
-  "description": "St. Louis sports scores, standings, rosters, coaches, and live game alerts for Cardinals, Blues, CITY SC, and Battlehawks.",
+  "description": "Live scores, schedules, standings, rosters, coaches, and alumni tracker for St. Louis sports.",
   "start_url": "/Sports/dashboard.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#f4ecdd",
   "background_color": "#f4ecdd",
+  "theme_color": "#f4ecdd",
+  "categories": ["sports", "news"],
   "icons": [
     {
       "src": "/pwa-192x192.png",
@@ -27,6 +28,28 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Scores",
+      "url": "/Sports/dashboard.html"
+    },
+    {
+      "name": "Former Players",
+      "short_name": "Alumni",
+      "url": "/Sports/former-players.html"
+    },
+    {
+      "name": "Standings",
+      "short_name": "Standings",
+      "url": "/Sports/standings.html"
+    },
+    {
+      "name": "News",
+      "short_name": "News",
+      "url": "/Sports/news.html"
     }
   ]
 }

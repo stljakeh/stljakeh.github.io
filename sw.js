@@ -1,72 +1,140 @@
-/* Service Worker for St. Louis Sports Ledger (Web Push + PWA lifecycle) */
+/* St. Louis Sports Ledger Service Worker
+   - Enables full-app standalone PWA navigation and offline fallback.
+   - Network-first for HTML, API-adjacent JSON snapshots, CSS, and JS so
+     scores, schedules, and code updates stay fresh immediately.
+   - Ready for Web Push notifications once paired with a VAPID push Worker. */
+
+const CACHE_NAME = 'stl-ledger-v1';
+const SHELL_ASSETS = [
+  '/',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/favicon.ico',
+  '/apple-touch-icon.png',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+  '/Sports/dashboard.html',
+  '/Sports/others.html',
+  '/Sports/coaches.html',
+  '/Sports/former-players.html',
+  '/Sports/news.html',
+  '/Sports/standings.html',
+  '/Sports/rosters.html',
+  '/Sports/stats.html'
+];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        SHELL_ASSETS.map((url) =>
+          fetch(url, { cache: 'reload' }).then((resp) => {
+            if (resp && resp.ok) return cache.put(url, resp);
+          })
+        )
+      )
+    )
+  );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
 });
 
-self.addEventListener('push', (event) => {
-  let payload = {
-    title: 'St. Louis Sports Ledger',
-    body: 'New update available.',
-    url: '/Sports/dashboard.html',
-    tag: 'stl-ledger-update'
-  };
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
 
-  if (event.data) {
-    try {
-      const parsed = event.data.json();
-      if (parsed && typeof parsed === 'object') {
-        payload = {
-          title: typeof parsed.title === 'string' && parsed.title ? parsed.title : payload.title,
-          body: typeof parsed.body === 'string' && parsed.body ? parsed.body : payload.body,
-          url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : payload.url,
-          tag: typeof parsed.tag === 'string' && parsed.tag ? parsed.tag : payload.tag
-        };
-      }
-    } catch {
-      try {
-        const text = event.data.text();
-        if (text) payload.body = text;
-      } catch {}
-    }
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  // Network-first for navigations (keeps every page fresh while allowing offline use)
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() =>
+          caches.match(req).then((cached) => cached || caches.match('/Sports/dashboard.html'))
+        )
+    );
+    return;
   }
 
-  const options = {
-    body: payload.body,
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
-    tag: payload.tag,
-    renotify: true,
-    data: { url: payload.url }
-  };
+  // Cache-first for static brand icons and images
+  if (/\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname)) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return resp;
+        });
+      })
+    );
+    return;
+  }
 
-  event.waitUntil(self.registration.showNotification(payload.title, options));
+  // Network-first with cache fallback for JS, CSS, JSON snapshots, and manifest
+  event.respondWith(
+    fetch(req)
+      .then((resp) => {
+        if (resp && resp.ok) {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        }
+        return resp;
+      })
+      .catch(() => caches.match(req))
+  );
+});
+
+/* Web Push handlers (ready for Cloudflare Worker + VAPID push sender) */
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = { body: event.data ? event.data.text() : 'Score update available.' };
+  }
+  const title = payload.title || 'St. Louis Sports Ledger';
+  const options = {
+    body: payload.body || 'New update available.',
+    icon: payload.icon || '/pwa-192x192.png',
+    badge: payload.badge || '/pwa-192x192.png',
+    tag: payload.tag || 'stl-ledger-update',
+    data: { url: payload.url || '/Sports/dashboard.html' }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rawUrl = event.notification && event.notification.data && event.notification.data.url;
-  const targetPath = typeof rawUrl === 'string' && rawUrl.startsWith('/') ? rawUrl : '/Sports/dashboard.html';
-  const targetUrl = new URL(targetPath, self.location.origin).href;
-
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/Sports/dashboard.html';
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-          if (typeof client.navigate === 'function') {
-            return client.navigate(targetUrl).then((c) => (c ? c.focus() : client.focus())).catch(() => client.focus());
-          }
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
+      for (const client of clientsArr) {
+        if (client.url && new URL(client.url).origin === self.location.origin && 'focus' in client) {
+          if ('navigate' in client) client.navigate(targetUrl);
           return client.focus();
         }
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-      return null;
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });

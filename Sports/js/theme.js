@@ -94,6 +94,142 @@
     });
   }
 
+  function isStandaloneMode() {
+    try {
+      if (window.navigator && window.navigator.standalone === true) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function isIOSDevice() {
+    try {
+      var ua = window.navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    } catch (e) {}
+    return false;
+  }
+
+  function registerServiceWorker() {
+    if (window._stlSwRegistered) return;
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    window._stlSwRegistered = true;
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function() {});
+    });
+  }
+
+  // Prevents iOS standalone PWAs from kicking same-origin page taps out to Safari tabs.
+  function wireStandaloneNavigation() {
+    if (window._stlStandaloneNavWired) return;
+    window._stlStandaloneNavWired = true;
+    document.addEventListener('click', function(e) {
+      if (!isStandaloneMode()) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var target = e.target;
+      var anchor = target && target.closest ? target.closest('a[href]') : null;
+      if (!anchor) return;
+      if (anchor.hasAttribute('download')) return;
+      var tgt = anchor.getAttribute('target');
+      if (tgt && tgt !== '_self') return;
+      var rawHref = anchor.getAttribute('href') || '';
+      if (!rawHref || rawHref.charAt(0) === '#') return;
+      var url;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch (err) {
+        return;
+      }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+      e.preventDefault();
+      window.location.assign(url.href);
+    }, false);
+  }
+
+  var deferredInstallPrompt = null;
+
+  function showIOSInstallGuide() {
+    var existing = document.getElementById('stlPwaGuide');
+    if (existing) { existing.remove(); }
+    var backdrop = document.createElement('div');
+    backdrop.id = 'stlPwaGuide';
+    backdrop.className = 'pwa-guide-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'stlPwaGuideTitle');
+    backdrop.innerHTML =
+      '<div class="pwa-guide-card">' +
+        '<h3 id="stlPwaGuideTitle">Install STL Ledger</h3>' +
+        '<p>Add St. Louis Sports Ledger to your Home Screen so every page opens inside one full-screen app window:</p>' +
+        '<ol>' +
+          '<li>Tap the <strong>Share</strong> button in Safari.</li>' +
+          '<li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>' +
+        '</ol>' +
+        '<p class="pwa-guide-note">If you already have an older Home Screen icon, remove it once and re-add it so it picks up the new app mode.</p>' +
+        '<button type="button" class="pwa-guide-close" id="stlPwaGuideClose">Got it</button>' +
+      '</div>';
+    document.body.appendChild(backdrop);
+    function close() { backdrop.remove(); }
+    backdrop.addEventListener('click', function(ev) { if (ev.target === backdrop) close(); });
+    var closeBtn = document.getElementById('stlPwaGuideClose');
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    document.addEventListener('keydown', function onKey(ev) {
+      if (ev.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
+    });
+  }
+
+  function syncInstallButton() {
+    var nav = document.getElementById('sitenav');
+    if (!nav) return;
+    var btn = document.getElementById('pwaInstallBtn');
+    if (isStandaloneMode() || (!deferredInstallPrompt && !isIOSDevice())) {
+      if (btn) btn.remove();
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'pwaInstallBtn';
+      btn.type = 'button';
+      btn.className = 'nav-theme-btn nav-install-btn';
+      btn.textContent = isIOSDevice() && !deferredInstallPrompt ? 'Add to Home' : 'Install app';
+      btn.addEventListener('click', function() {
+        if (deferredInstallPrompt) {
+          var p = deferredInstallPrompt;
+          deferredInstallPrompt = null;
+          p.prompt();
+          if (p.userChoice && typeof p.userChoice.then === 'function') {
+            p.userChoice.then(function() { syncInstallButton(); });
+          } else {
+            syncInstallButton();
+          }
+        } else {
+          showIOSInstallGuide();
+        }
+        nav.classList.remove('open');
+      });
+      nav.appendChild(btn);
+    } else {
+      btn.textContent = isIOSDevice() && !deferredInstallPrompt ? 'Add to Home' : 'Install app';
+    }
+  }
+
+  function wireInstallPrompt() {
+    if (window._stlInstallWired) return;
+    window._stlInstallWired = true;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      syncInstallButton();
+    });
+    window.addEventListener('appinstalled', function() {
+      deferredInstallPrompt = null;
+      syncInstallButton();
+    });
+  }
+
   function wire() {
     var btns = document.querySelectorAll('[data-theme-toggle]');
     for (var i = 0; i < btns.length; i++) {
@@ -105,8 +241,12 @@
     }
     syncButtons(window.STL_THEME.get());
     wireNav();
+    syncInstallButton();
   }
 
+  registerServiceWorker();
+  wireStandaloneNavigation();
+  wireInstallPrompt();
   apply(preferred());
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', wire);

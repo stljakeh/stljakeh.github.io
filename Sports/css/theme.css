@@ -245,6 +245,39 @@ nav.stlnav { width: 100%; margin-top: 10px; }
 }
 .nav-theme-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
 .nav-theme-btn:active { background: rgba(255,255,255,0.16); }
+.nav-install-btn { border-color: rgba(244,207,71,0.55); color: #f4cf47; }
+.pwa-guide-backdrop {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(15, 10, 12, 0.58);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.pwa-guide-card {
+  width: 100%; max-width: 340px;
+  background: var(--card); color: var(--card-ink);
+  border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.32);
+  padding: 20px 20px 18px;
+}
+.pwa-guide-card h3 {
+  font-family: var(--serif); font-size: 1.2rem; margin: 0 0 8px;
+}
+.pwa-guide-card p {
+  font-size: 0.9rem; line-height: 1.45; margin: 0 0 10px;
+}
+.pwa-guide-card ol {
+  margin: 0 0 12px 18px; padding: 0; font-size: 0.9rem; line-height: 1.5;
+}
+.pwa-guide-note {
+  font-size: 0.78rem; color: var(--card-mute);
+}
+.pwa-guide-close {
+  width: 100%; min-height: 42px;
+  border: none; border-radius: 9px;
+  background: var(--hero); color: #fff;
+  font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+}
 
 /* ---- confluence divider: tiny three-lines-meet glyph ---- */
 .divider {
