@@ -18,9 +18,11 @@ jobs:
           python-version: '3.12'
       - name: Sync Active Former St. Louis Players JSON
         run: python3 Sports/tools/build-former-players.py
+      - name: Rebuild Former Players Calendar JSON
+        run: python3 Sports/tools/build-former-players-calendar.py
       - name: Commit if changed
         run: |
           git config user.name "former-players-bot"
           git config user.email "former-players-bot@users.noreply.github.com"
-          git add Sports/data/former-players.json
-          git diff --cached --quiet || (git commit -m "chore: refresh active former St. Louis players" && git push)
+          git add Sports/data/former-players.json Sports/data/former-players-calendar.json
+          git diff --cached --quiet || (git commit -m "chore: refresh active former St. Louis players & calendar" && git push)

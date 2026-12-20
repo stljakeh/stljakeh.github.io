@@ -43,6 +43,11 @@ const FORMER_PLAYERS_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'buil
 const FORMER_PLAYERS_CACHE_TTL_MS = 60 * 60 * 1000;
 let formerPlayersCache = { at: 0, payload: null, inflight: null };
 
+const FORMER_PLAYERS_CAL_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'former-players-calendar.json');
+const FORMER_PLAYERS_CAL_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-former-players-calendar.py');
+const FORMER_PLAYERS_CAL_CACHE_TTL_MS = 10 * 60 * 1000;
+let formerPlayersCalCache = { at: 0, payload: null, inflight: null };
+
 function normalizeName(name) {
   return String(name || '')
     .normalize('NFD')
@@ -943,7 +948,7 @@ async function getFormerPlayersPayload(forceRefresh) {
   try {
     const existing = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
     diskPayload = existing;
-    const genMs = Date.parse(existing.generatedAt || '');
+    const genMs = Date.parse(existing.generated_at || existing.generatedAt || '');
     if (Number.isFinite(genMs) && now - genMs < FORMER_PLAYERS_CACHE_TTL_MS) {
       diskFresh = true;
     }
@@ -990,6 +995,69 @@ app.get('/api/former-players', async (req, res) => {
       return res.json({ ...fallback, fallback: true });
     } catch {
       return res.status(500).json({ error: 'Unable to load former St. Louis players data' });
+    }
+  }
+});
+
+async function getFormerPlayersCalendarPayload(forceRefresh) {
+  const now = Date.now();
+  if (!forceRefresh && formerPlayersCalCache.payload && now - formerPlayersCalCache.at < FORMER_PLAYERS_CAL_CACHE_TTL_MS) {
+    return formerPlayersCalCache.payload;
+  }
+  let diskPayload = null;
+  let diskFresh = false;
+  try {
+    const existing = JSON.parse(fs.readFileSync(FORMER_PLAYERS_CAL_DATA_PATH, 'utf8'));
+    diskPayload = existing;
+    const genMs = Date.parse(existing.generated_at || '');
+    if (Number.isFinite(genMs) && now - genMs < FORMER_PLAYERS_CAL_CACHE_TTL_MS) {
+      diskFresh = true;
+    }
+  } catch {}
+  if (!forceRefresh && diskFresh && diskPayload) {
+    formerPlayersCalCache.at = Date.parse(diskPayload.generated_at || '') || now;
+    formerPlayersCalCache.payload = diskPayload;
+    return diskPayload;
+  }
+  if (!formerPlayersCalCache.inflight) {
+    formerPlayersCalCache.inflight = (async () => {
+      try {
+        await execFileAsync('python3', [FORMER_PLAYERS_CAL_SCRIPT_PATH], { timeout: 90000 });
+      } catch (err) {
+        console.error('former-players-calendar rebuild failed:', err && err.message ? err.message : err);
+      }
+      const payload = JSON.parse(fs.readFileSync(FORMER_PLAYERS_CAL_DATA_PATH, 'utf8'));
+      formerPlayersCalCache.at = Date.now();
+      formerPlayersCalCache.payload = payload;
+      return payload;
+    })().finally(() => {
+      formerPlayersCalCache.inflight = null;
+    });
+  }
+  if (!forceRefresh && diskPayload) {
+    formerPlayersCalCache.payload = diskPayload;
+    return { ...diskPayload, refreshing: true };
+  }
+  if (diskPayload) {
+    return Promise.race([
+      formerPlayersCalCache.inflight,
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, refreshing: true, stale: true }), 35000))
+    ]);
+  }
+  return formerPlayersCalCache.inflight;
+}
+
+app.get('/api/former-players-calendar', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const payload = await getFormerPlayersCalendarPayload(req.query.refresh === '1');
+    return res.json(payload);
+  } catch {
+    try {
+      const fallback = JSON.parse(fs.readFileSync(FORMER_PLAYERS_CAL_DATA_PATH, 'utf8'));
+      return res.json({ ...fallback, fallback: true });
+    } catch {
+      return res.status(500).json({ error: 'Unable to load former St. Louis players calendar data' });
     }
   }
 });

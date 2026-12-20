@@ -79,6 +79,10 @@ window.STL = window.STL || {};
     _generatedAt: '',
     _loaded: false,
     _loadPromise: null,
+    _refreshing: false,
+    _refreshTimer: null,
+    _pollCount: 0,
+    _userPickedDate: false,
     _activeTeam: 'all',
     _view: 'month',
     _hlOnly: false,
@@ -160,29 +164,102 @@ window.STL = window.STL || {};
       STL.fpCalendar.load();
     },
 
-    load: function() {
-      if (STL.fpCalendar._loadPromise) return STL.fpCalendar._loadPromise;
-      STL.fpCalendar._loadPromise = (async function() {
+    _applyPayload: function(data, preserveView) {
+      STL.fpCalendar._completedEntries = Array.isArray(data.entries) ? data.entries : [];
+      STL.fpCalendar._playerClub = (data.playerClub && typeof data.playerClub === 'object') ? data.playerClub : {};
+      STL.fpCalendar._rawUpcoming = (data.upcoming && typeof data.upcoming === 'object') ? data.upcoming : {};
+      STL.fpCalendar._generatedAt = data.generated_at || '';
+      STL.fpCalendar._refreshing = !!data.refreshing;
+      STL.fpCalendar._rebuildEntries();
+      STL.fpCalendar._loaded = true;
+      if (!preserveView) STL.fpCalendar._ensureUsefulMonth();
+      STL.fpCalendar.render();
+    },
+
+    _schedulePollIfRefreshing: function(data, prevGenAt) {
+      if (STL.fpCalendar._refreshTimer) {
+        clearTimeout(STL.fpCalendar._refreshTimer);
+        STL.fpCalendar._refreshTimer = null;
+      }
+      if (!data || !data.refreshing) {
+        STL.fpCalendar._pollCount = 0;
+        return;
+      }
+      if (STL.fpCalendar._pollCount >= 4) {
+        STL.fpCalendar._refreshing = false;
+        STL.fpCalendar.render();
+        return;
+      }
+      STL.fpCalendar._pollCount += 1;
+      STL.fpCalendar._refreshTimer = setTimeout(async function() {
+        STL.fpCalendar._refreshTimer = null;
         try {
-          var resp = await fetch('data/former-players-calendar.json', { cache: 'no-store' });
-          if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 0));
-          var data = await resp.json();
-          STL.fpCalendar._completedEntries = Array.isArray(data.entries) ? data.entries : [];
-          STL.fpCalendar._playerClub = (data.playerClub && typeof data.playerClub === 'object') ? data.playerClub : {};
-          STL.fpCalendar._rawUpcoming = (data.upcoming && typeof data.upcoming === 'object') ? data.upcoming : {};
-          STL.fpCalendar._generatedAt = data.generated_at || '';
-          STL.fpCalendar._rebuildEntries();
-          STL.fpCalendar._loaded = true;
-          STL.fpCalendar._ensureUsefulMonth();
+          var resp = await fetch('/api/former-players-calendar', { cache: 'no-store' });
+          if (!resp || !resp.ok) return;
+          var next = await resp.json();
+          if (next && Array.isArray(next.entries)) {
+            var changed = (next.generated_at || '') !== (prevGenAt || '');
+            if (changed || !next.refreshing) {
+              STL.fpCalendar._applyPayload(next, true);
+              if (next.refreshing) STL.fpCalendar._schedulePollIfRefreshing(next, next.generated_at || '');
+              else STL.fpCalendar._pollCount = 0;
+            } else {
+              STL.fpCalendar._schedulePollIfRefreshing(next, prevGenAt);
+            }
+          }
+        } catch (e) {}
+      }, 10000);
+    },
+
+    load: function(forceRefresh) {
+      if (!forceRefresh && STL.fpCalendar._loadPromise) return STL.fpCalendar._loadPromise;
+      if (forceRefresh && STL.fpCalendar._refreshTimer) {
+        clearTimeout(STL.fpCalendar._refreshTimer);
+        STL.fpCalendar._refreshTimer = null;
+      }
+      var preserveView = !!forceRefresh || (STL.fpCalendar._loaded && STL.fpCalendar._userPickedDate);
+      var prevGenAt = STL.fpCalendar._generatedAt || '';
+      var isStaticHost = typeof location !== 'undefined' &&
+        (/\.github\.io$/i.test(location.hostname) || location.protocol === 'file:');
+
+      var p = (async function() {
+        if (forceRefresh && STL.fpCalendar._loaded) {
+          STL.fpCalendar._refreshing = true;
           STL.fpCalendar.render();
+        }
+        try {
+          var data = null;
+          if (!isStaticHost) {
+            try {
+              var apiUrl = '/api/former-players-calendar' + (forceRefresh ? '?refresh=1' : '');
+              var apiResp = await fetch(apiUrl, { cache: 'no-store' });
+              if (apiResp && apiResp.ok) {
+                data = await apiResp.json();
+              }
+            } catch (eApi) {}
+          }
+          if (!data || !Array.isArray(data.entries)) {
+            var staticUrl = 'data/former-players-calendar.json' + (forceRefresh ? ('?t=' + Date.now()) : '');
+            var resp = await fetch(staticUrl, { cache: 'no-store' });
+            if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 0));
+            data = await resp.json();
+          }
+          STL.fpCalendar._applyPayload(data, preserveView);
+          if (!isStaticHost) {
+            STL.fpCalendar._schedulePollIfRefreshing(data, prevGenAt || data.generated_at || '');
+          }
         } catch (err) {
-          if (STL.fpCalendar._root) {
+          STL.fpCalendar._refreshing = false;
+          if (STL.fpCalendar._loaded) {
+            STL.fpCalendar.render();
+          } else if (STL.fpCalendar._root) {
             STL.fpCalendar._root.innerHTML =
               '<div class="fp-cal-card"><div class="fp-cal-empty">Unable to load former player game logs right now.</div></div>';
           }
         }
       })();
-      return STL.fpCalendar._loadPromise;
+      STL.fpCalendar._loadPromise = p;
+      return p;
     },
 
     _filteredEntries: function(ignoreTeam) {
@@ -280,8 +357,15 @@ window.STL = window.STL || {};
       var statHtml = '';
       if (isUp) {
         var timeStr = fmtTime(e.dt);
-        var linkLabel = e.u ? 'Preview' : 'Profile';
-        statHtml = '<div class="fp-log-stat is-up">Upcoming &middot; ' + (e.h ? 'Home' : 'Away') + '</div>';
+        var dtMs = e.dt ? new Date(e.dt).getTime() : NaN;
+        var nowMs = Date.now();
+        var isFinalPending = isFinite(dtMs) && (nowMs - dtMs) > 4 * 3600000;
+        var isInProgress = isFinite(dtMs) && !isFinalPending && nowMs >= dtMs;
+        var upStatus = isFinalPending
+          ? 'Final pending'
+          : (isInProgress ? 'In progress' : ('Upcoming &middot; ' + (e.h ? 'Home' : 'Away')));
+        var linkLabel = e.u ? (isFinalPending ? 'Box' : (isInProgress ? 'Live' : 'Preview')) : 'Profile';
+        statHtml = '<div class="fp-log-stat is-up">' + upStatus + '</div>';
         rightHtml =
           (timeStr ? '<div class="fp-log-time">' + escHtml(timeStr) + '</div>' : '<div class="fp-log-time">TBD</div>') +
           '<div class="fp-log-matchup">' + escHtml(e.c + ' ' + vs + ' ' + e.o) + '</div>' +
@@ -548,7 +632,12 @@ window.STL = window.STL || {};
       var genStr = '';
       if (STL.fpCalendar._generatedAt) {
         var gd = new Date(STL.fpCalendar._generatedAt);
-        if (isFinite(gd)) genStr = 'Updated ' + gd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        if (isFinite(gd)) {
+          genStr = 'Updated ' + gd.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        }
+      }
+      if (STL.fpCalendar._refreshing) {
+        genStr = (genStr ? genStr + ' · ' : '') + 'Checking for completed games...';
       }
 
       root.innerHTML =
@@ -629,6 +718,7 @@ window.STL = window.STL || {};
       });
       root.querySelectorAll('[data-fp-step]').forEach(function(btn) {
         btn.addEventListener('click', function() {
+          STL.fpCalendar._userPickedDate = true;
           var d = new Date(STL.fpCalendar._year, STL.fpCalendar._month + parseInt(btn.getAttribute('data-fp-step'), 10), 1);
           STL.fpCalendar._year = d.getFullYear();
           STL.fpCalendar._month = d.getMonth();
@@ -641,6 +731,7 @@ window.STL = window.STL || {};
       var todayBtn = root.querySelector('[data-fp-today]');
       if (todayBtn) {
         todayBtn.addEventListener('click', function() {
+          STL.fpCalendar._userPickedDate = true;
           var now = new Date();
           STL.fpCalendar._year = now.getFullYear();
           STL.fpCalendar._month = now.getMonth();
@@ -650,12 +741,14 @@ window.STL = window.STL || {};
       }
       root.querySelectorAll('[data-fp-date]').forEach(function(btn) {
         btn.addEventListener('click', function() {
+          STL.fpCalendar._userPickedDate = true;
           STL.fpCalendar._selectedDate = btn.getAttribute('data-fp-date');
           STL.fpCalendar.render();
         });
       });
       root.querySelectorAll('[data-fp-jump]').forEach(function(btn) {
         btn.addEventListener('click', function() {
+          STL.fpCalendar._userPickedDate = true;
           var mk = btn.getAttribute('data-fp-jump');
           var parts = mk.split('-');
           STL.fpCalendar._year = parseInt(parts[0], 10);

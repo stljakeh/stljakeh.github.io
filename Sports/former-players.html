@@ -564,7 +564,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 
 <script src="js/utils.js"></script>
 <script src="js/shared.js"></script>
-<script src="js/fp-calendar.js?v=20261218b"></script>
+<script src="js/fp-calendar.js?v=20261219a"></script>
 <script>
 (function() {
   var esc = STL.utils.escHtml;
@@ -952,7 +952,11 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 
   if (syncBtn) {
     syncBtn.addEventListener('click', function() {
-      fetchFormerPlayers(true);
+      var tasks = [fetchFormerPlayers(true)];
+      if (window.STL && STL.fpCalendar && (activeMode === 'calendar' || STL.fpCalendar._loaded)) {
+        tasks.push(STL.fpCalendar.load(true));
+      }
+      Promise.allSettled(tasks);
     });
   }
 
