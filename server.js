@@ -1062,6 +1062,11 @@ app.get('/api/former-players-calendar', async (req, res) => {
   }
 });
 
+app.get('/api/push/public-key', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ configured: false, publicKey: '' });
+});
+
 const QUICK_TEAMS_TTL_MS = 45 * 1000;
 const quickTeamCache = new Map();
 const FIFA_RANKINGS_TTL_MS = 15 * 60 * 1000;

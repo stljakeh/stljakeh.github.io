@@ -1,64 +1,62 @@
-/* Client Web Push & iOS Home Screen PWA manager for STL Sports Ledger */
-(function() {
-  var PREFS_KEY = 'stl-push-prefs-v1';
-  var RELAY_KEY = 'stl-push-api-base-v1';
-  var DEFAULT_PREFS = {
-    teams: ['cardinals', 'blues', 'city-sc', 'battlehawks'],
-    gameStart: true,
-    liveScoring: true,
-    finalScores: true,
-    coachingChanges: true
-  };
+/* St. Louis Sports Ledger — Web Push Alerts client.
+   Mounts an "Alerts" button in #sitenav and connects to either same-origin
+   /api/push/* endpoints or a user-configured Cloudflare Push Worker URL. */
 
-  var TEAM_OPTIONS = [
-    { key: 'cardinals', label: 'Cardinals (MLB)' },
-    { key: 'blues', label: 'Blues (NHL)' },
-    { key: 'city-sc', label: 'CITY SC (MLS)' },
-    { key: 'battlehawks', label: 'Battlehawks (UFL)' }
+(function() {
+  var WORKER_KEY = 'stl_push_worker_url_v1';
+  var PREFS_KEY = 'stl_push_prefs_v1';
+
+  var TEAMS = [
+    { key: 'cardinals',   label: 'Cardinals',   meta: 'MLB' },
+    { key: 'blues',       label: 'Blues',       meta: 'NHL' },
+    { key: 'city-sc',     label: 'CITY SC',     meta: 'MLS' },
+    { key: 'battlehawks', label: 'Battlehawks', meta: 'UFL' }
   ];
 
-  var deferredInstallPrompt = null;
-  var cachedVapidKey = null;
-  var cachedKeyRelayBase = '';
-  var persistentVapid = true;
-  var swRegPromise = null;
-  var showRelayEditor = false;
+  var EVENTS = [
+    { key: 'start', label: 'Game start',  meta: 'Tip / Puck / Kick' },
+    { key: 'final', label: 'Final score', meta: 'Postgame result' }
+  ];
 
-  function isStandalone() {
-    return (
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-      window.navigator.standalone === true
-    );
-  }
+  var state = {
+    workerBase: null,
+    usingSavedWorker: false,
+    configured: false,
+    publicKey: '',
+    subscription: null,
+    editingWorker: false,
+    busy: false,
+    notice: null // { kind: 'info'|'ok'|'error', text: string }
+  };
 
-  function isIOS() {
-    var ua = window.navigator.userAgent || '';
-    return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  }
+  var backdropEl = null;
+  var bodyEl = null;
+  var escHandler = null;
 
-  function supportsPush() {
-    return (
-      typeof window !== 'undefined' &&
-      'serviceWorker' in navigator &&
-      'PushManager' in window &&
-      'Notification' in window
-    );
-  }
-
-  function readPrefs() {
+  function loadPrefs() {
+    var def = {
+      teams: TEAMS.map(function(t) { return t.key; }),
+      events: { start: true, final: true }
+    };
     try {
       var raw = localStorage.getItem(PREFS_KEY);
-      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_PREFS));
-      var p = JSON.parse(raw);
+      if (!raw) return def;
+      var parsed = JSON.parse(raw);
+      var validTeamSet = {};
+      for (var i = 0; i < TEAMS.length; i++) validTeamSet[TEAMS[i].key] = true;
+      var teams = Array.isArray(parsed.teams)
+        ? parsed.teams.filter(function(k) { return typeof k === 'string' && validTeamSet[k]; })
+        : def.teams;
+      var ev = parsed.events && typeof parsed.events === 'object' ? parsed.events : {};
       return {
-        teams: Array.isArray(p.teams) ? p.teams : DEFAULT_PREFS.teams.slice(),
-        gameStart: p.gameStart !== false,
-        liveScoring: p.liveScoring !== false,
-        finalScores: p.finalScores !== false,
-        coachingChanges: p.coachingChanges !== false
+        teams: teams,
+        events: {
+          start: ev.start !== false,
+          final: ev.final !== false
+        }
       };
     } catch (e) {
-      return JSON.parse(JSON.stringify(DEFAULT_PREFS));
+      return def;
     }
   }
 
@@ -68,655 +66,665 @@
     } catch (e) {}
   }
 
-  function urlBase64ToUint8Array(base64String) {
-    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    var rawData = window.atob(base64);
-    var outputArray = new Uint8Array(rawData.length);
-    for (var i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  }
-
-  function ensureSwRegistration() {
-    if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-    if (!swRegPromise) {
-      swRegPromise = navigator.serviceWorker
-        .register('/sw.js', { scope: '/' })
-        .then(function(reg) {
-          return navigator.serviceWorker.ready.then(function() { return reg; });
-        })
-        .catch(function() {
-          return null;
-        });
-    }
-    return swRegPromise;
-  }
-
-  function normalizeRelayBase(raw) {
-    var s = String(raw || '').trim();
-    if (!s) return '';
+  function loadSavedWorkerUrl() {
     try {
-      var u = new URL(s);
-      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'))) {
-        return '';
-      }
-      var cleanPath = u.pathname.replace(/\/api\/push.*$/i, '').replace(/\/+$/, '');
-      return u.origin + cleanPath;
+      var raw = localStorage.getItem(WORKER_KEY);
+      return raw ? normalizeWorkerUrl(raw) : '';
     } catch (e) {
       return '';
     }
   }
 
-  function getConfiguredRelayBase() {
-    var cfg = (window.STL && window.STL.config && window.STL.config.PUSH_API_BASE) || window.STL_PUSH_API_BASE || '';
-    return normalizeRelayBase(cfg);
-  }
-
-  function getStoredRelayBase() {
+  function saveWorkerUrl(url) {
     try {
-      return normalizeRelayBase(localStorage.getItem(RELAY_KEY));
-    } catch (e) {
-      return '';
-    }
-  }
-
-  function getRelayBase() {
-    return getStoredRelayBase() || getConfiguredRelayBase();
-  }
-
-  function saveRelayBase(url) {
-    var norm = normalizeRelayBase(url);
-    cachedVapidKey = null;
-    cachedKeyRelayBase = '';
-    try {
-      if (norm) localStorage.setItem(RELAY_KEY, norm);
-      else localStorage.removeItem(RELAY_KEY);
+      if (url) localStorage.setItem(WORKER_KEY, url);
+      else localStorage.removeItem(WORKER_KEY);
     } catch (e) {}
-    return norm;
   }
 
-  function buildApiUrl(path) {
-    var base = getRelayBase();
-    return base ? base + path : path;
-  }
-
-  async function pushApiFetch(path, options, retriesLeft) {
-    var attempts = typeof retriesLeft === 'number' ? retriesLeft : 2;
-    var base = getRelayBase();
-    var targetUrl = buildApiUrl(path);
-    var opts = Object.assign({ credentials: base ? 'omit' : 'same-origin', cache: 'no-store' }, options || {});
-    var resp;
+  function normalizeWorkerUrl(input) {
+    var trimmed = String(input || '').trim();
+    if (!trimmed) return '';
+    var u;
     try {
-      resp = await fetch(targetUrl, opts);
-    } catch (netErr) {
-      if (attempts > 0) {
-        await new Promise(function(r) { setTimeout(r, 700); });
-        return pushApiFetch(path, options, attempts - 1);
-      }
-      throw new Error('Could not reach the push relay. Check your connection or relay URL.');
+      u = new URL(trimmed);
+    } catch (e) {
+      return '';
     }
-
-    var ct = (resp.headers.get('content-type') || '').toLowerCase();
-    var isTransient = resp.status === 502 || resp.status === 503 || resp.status === 504 || (resp.ok && ct.indexOf('text/html') !== -1);
-    if (isTransient && attempts > 0) {
-      await new Promise(function(r) { setTimeout(r, 800); });
-      return pushApiFetch(path, options, attempts - 1);
-    }
-    return resp;
+    var isLocal = (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocal)) return '';
+    if (u.username || u.password || u.search || u.hash) return '';
+    return (u.origin + u.pathname).replace(/\/+$/, '');
   }
 
-  async function describeApiFailure(resp, fallbackMsg) {
-    var status = resp.status;
-    var ct = (resp.headers.get('content-type') || '').toLowerCase();
-    if (status === 404) {
-      return 'Static hosting detected (HTTP 404). Connect your free Push Relay URL below.';
-    }
-    if (status === 401 || status === 403 || (resp.ok && ct.indexOf('text/html') !== -1)) {
-      return 'Push relay blocked or required login (HTTP ' + status + ').';
-    }
-    if (status === 502 || status === 503 || status === 504) {
-      return 'Push relay is waking up (HTTP ' + status + '). Wait a moment and tap Enable again.';
-    }
-    if (ct.indexOf('application/json') !== -1) {
-      try {
-        var j = await resp.json();
-        if (j && j.error) return j.error + ' (HTTP ' + status + ')';
-      } catch (e) {}
-    }
-    return (fallbackMsg || 'Push service error') + ' (HTTP ' + status + ')';
+  function isStandaloneMode() {
+    try {
+      if (window.navigator && window.navigator.standalone === true) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    return false;
   }
 
-  async function fetchPublicKey() {
-    var currentBase = getRelayBase();
-    if (cachedVapidKey && cachedKeyRelayBase === currentBase) return cachedVapidKey;
-    var resp = await pushApiFetch('/api/push/public-key', { method: 'GET' }, 2);
-    var ct = (resp.headers.get('content-type') || '').toLowerCase();
-    if (!resp.ok || ct.indexOf('application/json') === -1) {
-      var err = new Error(await describeApiFailure(resp, 'Push service unavailable'));
-      err.httpStatus = resp.status;
+  function isIOSDevice() {
+    try {
+      var ua = window.navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    } catch (e) {}
+    return false;
+  }
+
+  function pushSupported() {
+    return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  }
+
+  function b64urlToUint8Array(base64url) {
+    var clean = String(base64url || '').replace(/-/g, '+').replace(/_/g, '/');
+    var pad = clean.length % 4 ? '='.repeat(4 - (clean.length % 4)) : '';
+    var raw = atob(clean + pad);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function apiUrl(path) {
+    return (state.workerBase || '') + path;
+  }
+
+  async function fetchJson(url, opts) {
+    var resp = await fetch(url, opts);
+    var data = null;
+    try {
+      data = await resp.json();
+    } catch (e) {
+      data = {};
+    }
+    if (!resp.ok) {
+      var msg = (data && data.error) ? String(data.error) : ('Request failed (HTTP ' + resp.status + ')');
+      var err = new Error(msg);
+      err.status = resp.status;
       throw err;
     }
-    var data = await resp.json();
-    if (!data || !data.publicKey) {
-      throw new Error('Server returned an empty VAPID public key.');
-    }
-    cachedVapidKey = data.publicKey;
-    cachedKeyRelayBase = currentBase;
-    persistentVapid = data.persistentVapid !== false;
-    return cachedVapidKey;
+    return data;
   }
 
-  async function getCurrentSubscription() {
-    if (!supportsPush()) return null;
-    var reg = await ensureSwRegistration();
-    if (!reg || !reg.pushManager) return null;
+  async function getSwRegistration() {
+    if (!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable in this browser.');
+    var reg = await navigator.serviceWorker.getRegistration('/');
+    if (!reg) {
+      reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    }
+    if (navigator.serviceWorker.ready) {
+      await navigator.serviceWorker.ready;
+    }
+    return reg;
+  }
+
+  async function refreshCurrentSubscription() {
+    if (!pushSupported()) {
+      state.subscription = null;
+      return;
+    }
     try {
-      return await reg.pushManager.getSubscription();
+      var reg = await navigator.serviceWorker.getRegistration('/');
+      state.subscription = reg ? await reg.pushManager.getSubscription() : null;
     } catch (e) {
-      return null;
+      state.subscription = null;
+    }
+    syncNavButton();
+  }
+
+  function syncNavButton() {
+    var btn = document.getElementById('navAlertsBtn');
+    if (!btn) return;
+    var active = !!(state.subscription && Notification.permission === 'granted');
+    btn.classList.toggle('is-on', active);
+    var labelEl = btn.querySelector('.nav-alerts-label');
+    if (labelEl) {
+      labelEl.textContent = active ? 'Alerts: on' : 'Alerts';
     }
   }
 
-  function injectStyles() {
-    if (document.getElementById('stlPushStyles')) return;
-    var style = document.createElement('style');
-    style.id = 'stlPushStyles';
-    style.textContent =
-      '.stl-push-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(16,8,11,0.56);display:none;align-items:flex-end;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}' +
-      '.stl-push-backdrop.open{display:flex;}' +
-      '@media(min-width:541px){.stl-push-backdrop{align-items:center;}}' +
-      '.stl-push-sheet{width:100%;max-width:460px;max-height:88dvh;overflow-y:auto;background:var(--card,#fffdf8);color:var(--card-ink,#2a151b);border:1px solid var(--line,rgba(42,21,27,0.14));border-radius:18px;padding:18px 18px 20px;box-shadow:0 16px 40px rgba(0,0,0,0.32);font-family:var(--sans,sans-serif);}' +
-      '.stl-push-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;}' +
-      '.stl-push-title{font-family:var(--serif,Georgia,serif);font-size:1.25rem;font-weight:700;}' +
-      '.stl-push-close{width:40px;height:40px;border-radius:999px;border:1px solid var(--line,rgba(42,21,27,0.14));background:none;color:var(--card-ink,#2a151b);font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}' +
-      '.stl-push-status{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono,monospace);font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:8px;background:rgba(var(--ink-rgb,42,21,27),0.06);color:var(--card-mute,#8d6f75);margin-bottom:12px;}' +
-      '.stl-push-dot{width:8px;height:8px;border-radius:50%;background:var(--card-mute,#8d6f75);}' +
-      '.stl-push-status.active{color:#1c7a35;background:rgba(28,122,53,0.11);}' +
-      '.stl-push-status.active .stl-push-dot{background:#1c7a35;}' +
-      '.stl-push-status.blocked{color:var(--danger,#b3122e);background:rgba(179,18,46,0.11);}' +
-      '.stl-push-status.blocked .stl-push-dot{background:var(--danger,#b3122e);}' +
-      '.stl-push-copy{font-size:0.86rem;line-height:1.5;color:var(--card-ink,#2a151b);margin-bottom:14px;}' +
-      '.stl-push-guide{background:rgba(var(--ink-rgb,42,21,27),0.045);border:1px solid var(--line,rgba(42,21,27,0.12));border-radius:12px;padding:12px 14px;font-size:0.84rem;line-height:1.55;margin-bottom:14px;}' +
-      '.stl-push-group{margin:12px 0;padding-top:12px;border-top:1px dashed var(--line,rgba(42,21,27,0.14));}' +
-      '.stl-push-glabel{font-family:var(--mono,monospace);font-size:0.65rem;letter-spacing:1.4px;text-transform:uppercase;color:var(--card-mute,#8d6f75);margin-bottom:8px;}' +
-      '.stl-push-checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;}' +
-      '@media(max-width:400px){.stl-push-checks{grid-template-columns:1fr;}}' +
-      '.stl-push-check{display:flex;align-items:center;gap:9px;min-height:40px;font-size:0.86rem;cursor:pointer;}' +
-      '.stl-push-check input{width:18px;height:18px;accent-color:var(--hero,#c41e3a);flex-shrink:0;}' +
-      '.stl-push-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}' +
-      '.stl-push-btn{flex:1 1 140px;min-height:44px;border-radius:10px;border:1px solid var(--line,rgba(42,21,27,0.18));background:none;color:var(--card-ink,#2a151b);font-family:var(--mono,monospace);font-size:0.74rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 14px;cursor:pointer;}' +
-      '.stl-push-btn.primary{background:var(--hero,#c41e3a);border-color:var(--hero,#c41e3a);color:#fff;}' +
-      '.stl-push-btn:disabled{opacity:0.55;cursor:wait;}' +
-      '.stl-push-msg{margin-top:10px;font-size:0.8rem;line-height:1.45;color:var(--card-mute,#8d6f75);}' +
-      '.stl-push-msg.err{color:var(--danger,#b3122e);}' +
-      '.stl-push-input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line,rgba(42,21,27,0.2));background:var(--page,#f4ecdd);color:var(--card-ink,#2a151b);padding:8px 12px;font-family:var(--mono,monospace);font-size:0.78rem;margin:8px 0 4px;}' +
-      '.stl-push-linkbtn{margin-top:10px;background:none;border:none;padding:4px 0;color:var(--card-mute,#8d6f75);font-family:var(--mono,monospace);font-size:0.68rem;letter-spacing:0.8px;text-transform:uppercase;text-decoration:underline;cursor:pointer;}' +
-      '.stl-offline-bar{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9997;display:none;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#b45309;color:#fff;font-family:var(--mono,monospace);font-size:0.7rem;letter-spacing:0.6px;box-shadow:0 6px 18px rgba(0,0,0,0.25);}' +
-      '.stl-offline-bar.show{display:inline-flex;}';
-    document.head.appendChild(style);
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
   }
 
-  function ensureModalDom() {
-    injectStyles();
-    if (document.getElementById('stlPushBackdrop')) return;
-
-    var bd = document.createElement('div');
-    bd.id = 'stlPushBackdrop';
-    bd.className = 'stl-push-backdrop';
-    bd.setAttribute('role', 'dialog');
-    bd.setAttribute('aria-modal', 'true');
-    bd.setAttribute('aria-labelledby', 'stlPushTitle');
-    bd.innerHTML =
-      '<div class="stl-push-sheet">' +
-        '<div class="stl-push-head">' +
-          '<div class="stl-push-title" id="stlPushTitle">Mobile Push Alerts</div>' +
-          '<button type="button" class="stl-push-close" id="stlPushClose" aria-label="Close">&times;</button>' +
-        '</div>' +
-        '<div id="stlPushBody"></div>' +
-      '</div>';
-    document.body.appendChild(bd);
-
-    bd.addEventListener('click', function(e) {
-      if (e.target === bd) closeModal();
-    });
-    document.getElementById('stlPushClose').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && bd.classList.contains('open')) closeModal();
-    });
+  function appendStatus(container) {
+    if (!state.notice) return;
+    var cls = 'push-status';
+    if (state.notice.kind === 'ok') cls += ' is-ok';
+    else if (state.notice.kind === 'error') cls += ' is-error';
+    container.appendChild(el('div', cls, state.notice.text));
   }
 
-  function closeModal() {
-    var bd = document.getElementById('stlPushBackdrop');
-    if (bd) bd.classList.remove('open');
+  function buildCheckGroup(title, items, isChecked, dataAttr) {
+    var group = el('div', 'push-group');
+    group.appendChild(el('div', 'push-label', title));
+    var box = el('div', 'push-checks');
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var row = el('label', 'push-row');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!isChecked(item.key);
+      cb.setAttribute(dataAttr, item.key);
+      cb.disabled = state.busy;
+      var textWrap = el('span', 'push-row-text');
+      textWrap.appendChild(el('span', '', item.label));
+      textWrap.appendChild(el('span', 'push-row-meta', item.meta));
+      row.appendChild(cb);
+      row.appendChild(textWrap);
+      box.appendChild(row);
+    }
+    group.appendChild(box);
+    return group;
   }
 
-  function collectPrefsFromModal() {
-    var sheet = document.getElementById('stlPushBody');
-    if (!sheet) return readPrefs();
+  function readPrefsFromSheet() {
     var teams = [];
-    sheet.querySelectorAll('input[data-team-key]:checked').forEach(function(el) {
-      teams.push(el.getAttribute('data-team-key'));
+    var teamCbs = bodyEl.querySelectorAll('input[data-push-team]');
+    for (var i = 0; i < teamCbs.length; i++) {
+      if (teamCbs[i].checked) teams.push(teamCbs[i].getAttribute('data-push-team'));
+    }
+    var events = { start: false, final: false };
+    var evCbs = bodyEl.querySelectorAll('input[data-push-event]');
+    for (var j = 0; j < evCbs.length; j++) {
+      events[evCbs[j].getAttribute('data-push-event')] = !!evCbs[j].checked;
+    }
+    return { teams: teams, events: events };
+  }
+
+  function setNotice(kind, text) {
+    state.notice = text ? { kind: kind, text: text } : null;
+  }
+
+  function renderWorkerForm() {
+    bodyEl.textContent = '';
+    appendStatus(bodyEl);
+
+    bodyEl.appendChild(el(
+      'p',
+      'push-copy',
+      'Connect your Cloudflare Push Worker URL to receive game-start and final-score alerts for St. Louis teams.'
+    ));
+
+    var group = el('div', 'push-group');
+    group.appendChild(el('label', 'push-label', 'Worker URL'));
+    var input = document.createElement('input');
+    input.type = 'url';
+    input.className = 'push-input';
+    input.placeholder = 'https://stl-ledger-push.your-subdomain.workers.dev';
+    input.value = loadSavedWorkerUrl() || '';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.disabled = state.busy;
+    group.appendChild(input);
+    bodyEl.appendChild(group);
+
+    var actions = el('div', 'push-actions');
+    var connectBtn = el('button', 'push-btn push-btn-primary', state.busy ? 'Checking…' : 'Connect');
+    connectBtn.type = 'button';
+    connectBtn.disabled = state.busy;
+    connectBtn.addEventListener('click', function() {
+      connectWorker(input.value);
     });
-    return {
-      teams: teams,
-      gameStart: !!sheet.querySelector('input[data-event-key="gameStart"]')?.checked,
-      liveScoring: !!sheet.querySelector('input[data-event-key="liveScoring"]')?.checked,
-      finalScores: !!sheet.querySelector('input[data-event-key="finalScores"]')?.checked,
-      coachingChanges: !!sheet.querySelector('input[data-event-key="coachingChanges"]')?.checked
-    };
-  }
-
-  function setStatusMessage(text, isErr) {
-    var msg = document.getElementById('stlPushMsg');
-    if (!msg) return;
-    msg.textContent = text || '';
-    msg.className = 'stl-push-msg' + (isErr ? ' err' : '');
-  }
-
-  async function renderModalBody() {
-    var body = document.getElementById('stlPushBody');
-    if (!body) return;
-
-    var ios = isIOS();
-    var standalone = isStandalone();
-    var pushOk = supportsPush();
-    var sub = pushOk ? await getCurrentSubscription() : null;
-    var perm = pushOk ? Notification.permission : 'unsupported';
-    var prefs = readPrefs();
-
-    if (sub) {
-      try {
-        var stResp = await pushApiFetch('/api/push/status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ endpoint: sub.endpoint })
-        }, 1);
-        if (stResp.ok && (stResp.headers.get('content-type') || '').toLowerCase().indexOf('application/json') !== -1) {
-          var stData = await stResp.json();
-          if (stData && stData.subscribed && stData.prefs) {
-            prefs = stData.prefs;
-            savePrefs(prefs);
-          }
-        }
-      } catch (e) {}
-    }
-
-    var relayBase = getRelayBase();
-    var relayMissing = false;
-    var relayError = '';
-    if (pushOk) {
-      try {
-        await fetchPublicKey();
-      } catch (probeErr) {
-        if (probeErr && probeErr.httpStatus === 404 && !relayBase) {
-          relayMissing = true;
-        } else {
-          relayError = probeErr && probeErr.message ? probeErr.message : '';
-        }
+    input.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        connectWorker(input.value);
       }
+    });
+    actions.appendChild(connectBtn);
+
+    if (state.configured && state.editingWorker) {
+      var cancelBtn = el('button', 'push-btn', 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.disabled = state.busy;
+      cancelBtn.addEventListener('click', function() {
+        state.editingWorker = false;
+        setNotice(null, '');
+        render();
+      });
+      actions.appendChild(cancelBtn);
+    }
+    bodyEl.appendChild(actions);
+
+    var note = el('p', 'push-note');
+    note.appendChild(document.createTextNode('Not deployed yet? Follow the 5-step guide in '));
+    note.appendChild(el('code', '', 'cloudflare-push-worker/README.md'));
+    note.appendChild(document.createTextNode(' whenever you are ready, then paste your Worker URL above.'));
+    bodyEl.appendChild(note);
+  }
+
+  function render() {
+    if (!bodyEl) return;
+    bodyEl.textContent = '';
+
+    if (isIOSDevice() && !isStandaloneMode()) {
+      bodyEl.appendChild(el(
+        'div',
+        'push-status',
+        'On iPhone and iPad, push alerts only work when STL Ledger is opened from your Home Screen.'
+      ));
+      bodyEl.appendChild(el(
+        'p',
+        'push-copy',
+        'Tap Safari’s Share button, choose Add to Home Screen, then launch the new icon and open Alerts again.'
+      ));
+      return;
     }
 
-    var statusCls = 'stl-push-status';
-    var statusLabel = 'Alerts Off';
-    if (ios && !standalone) {
-      statusLabel = 'Home Screen Required';
-    } else if (!pushOk) {
-      statusLabel = ios ? 'Re-add Icon for Push' : 'Unsupported Browser';
-    } else if (relayMissing) {
-      statusLabel = 'Relay Needed';
-    } else if (perm === 'denied') {
-      statusCls += ' blocked';
-      statusLabel = 'Blocked in Settings';
-    } else if (sub && perm === 'granted') {
-      statusCls += ' active';
-      statusLabel = 'Active on this device';
+    if (!pushSupported()) {
+      bodyEl.appendChild(el(
+        'div',
+        'push-status is-error',
+        'This browser does not support Web Push notifications.'
+      ));
+      return;
     }
 
-    var html = '<div class="' + statusCls + '"><span class="stl-push-dot"></span><span>' + statusLabel + '</span></div>';
+    if (state.editingWorker || !state.configured) {
+      renderWorkerForm();
+      return;
+    }
 
-    if (ios && !standalone) {
-      html +=
-        '<div class="stl-push-copy">Apple requires web apps to be opened from your iPhone Home Screen before push notifications can be enabled.</div>' +
-        '<div class="stl-push-guide">' +
-          '<strong>On your iPhone:</strong><br>' +
-          '1. Tap the <strong>Share</strong> icon in Safari.<br>' +
-          '2. Tap <strong>Add to Home Screen</strong>.<br>' +
-          '3. Open <strong>STL Ledger</strong> from your Home Screen and tap <strong>Alerts</strong>.' +
-        '</div>';
-    } else if (!pushOk) {
-      html +=
-        '<div class="stl-push-guide">' +
-          (ios
-            ? 'This Home Screen icon was saved before the Web App Manifest was added, so iOS disabled Web Push for it. Remove this icon from your Home Screen and re-add it from Safari (<strong>Share &rarr; Add to Home Screen</strong>) on iOS 16.4+ to unlock push notifications.'
-            : 'This browser does not support Web Push notifications. Try Safari on iOS 16.4+ (from Home Screen), Chrome, Edge, or Firefox.') +
-        '</div>';
-    } else if (relayMissing || showRelayEditor) {
-      html +=
-        '<div class="stl-push-copy">GitHub Pages only serves static files, so background iPhone notifications need the free companion Push Relay URL (Cloudflare Worker or Node relay).</div>' +
-        '<div class="stl-push-guide">' +
-          '<div class="stl-push-glabel">Push Relay URL (HTTPS)</div>' +
-          '<input type="url" class="stl-push-input" id="stlPushRelayInput" placeholder="https://stl-push-relay.yourname.workers.dev" value="' + (relayBase || '').replace(/"/g, '&quot;') + '">' +
-          '<div class="stl-push-actions">' +
-            '<button type="button" class="stl-push-btn primary" id="stlPushRelaySave">Save &amp; Connect</button>' +
-            (showRelayEditor ? '<button type="button" class="stl-push-btn" id="stlPushRelayCancel">Cancel</button>' : '') +
-            (getStoredRelayBase() ? '<button type="button" class="stl-push-btn" id="stlPushRelayClear">Reset</button>' : '') +
-          '</div>' +
-        '</div>';
+    var perm = Notification.permission;
+    var subscribed = !!(state.subscription && perm === 'granted');
+    var prefs = loadPrefs();
+
+    appendStatus(bodyEl);
+
+    if (perm === 'denied') {
+      bodyEl.appendChild(el(
+        'div',
+        'push-status is-error',
+        'Notifications are blocked for this site. Re-enable them in your browser or device Settings to turn on alerts.'
+      ));
+    } else if (subscribed) {
+      bodyEl.appendChild(el(
+        'div',
+        'push-status is-ok',
+        'Game alerts are active on this device.'
+      ));
+    }
+
+    bodyEl.appendChild(buildCheckGroup(
+      'Teams',
+      TEAMS,
+      function(k) { return prefs.teams.indexOf(k) !== -1; },
+      'data-push-team'
+    ));
+
+    bodyEl.appendChild(buildCheckGroup(
+      'Notify when',
+      EVENTS,
+      function(k) { return prefs.events[k] !== false; },
+      'data-push-event'
+    ));
+
+    var actions = el('div', 'push-actions');
+    if (!subscribed) {
+      var enableBtn = el('button', 'push-btn push-btn-primary', state.busy ? 'Enabling…' : 'Enable alerts');
+      enableBtn.type = 'button';
+      enableBtn.disabled = state.busy || perm === 'denied';
+      enableBtn.addEventListener('click', enableAlerts);
+      actions.appendChild(enableBtn);
     } else {
-      html +=
-        '<div class="stl-push-copy">Get real-time iPhone notifications for St. Louis game starts, live score updates, final scores, and coaching changes.</div>';
+      var saveBtn = el('button', 'push-btn push-btn-primary', state.busy ? 'Saving…' : 'Save preferences');
+      saveBtn.type = 'button';
+      saveBtn.disabled = state.busy;
+      saveBtn.addEventListener('click', saveSubscriptionPrefs);
+      actions.appendChild(saveBtn);
 
-      if (perm === 'denied') {
-        html +=
-          '<div class="stl-push-guide">Notifications are currently blocked. Open <strong>iOS Settings &rarr; Notifications &rarr; STL Ledger</strong> (or your browser site settings) and allow notifications.</div>';
+      var testBtn = el('button', 'push-btn', 'Send test alert');
+      testBtn.type = 'button';
+      testBtn.disabled = state.busy;
+      testBtn.addEventListener('click', sendTestAlert);
+      actions.appendChild(testBtn);
+
+      var offBtn = el('button', 'push-btn push-btn-danger', 'Turn off');
+      offBtn.type = 'button';
+      offBtn.disabled = state.busy;
+      offBtn.addEventListener('click', disableAlerts);
+      actions.appendChild(offBtn);
+    }
+    bodyEl.appendChild(actions);
+
+    var foot = el('div', 'push-foot');
+    var labelHost = state.workerBase ? state.workerBase.replace(/^https?:\/\//, '') : 'Same-origin API';
+    var tag = el('span', 'push-worker-tag', labelHost);
+    tag.title = state.workerBase || window.location.origin;
+    foot.appendChild(tag);
+
+    var changeBtn = el('button', 'push-link-btn', 'Change Worker URL');
+    changeBtn.type = 'button';
+    changeBtn.disabled = state.busy;
+    changeBtn.addEventListener('click', function() {
+      state.editingWorker = true;
+      setNotice(null, '');
+      render();
+    });
+    foot.appendChild(changeBtn);
+    bodyEl.appendChild(foot);
+  }
+
+  async function probeWorker(baseUrl, isSaved) {
+    var endpoint = (baseUrl || '') + '/api/push/public-key';
+    var data = await fetchJson(endpoint, { cache: 'no-store' });
+    if (data && data.configured && data.publicKey) {
+      state.workerBase = baseUrl || '';
+      state.usingSavedWorker = !!isSaved;
+      state.configured = true;
+      state.publicKey = String(data.publicKey);
+      return true;
+    }
+    return false;
+  }
+
+  async function discoverEndpoint() {
+    state.busy = true;
+    setNotice('info', 'Checking push service…');
+    render();
+
+    var saved = loadSavedWorkerUrl();
+    try {
+      if (saved) {
+        var okSaved = await probeWorker(saved, true);
+        if (okSaved) {
+          state.editingWorker = false;
+          setNotice(null, '');
+        } else {
+          state.configured = false;
+          setNotice('error', 'Worker responded, but VAPID keys are not configured on it yet.');
+        }
+      } else {
+        var okSame = await probeWorker('', false);
+        if (okSame) {
+          state.editingWorker = false;
+          setNotice(null, '');
+        } else {
+          state.configured = false;
+          setNotice(null, '');
+        }
+      }
+    } catch (err) {
+      state.configured = false;
+      if (saved) {
+        setNotice('error', 'Could not reach saved Worker: ' + err.message);
+      } else {
+        setNotice(null, '');
+      }
+    } finally {
+      state.busy = false;
+      await refreshCurrentSubscription();
+      render();
+    }
+  }
+
+  async function connectWorker(rawUrl) {
+    var normalized = normalizeWorkerUrl(rawUrl);
+    if (!normalized) {
+      setNotice('error', 'Enter a valid https:// Worker URL (without query strings or trailing tokens).');
+      render();
+      return;
+    }
+    state.busy = true;
+    setNotice('info', 'Connecting to Worker…');
+    render();
+    try {
+      var ok = await probeWorker(normalized, true);
+      if (!ok) {
+        setNotice('error', 'Worker is reachable, but its VAPID secrets are not set up yet.');
+      } else {
+        saveWorkerUrl(normalized);
+        state.editingWorker = false;
+        setNotice('ok', 'Worker connected.');
+      }
+    } catch (err) {
+      setNotice('error', 'Could not connect: ' + err.message);
+    } finally {
+      state.busy = false;
+      await refreshCurrentSubscription();
+      render();
+    }
+  }
+
+  async function enableAlerts() {
+    var prefs = readPrefsFromSheet();
+    if (!prefs.teams.length) {
+      setNotice('error', 'Pick at least one team to follow.');
+      render();
+      return;
+    }
+    if (!prefs.events.start && !prefs.events.final) {
+      setNotice('error', 'Pick at least one alert type (game start or final score).');
+      render();
+      return;
+    }
+    savePrefs(prefs);
+
+    state.busy = true;
+    setNotice('info', 'Requesting permission…');
+    render();
+
+    try {
+      var perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        setNotice('error', perm === 'denied'
+          ? 'Notifications were blocked by the browser.'
+          : 'Notification permission was dismissed.');
+        return;
       }
 
-      html +=
-        '<div class="stl-push-group">' +
-          '<div class="stl-push-glabel">Teams</div>' +
-          '<div class="stl-push-checks">' +
-            TEAM_OPTIONS.map(function(t) {
-              var checked = prefs.teams.indexOf(t.key) !== -1 ? ' checked' : '';
-              return '<label class="stl-push-check"><input type="checkbox" data-team-key="' + t.key + '"' + checked + '><span>' + t.label + '</span></label>';
-            }).join('') +
-          '</div>' +
-        '</div>' +
-        '<div class="stl-push-group">' +
-          '<div class="stl-push-glabel">Alert Types</div>' +
-          '<div class="stl-push-checks">' +
-            '<label class="stl-push-check"><input type="checkbox" data-event-key="gameStart"' + (prefs.gameStart ? ' checked' : '') + '><span>Game starts</span></label>' +
-            '<label class="stl-push-check"><input type="checkbox" data-event-key="liveScoring"' + (prefs.liveScoring ? ' checked' : '') + '><span>Live scores</span></label>' +
-            '<label class="stl-push-check"><input type="checkbox" data-event-key="finalScores"' + (prefs.finalScores ? ' checked' : '') + '><span>Final scores</span></label>' +
-            '<label class="stl-push-check"><input type="checkbox" data-event-key="coachingChanges"' + (prefs.coachingChanges ? ' checked' : '') + '><span>Coaching moves</span></label>' +
-          '</div>' +
-        '</div>' +
-        '<div class="stl-push-actions">' +
-          (sub
-            ? '<button type="button" class="stl-push-btn primary" id="stlPushTestBtn">Send Test Alert</button>' +
-              '<button type="button" class="stl-push-btn" id="stlPushDisableBtn">Turn Off</button>'
-            : '<button type="button" class="stl-push-btn primary" id="stlPushEnableBtn">Enable Push Notifications</button>') +
-        '</div>' +
-        '<div><button type="button" class="stl-push-linkbtn" id="stlPushRelayEditBtn">' + (relayBase ? 'Push relay: ' + relayBase.replace(/^https?:\/\//, '') : 'Set custom push relay URL') + '</button></div>';
+      var reg = await getSwRegistration();
+      var sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: b64urlToUint8Array(state.publicKey)
+        });
+      }
+
+      await fetchJson(apiUrl('/api/push/subscribe'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subscription: sub.toJSON(),
+          teams: prefs.teams,
+          events: prefs.events
+        })
+      });
+
+      state.subscription = sub;
+      setNotice('ok', 'Alerts enabled. You can send a test alert below.');
+    } catch (err) {
+      setNotice('error', 'Could not enable alerts: ' + err.message);
+    } finally {
+      state.busy = false;
+      syncNavButton();
+      render();
     }
+  }
 
-    if (deferredInstallPrompt && !standalone) {
-      html +=
-        '<div class="stl-push-actions">' +
-          '<button type="button" class="stl-push-btn" id="stlPwaInstallBtn">Install App</button>' +
-        '</div>';
+  async function saveSubscriptionPrefs() {
+    var prefs = readPrefsFromSheet();
+    if (!prefs.teams.length) {
+      setNotice('error', 'Pick at least one team, or tap Turn off.');
+      render();
+      return;
     }
-
-    html += '<div class="stl-push-msg" id="stlPushMsg"></div>';
-    body.innerHTML = html;
-
-    if (relayError) {
-      setStatusMessage(relayError, true);
-    } else if (sub && !persistentVapid) {
-      setStatusMessage('Note: Push server is using temporary preview VAPID keys; set persistent VAPID secrets on your host/worker.', false);
+    if (!prefs.events.start && !prefs.events.final) {
+      setNotice('error', 'Pick at least one alert type, or tap Turn off.');
+      render();
+      return;
     }
+    savePrefs(prefs);
+    if (!state.subscription) return;
 
-    var relaySaveBtn = document.getElementById('stlPushRelaySave');
-    if (relaySaveBtn) {
-      relaySaveBtn.addEventListener('click', async function() {
-        var inp = document.getElementById('stlPushRelayInput');
-        var nextUrl = normalizeRelayBase(inp ? inp.value : '');
-        if (!nextUrl) {
-          setStatusMessage('Enter a valid HTTPS URL (for example https://stl-push-relay.yourname.workers.dev).', true);
-          return;
-        }
-        relaySaveBtn.disabled = true;
-        setStatusMessage('Connecting to push relay...');
-        saveRelayBase(nextUrl);
+    state.busy = true;
+    setNotice('info', 'Saving preferences…');
+    render();
+    try {
+      await fetchJson(apiUrl('/api/push/subscribe'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subscription: state.subscription.toJSON(),
+          teams: prefs.teams,
+          events: prefs.events
+        })
+      });
+      setNotice('ok', 'Preferences saved.');
+    } catch (err) {
+      setNotice('error', 'Could not save preferences: ' + err.message);
+    } finally {
+      state.busy = false;
+      render();
+    }
+  }
+
+  async function sendTestAlert() {
+    if (!state.subscription) return;
+    state.busy = true;
+    setNotice('info', 'Sending test alert…');
+    render();
+    try {
+      await fetchJson(apiUrl('/api/push/test'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: state.subscription.toJSON() })
+      });
+      setNotice('ok', 'Test alert sent.');
+    } catch (err) {
+      setNotice('error', err.message);
+    } finally {
+      state.busy = false;
+      render();
+    }
+  }
+
+  async function disableAlerts() {
+    state.busy = true;
+    setNotice('info', 'Turning off alerts…');
+    render();
+    try {
+      var sub = state.subscription;
+      if (sub) {
         try {
-          await fetchPublicKey();
-          showRelayEditor = false;
-          await renderModalBody();
-          setStatusMessage('Connected to push relay! Tap Enable Push Notifications.');
-        } catch (err) {
-          relaySaveBtn.disabled = false;
-          setStatusMessage(err && err.message ? err.message : 'Could not connect to push relay.', true);
-        }
-      });
-    }
-
-    var relayCancelBtn = document.getElementById('stlPushRelayCancel');
-    if (relayCancelBtn) {
-      relayCancelBtn.addEventListener('click', function() {
-        showRelayEditor = false;
-        renderModalBody();
-      });
-    }
-
-    var relayClearBtn = document.getElementById('stlPushRelayClear');
-    if (relayClearBtn) {
-      relayClearBtn.addEventListener('click', function() {
-        saveRelayBase('');
-        showRelayEditor = false;
-        renderModalBody();
-      });
-    }
-
-    var relayEditBtn = document.getElementById('stlPushRelayEditBtn');
-    if (relayEditBtn) {
-      relayEditBtn.addEventListener('click', function() {
-        showRelayEditor = true;
-        renderModalBody();
-      });
-    }
-
-    var installBtn = document.getElementById('stlPwaInstallBtn');
-    if (installBtn && deferredInstallPrompt) {
-      installBtn.addEventListener('click', async function() {
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice.catch(function() {});
-        deferredInstallPrompt = null;
-        renderModalBody();
-      });
-    }
-
-    body.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
-      cb.addEventListener('change', async function() {
-        var nextPrefs = collectPrefsFromModal();
-        savePrefs(nextPrefs);
-        if (sub) {
-          try {
-            var r = await pushApiFetch('/api/push/subscribe', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ subscription: sub.toJSON(), prefs: nextPrefs })
-            }, 1);
-            if (r.ok) setStatusMessage('Preferences saved.');
-            else setStatusMessage(await describeApiFailure(r, 'Could not save preferences'), true);
-          } catch (e) {
-            setStatusMessage('Could not save preferences.', true);
-          }
-        }
-      });
-    });
-
-    var enableBtn = document.getElementById('stlPushEnableBtn');
-    if (enableBtn) {
-      enableBtn.addEventListener('click', async function() {
-        enableBtn.disabled = true;
-        setStatusMessage('Requesting permission...');
-        try {
-          // Must happen directly inside tap gesture on iOS Safari
-          var result = await Notification.requestPermission();
-          if (result !== 'granted') {
-            await renderModalBody();
-            setStatusMessage('Permission was not granted.', true);
-            return;
-          }
-          var reg = await ensureSwRegistration();
-          if (!reg || !reg.pushManager) {
-            throw new Error('Service worker push manager is unavailable.');
-          }
-          setStatusMessage('Connecting to push server...');
-          var pubKey = await fetchPublicKey();
-          var newSub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(pubKey)
-          });
-          var nextPrefs = collectPrefsFromModal();
-          savePrefs(nextPrefs);
-          var resp = await pushApiFetch('/api/push/subscribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscription: newSub.toJSON(), prefs: nextPrefs })
-          }, 1);
-          if (!resp.ok) {
-            throw new Error(await describeApiFailure(resp, 'Server rejected push subscription'));
-          }
-          await renderModalBody();
-          syncNavButtons();
-          setStatusMessage('Push notifications enabled! Tap "Send Test Alert" to verify on your iPhone.');
-        } catch (err) {
-          enableBtn.disabled = false;
-          setStatusMessage(err && err.message ? err.message : 'Unable to enable push notifications.', true);
-        }
-      });
-    }
-
-    var disableBtn = document.getElementById('stlPushDisableBtn');
-    if (disableBtn && sub) {
-      disableBtn.addEventListener('click', async function() {
-        disableBtn.disabled = true;
-        try {
-          var endpoint = sub.endpoint;
-          await sub.unsubscribe().catch(function() {});
-          await pushApiFetch('/api/push/unsubscribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ endpoint: endpoint })
-          }, 1).catch(function() {});
-          await renderModalBody();
-          syncNavButtons();
-          setStatusMessage('Push notifications turned off for this device.');
-        } catch (e) {
-          disableBtn.disabled = false;
-          setStatusMessage('Could not turn off notifications.', true);
-        }
-      });
-    }
-
-    var testBtn = document.getElementById('stlPushTestBtn');
-    if (testBtn && sub) {
-      testBtn.addEventListener('click', async function() {
-        testBtn.disabled = true;
-        setStatusMessage('Sending test alert...');
-        try {
-          var resp = await pushApiFetch('/api/push/test', {
+          await fetchJson(apiUrl('/api/push/unsubscribe'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ endpoint: sub.endpoint })
-          }, 1);
-          if (resp.status === 410) {
-            await sub.unsubscribe().catch(function() {});
-            await renderModalBody();
-            setStatusMessage('Subscription expired. Tap Enable Push Notifications again.', true);
-            return;
-          }
-          if (!resp.ok) {
-            throw new Error(await describeApiFailure(resp, 'Failed to send test alert'));
-          }
-          setStatusMessage('Test alert sent! Check your iPhone notification banner.');
-        } catch (err) {
-          setStatusMessage(err && err.message ? err.message : 'Failed to send test alert.', true);
-        } finally {
-          testBtn.disabled = false;
-        }
-      });
-    }
-  }
-
-  async function openModal() {
-    ensureModalDom();
-    var bd = document.getElementById('stlPushBackdrop');
-    bd.classList.add('open');
-    await renderModalBody();
-  }
-
-  async function syncNavButtons() {
-    var sub = await getCurrentSubscription().catch(function() { return null; });
-    var on = !!(sub && supportsPush() && Notification.permission === 'granted');
-    document.querySelectorAll('[data-push-open]').forEach(function(btn) {
-      if (btn.classList.contains('nav-theme-btn')) {
-        btn.textContent = on ? 'Push alerts: on' : 'Push alerts';
-      } else {
-        btn.textContent = on ? 'Alerts: on' : 'Alerts';
+          });
+        } catch (e) {}
+        try {
+          await sub.unsubscribe();
+        } catch (e) {}
       }
-    });
+      state.subscription = null;
+      setNotice('info', 'Alerts turned off for this device.');
+    } finally {
+      state.busy = false;
+      syncNavButton();
+      render();
+    }
   }
 
-  function wireNavControls() {
+  function closeSheet() {
+    if (backdropEl) {
+      backdropEl.remove();
+      backdropEl = null;
+      bodyEl = null;
+    }
+    if (escHandler) {
+      document.removeEventListener('keydown', escHandler);
+      escHandler = null;
+    }
+  }
+
+  function openSheet() {
+    closeSheet();
     var nav = document.getElementById('sitenav');
-    if (nav && !nav.querySelector('[data-push-open]')) {
-      var darkBtn = nav.querySelector('[data-theme-toggle]');
-      var pushBtn = document.createElement('button');
-      pushBtn.type = 'button';
-      pushBtn.className = 'nav-theme-btn';
-      pushBtn.setAttribute('data-push-open', '1');
-      pushBtn.textContent = 'Push alerts';
-      if (darkBtn) nav.insertBefore(pushBtn, darkBtn);
-      else nav.appendChild(pushBtn);
-    }
+    if (nav) nav.classList.remove('open');
 
-    document.querySelectorAll('[data-push-open]').forEach(function(btn) {
-      if (btn._stlPushWired) return;
-      btn._stlPushWired = true;
-      btn.addEventListener('click', function() {
-        var sitenav = document.getElementById('sitenav');
-        if (sitenav) sitenav.classList.remove('open');
-        openModal();
-      });
+    backdropEl = el('div', 'push-backdrop');
+    backdropEl.id = 'stlPushBackdrop';
+    backdropEl.setAttribute('role', 'dialog');
+    backdropEl.setAttribute('aria-modal', 'true');
+    backdropEl.setAttribute('aria-labelledby', 'stlPushTitle');
+
+    var sheet = el('div', 'push-sheet');
+    var head = el('div', 'push-head');
+    var titleWrap = el('div');
+    titleWrap.appendChild(el('div', 'push-kicker', 'Game Notifications'));
+    var title = el('h3', 'push-title', 'Alerts');
+    title.id = 'stlPushTitle';
+    titleWrap.appendChild(title);
+
+    var closeBtn = el('button', 'push-close', '×');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close alerts dialog');
+    closeBtn.addEventListener('click', closeSheet);
+
+    head.appendChild(titleWrap);
+    head.appendChild(closeBtn);
+
+    bodyEl = el('div', 'push-body');
+    sheet.appendChild(head);
+    sheet.appendChild(bodyEl);
+    backdropEl.appendChild(sheet);
+
+    backdropEl.addEventListener('click', function(ev) {
+      if (ev.target === backdropEl) closeSheet();
     });
 
-    syncNavButtons();
-  }
+    escHandler = function(ev) {
+      if (ev.key === 'Escape') closeSheet();
+    };
+    document.addEventListener('keydown', escHandler);
 
-  function wireOfflineIndicator() {
-    injectStyles();
-    if (document.getElementById('stlOfflineBar')) return;
-    var bar = document.createElement('div');
-    bar.id = 'stlOfflineBar';
-    bar.className = 'stl-offline-bar';
-    bar.textContent = 'Offline — showing cached data';
-    document.body.appendChild(bar);
+    document.body.appendChild(backdropEl);
+    state.editingWorker = false;
+    setNotice(null, '');
 
-    function update() {
-      bar.classList.toggle('show', navigator.onLine === false);
+    if (isIOSDevice() && !isStandaloneMode()) {
+      render();
+      return;
     }
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    update();
+    if (!pushSupported()) {
+      render();
+      return;
+    }
+    discoverEndpoint();
   }
 
-  window.addEventListener('beforeinstallprompt', function(e) {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-  });
-  window.addEventListener('appinstalled', function() {
-    deferredInstallPrompt = null;
-  });
+  function mountNavButton() {
+    var nav = document.getElementById('sitenav');
+    if (!nav || document.getElementById('navAlertsBtn')) return;
 
-  window.STL_PUSH = {
-    open: openModal,
-    isStandalone: isStandalone,
-    isIOS: isIOS,
-    supportsPush: supportsPush
-  };
+    var btn = el('button', 'nav-theme-btn nav-alerts-btn');
+    btn.id = 'navAlertsBtn';
+    btn.type = 'button';
+    btn.appendChild(el('span', 'nav-alerts-label', 'Alerts'));
+    btn.appendChild(el('span', 'nav-alerts-dot'));
+    btn.addEventListener('click', openSheet);
 
-  function init() {
-    ensureSwRegistration();
-    wireNavControls();
-    wireOfflineIndicator();
+    var installBtn = document.getElementById('pwaInstallBtn');
+    if (installBtn && installBtn.parentNode === nav) {
+      nav.insertBefore(btn, installBtn);
+    } else {
+      nav.appendChild(btn);
+    }
+    refreshCurrentSubscription();
   }
+
+  window.STL_PUSH = { open: openSheet, close: closeSheet };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', mountNavButton);
   } else {
-    init();
+    mountNavButton();
   }
 })();

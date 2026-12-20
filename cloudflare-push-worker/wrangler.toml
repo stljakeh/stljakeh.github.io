@@ -1,0 +1,20 @@
+name = "stl-ledger-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "SUBSCRIPTIONS"
+# Replace with the ID returned by: npx wrangler kv namespace create SUBSCRIPTIONS
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+# Comma-separated list of allowed frontend origins (exact URLs or *.pages.dev)
+ALLOWED_ORIGINS = "https://stljakeh.github.io,https://*.pages.dev,http://localhost:3000"
+
+# Set these three as Worker secrets (never commit private keys):
+#   npx wrangler secret put VAPID_PUBLIC_KEY
+#   npx wrangler secret put VAPID_PRIVATE_KEY
+#   npx wrangler secret put VAPID_SUBJECT   (e.g. mailto:you@example.com)
