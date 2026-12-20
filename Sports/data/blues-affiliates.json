@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-19T21:31:08.996332+00:00",
+  "generated_at": "2026-12-20T05:23:51.069449+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
         "wins": 11,
-        "losses": 9,
+        "losses": 10,
         "otl": 2,
         "sol": 4,
         "points": 28,
-        "streak": "1-0-0-0"
+        "streak": "0-1-0-0"
       },
       "prospects": [
         {
@@ -19,49 +19,49 @@
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "8 G / 8 A / 16 PTS \u00b7 26 GP"
+          "line": "8 G / 8 A / 16 PTS \u00b7 27 GP"
         },
         {
           "name": "Oskar Sundqvist",
           "pos": "C",
-          "line": "4 G / 10 A / 14 PTS \u00b7 26 GP"
+          "line": "4 G / 10 A / 14 PTS \u00b7 27 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "W 3-2 vs Providence \u00b7 Wed, Dec 16",
-      "nextGame": "@ Charlotte \u00b7 Sat, Dec 19 \u00b7 07:48 1st",
+      "lastGame": "L 1-4 @ Charlotte \u00b7 Sat, Dec 19",
+      "nextGame": "@ Charlotte \u00b7 Sun, Dec 20 \u00b7 1:00 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
     "Worcester Railers": {
       "record": {
-        "wins": 12,
+        "wins": 13,
         "losses": 11,
         "otl": 0,
         "sol": 1,
-        "points": 25,
-        "streak": "0-1-0-0"
+        "points": 27,
+        "streak": "1-0-0-0"
       },
       "prospects": [
         {
           "name": "Anthony Repaci",
           "pos": "F",
-          "line": "5 G / 10 A / 15 PTS \u00b7 18 GP"
+          "line": "5 G / 11 A / 16 PTS \u00b7 19 GP"
         },
         {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "8 G / 6 A / 14 PTS \u00b7 24 GP"
+          "line": "9 G / 6 A / 15 PTS \u00b7 25 GP"
         },
         {
-          "name": "Jordan Kaplan",
+          "name": "Sam Stange",
           "pos": "F",
-          "line": "5 G / 8 A / 13 PTS \u00b7 24 GP"
+          "line": "3 G / 12 A / 15 PTS \u00b7 23 GP"
         }
       ],
-      "standing": "7th North",
-      "lastGame": "L 4-5 vs Adirondack \u00b7 Dec. 18",
-      "nextGame": "vs Trenton \u00b7 Dec. 19 \u00b7 6:05 pm EST",
+      "standing": "6th North",
+      "lastGame": "W 4-1 vs Trenton \u00b7 Dec. 19",
+      "nextGame": "@ Trenton \u00b7 Dec. 26 \u00b7 6:00 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
