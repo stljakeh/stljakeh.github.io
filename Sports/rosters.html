@@ -739,6 +739,24 @@ var MANUAL_MEASUREMENTS = {
   'battlehawks|trevor mayberry': { birthDate: '2002-08-03' }
 };
 
+// Verified fallback headshots for players missing photos in their live feed.
+// Live feed photos always take precedence once published.
+var MANUAL_PHOTOS = {
+  'battlehawks|john sullivan':   'https://northcentralcardinals.com/images/2025/9/16/FB_Headshots2_FB_Headshots_John_Sullivan.JPG',
+  'battlehawks|justin waters':   'https://a.espncdn.com/i/headshots/college-football/players/full/5088197.png',
+  'battlehawks|dresser winn':    'https://a.espncdn.com/i/headshots/nfl/players/full/4250970.png',
+  'battlehawks|leonard payne':   'https://a.espncdn.com/i/headshots/nfl/players/full/4373909.png',
+  'battlehawks|ramiz ahmed':     'https://a.espncdn.com/i/headshots/nfl/players/full/4266790.png',
+  'battlehawks|tuasivi nomura':  'https://a.espncdn.com/i/headshots/college-football/players/full/4428132.png',
+  'battlehawks|thayer thomas':   'https://a.espncdn.com/i/headshots/nfl/players/full/4240121.png',
+  'battlehawks|e.j. warner':     'https://a.espncdn.com/i/headshots/college-football/players/full/4916436.png',
+  'battlehawks|dimitri stanley': 'https://a.espncdn.com/i/headshots/nfl/players/full/4360649.png',
+  'battlehawks|devin leary':     'https://a.espncdn.com/i/headshots/nfl/players/full/4361653.png',
+  'battlehawks|shane watts':     'https://fhsuathletics.com/images/2024/8/12/Watts__Shane_9752.jpg',
+  'battlehawks|trevor mayberry': 'https://a.espncdn.com/i/headshots/college-football/players/full/4878272.png',
+  'battlehawks|alphonso taylor': 'https://a.espncdn.com/i/headshots/college-football/players/full/4574862.png'
+};
+
 // Players missing from a team's live feed but still worth showing.
 // Key: team id. { name, pos, jersey, htIn, wtLb, college, hometown, birthDate, age }.
 var MANUAL_PLAYERS = {
@@ -1012,7 +1030,7 @@ async function fetchUfl() {
         displayName: p.full_name,
         age: age,
         birthDate: p.birth_date || (man && man.birthDate) || null,
-        photo: (pr.photo && pr.photo.src) || (p.photo ? p.photo.src : null),
+        photo: (pr.photo && pr.photo.src) || (p.photo ? p.photo.src : null) || MANUAL_PHOTOS[playerKey('battlehawks', p.full_name)] || null,
         headshot: null,
         highSchool: p.high_school || null,
         collegeConf: p.college_conf || null,
@@ -1047,7 +1065,7 @@ async function fetchUfl() {
         displayName: m.name,
         age: mAge,
         birthDate: m.birthDate || null,
-        photo: null,
+        photo: MANUAL_PHOTOS[playerKey('battlehawks', m.name)] || null,
         headshot: null
       },
       jersey: m.jersey,
