@@ -674,7 +674,7 @@ var TEAMS = [
   {
     id: 'siue', name: 'SIUE', color: '#C8102E',
     type: 'espn', sport: 'basketball', slug: 'mens-college-basketball', teamId: '2565',
-    showAge: false, stlCard: false,
+    showAge: false, stlCard: false, hidden: true,
     posLabels: { G: 'Guards', F: 'Forwards', C: 'Centers',
                  'F/G': 'F/G', 'G/F': 'G/F', 'F/C': 'F/C', 'C/F': 'C/F' }
   }
@@ -2128,10 +2128,16 @@ if (!window._playerCardWired) {
 
 async function loadRosters() {
   var container = document.getElementById('rostersContent');
+  var visibleTeams = TEAMS.filter(function(t) { return !t.hidden; });
   window._rosterOpen = window._rosterOpen || {};
 
-  if (!document.getElementById('rsec-' + TEAMS[0].id)) {
-    container.innerHTML = TEAMS.map(function(team) {
+  if (!visibleTeams.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  if (!document.getElementById('rsec-' + visibleTeams[0].id)) {
+    container.innerHTML = visibleTeams.map(function(team) {
       return '<div class="roster-section" id="rsec-' + esc(team.id) + '" data-team="' + esc(team.id) + '">' +
         '<div class="section-header" style="border-bottom-color:' + esc(team.color) + ';">' +
           '<h2 style="color:' + esc(team.color) + ';">' + esc(team.name) + '</h2>' +
@@ -2139,7 +2145,7 @@ async function loadRosters() {
     }).join('');
   }
 
-  await Promise.all(TEAMS.map(async function(team) {
+  await Promise.all(visibleTeams.map(async function(team) {
     var cachedRaw = STL.shared.readCache(rosterCacheKey(team.id));
     var cachedGroups = cachedRaw ? filterRosterGroups(team, cachedRaw) : null;
     if (cachedGroups && cachedGroups.length) {

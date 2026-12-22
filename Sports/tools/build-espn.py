@@ -106,6 +106,8 @@ def trim_event(e):
     out = {"id": e.get("id"), "date": e.get("date"), "competitions": [tc]}
     if e.get("seasonType"):
         out["seasonType"] = e["seasonType"]
+    if isinstance(e.get("season"), dict) and e["season"].get("displayName"):
+        out["season"] = {"displayName": e["season"]["displayName"]}
     if e.get("name"):
         out["name"] = e["name"]
     return out
@@ -138,16 +140,22 @@ def main():
         try:
             team = (get(base).get("team") or {})
             events = get(base + "/schedule").get("events") or []
+            if sport == "soccer":
+                seen = {str(e.get("id")) for e in events if e.get("id")}
+                fix_urls = [base + "/schedule?fixture=true"]
+                if card_class not in FIFA_CODES and slug not in ("all", "usa.ncaa.m.1"):
+                    fix_urls.append("%s/soccer/all/teams/%s/schedule?fixture=true" % (BASE, tid))
+                for fu in fix_urls:
+                    try:
+                        fix = get(fu).get("events") or []
+                        for fe in fix:
+                            fid = fe.get("id")
+                            if fid and str(fid) not in seen:
+                                events.append(fe)
+                                seen.add(str(fid))
+                    except Exception:
+                        pass
             if card_class in FIFA_CODES:
-                try:
-                    fix = get(base + "/schedule?fixture=true").get("events") or []
-                    seen = {str(e.get("id")) for e in events if e.get("id")}
-                    for fe in fix:
-                        if fe.get("id") and str(fe.get("id")) not in seen:
-                            events.append(fe)
-                            seen.add(str(fe.get("id")))
-                except Exception:
-                    pass
                 f = fifa_map.get(FIFA_CODES[card_class])
                 if f:
                     team["fifaRank"] = f["rank"]

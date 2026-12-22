@@ -1083,6 +1083,7 @@ STL.api = {
     if (c.seasonType) tc.seasonType = c.seasonType;
     const out = { id: e.id, date: e.date, competitions: [tc] };
     if (e.seasonType) out.seasonType = e.seasonType;
+    if (e.season && e.season.displayName) out.season = { displayName: e.season.displayName };
     if (e.name) out.name = e.name;
     return out;
   },
@@ -1135,6 +1136,51 @@ STL.api = {
       return false;
     };
     return checkList(events) || checkList(teamObj && teamObj.nextEvent);
+  },
+
+  _hasUpcomingEvent: function(events) {
+    if (!Array.isArray(events) || !events.length) return false;
+    const now = Date.now();
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      const st = e && e.competitions && e.competitions[0] && e.competitions[0].status && e.competitions[0].status.type;
+      if (!st || st.completed === true || st.state === 'post' || st.name === 'STATUS_FINAL_PENDING') continue;
+      const d = e.date ? Date.parse(e.date) : NaN;
+      if (st.state === 'in' || (isFinite(d) && now - d <= 5 * 3600000)) return true;
+    }
+    return false;
+  },
+
+  _fetchMergedSoccerSchedule: async function(team, baseUrl) {
+    const parseJson = function(resp) {
+      return (resp && resp.ok) ? resp.json().catch(function() { return null; }) : null;
+    };
+    const pastP = STL.api.fetchWithFallback(baseUrl + '/schedule').then(parseJson).catch(function() { return null; });
+    const fixP = STL.api.fetchWithFallback(baseUrl + '/schedule?fixture=true').then(parseJson).catch(function() { return null; });
+    const needsAllFix = !team.isNationalTeam && team.leagueSlug !== 'all' && team.leagueSlug !== 'usa.ncaa.m.1';
+    const allFixUrl = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/' + encodeURIComponent(team.id) + '/schedule?fixture=true';
+    const allFixP = needsAllFix
+      ? STL.api.fetchWithFallback(allFixUrl).then(parseJson).catch(function() { return null; })
+      : Promise.resolve(null);
+    const results = await Promise.all([pastP, fixP, allFixP]);
+    const pastJson = results[0];
+    const fixJson = results[1];
+    const allFixJson = results[2];
+    const seen = {};
+    const merged = [];
+    [pastJson && pastJson.events, fixJson && fixJson.events, allFixJson && allFixJson.events].forEach(function(list) {
+      (list || []).forEach(function(ev) {
+        if (ev && ev.id && !seen[ev.id]) {
+          seen[ev.id] = true;
+          merged.push(ev);
+        }
+      });
+    });
+    if (!merged.length && !(pastJson && pastJson.team)) return null;
+    return {
+      team: (pastJson && pastJson.team) || (fixJson && fixJson.team) || null,
+      events: merged
+    };
   },
 
   _sanitizeFallbackEvents: function(events, snapshotAtMs) {
@@ -1529,7 +1575,8 @@ STL.api = {
     if (pre && !preHasActive && preIsNewerThanCache) {
       STL.api.writeEspnCache(team, pre.team, pre.events || []);
     }
-    if (!pre || preHasActive || !preIsNewerThanCache) {
+    const soccerNeedsFixtures = team.sport === 'soccer' && !STL.api._hasUpcomingEvent(allEvents);
+    if (!pre || preHasActive || !preIsNewerThanCache || soccerNeedsFixtures) {
       // Paint sanitized prefetch immediately only when localStorage missed (or prefetch is newer).
       if (pre && !team._renderedOnce && safePreTeam) {
         const preState = STL.api._computeTeamState(team, safePreEvents);
@@ -1571,38 +1618,34 @@ STL.api = {
         return baseData;
       };
 
+      const paintScheduleJson = async function(json) {
+        if (json && Array.isArray(json.events) && json.events.length) {
+          allEvents = json.events;
+          STL.api.writeEspnCache(team, null, allEvents);
+          if (window.STL && STL.calendar && STL.calendar.syncTeam) {
+            STL.calendar.syncTeam(team);
+          }
+          const mergedData = applyScheduleStanding(data || (earlyCached.team ? { team: STL.api._sanitizeFallbackTeam(earlyCached.team, earlyCached.teamAt) } : null), json);
+          if (mergedData && mergedData.team) {
+            const quickState = STL.api._computeTeamState(team, allEvents);
+            await STL.render.renderTeam(team, mergedData, quickState.lastEvent, quickState.nextEvent, { skipNetwork: true });
+            team._renderedOnce = true;
+            STL.api._notifyHeroPaint();
+          }
+        }
+        return json;
+      };
+
       let schedPromise;
-      if (allEvents.length && team._quickEvents) {
+      if (allEvents.length && team._quickEvents && !(team.sport === 'soccer' && !STL.api._hasUpcomingEvent(allEvents))) {
         schedPromise = Promise.resolve({ events: allEvents });
-      } else if (team.isNationalTeam) {
-        const pastP = STL.api.fetchWithFallback(baseUrl + '/schedule').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
-        const fixP = STL.api.fetchWithFallback(baseUrl + '/schedule?fixture=true').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
-        schedPromise = Promise.all([pastP, fixP]).then(function(pair) {
-          const seen = {};
-          const merged = [];
-          [pair[0] && pair[0].events, pair[1] && pair[1].events].forEach(function(list) {
-            (list || []).forEach(function(ev) {
-              if (ev && ev.id && !seen[ev.id]) { seen[ev.id] = true; merged.push(ev); }
-            });
-          });
-          return merged.length ? { events: merged } : null;
-        });
+      } else if (team.sport === 'soccer') {
+        schedPromise = STL.api._fetchMergedSoccerSchedule(team, baseUrl).then(paintScheduleJson).catch(function() { return null; });
       } else {
         schedPromise = STL.api.fetchWithFallback(baseUrl + '/schedule').then(async function(schedResp) {
           if (!schedResp.ok) return null;
           const json = await schedResp.json();
-          if (json && Array.isArray(json.events) && json.events.length) {
-            allEvents = json.events;
-            STL.api.writeEspnCache(team, null, allEvents);
-            const mergedData = applyScheduleStanding(data || (earlyCached.team ? { team: STL.api._sanitizeFallbackTeam(earlyCached.team, earlyCached.teamAt) } : null), json);
-            if (mergedData && mergedData.team) {
-              const quickState = STL.api._computeTeamState(team, allEvents);
-              await STL.render.renderTeam(team, mergedData, quickState.lastEvent, quickState.nextEvent, { skipNetwork: true });
-              team._renderedOnce = true;
-              STL.api._notifyHeroPaint();
-            }
-          }
-          return json;
+          return paintScheduleJson(json);
         }).catch(function() { return null; });
       }
 
@@ -1639,6 +1682,9 @@ STL.api = {
       if (schedRes) {
         allEvents = schedRes.events || [];
         STL.api.writeEspnCache(team, null, allEvents);
+        if (window.STL && STL.calendar && STL.calendar.syncTeam) {
+          STL.calendar.syncTeam(team);
+        }
         if (!teamRes || !teamRes.team) {
           data = applyScheduleStanding(data || (earlyCached.team ? { team: STL.api._sanitizeFallbackTeam(earlyCached.team, earlyCached.teamAt) } : null), schedRes);
         }

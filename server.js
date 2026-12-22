@@ -1150,6 +1150,7 @@ function trimQuickEspnEvent(e) {
   if (c.seasonType) tc.seasonType = c.seasonType;
   const out = { id: e.id, date: e.date, competitions: [tc] };
   if (e.seasonType) out.seasonType = e.seasonType;
+  if (e.season && e.season.displayName) out.season = { displayName: e.season.displayName };
   if (e.name) out.name = e.name;
   return out;
 }
