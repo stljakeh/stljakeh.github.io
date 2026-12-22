@@ -2130,11 +2130,14 @@ def build_football_alumni(now_year):
     print("  Battlehawks active alumni (NFL + CFL + UFL): %d" % len(battlehawks_players))
 
     # --- St. Louis Rams (1995-2015 STL era) still active in NFL ---
-    # Must have 11+ years experience in 2026+ (automatically excludes retired 10-yr vets like Aaron Donald)
+    # Use debutYear <= 2015 (or 10+ accrued years) so unretired STL-era vets
+    # like Aaron Donald (debut 2014, 10 accrued years after sitting out 2024-25)
+    # are included; check_stl_ram verifies actual <=2015 St. Louis Rams tenure.
     vets = [
         (t, p, gname)
         for t, p, gname in nfl_all
-        if ((p.get("experience") or {}).get("years") or 0) >= 11
+        if ((p.get("experience") or {}).get("years") or 0) >= 10
+        or (p.get("debutYear") and int(p["debutYear"]) <= 2015)
     ]
 
     # Also cross-check Wikipedia 2010-2015 St. Louis Rams rosters (catches OL/P/LS whose ESPN stats lack early years)
