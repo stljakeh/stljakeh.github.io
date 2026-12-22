@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T13:53:19.327419+00:00",
+  "generated_at": "2026-12-22T22:58:40.079345+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -373,10 +373,10 @@
         "ppga": "0.3",
         "pim": 0,
         "gwg": 0,
-        "sPct": "1.000",
+        "sPct": ".500",
         "ppg": 0,
         "shg": 0,
-        "shots": 1,
+        "shots": 2,
         "bs": 4
       },
       {
@@ -725,7 +725,7 @@
     "oppLogo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/team-logo_url-557366-sockers-1777575495840419237-100.png",
     "ourScore": 5,
     "oppScore": 4,
-    "ourShots": 19,
+    "ourShots": 20,
     "oppShots": 16,
     "homeTeam": "St. Louis Ambush",
     "homeAbbr": "STL",
@@ -800,7 +800,7 @@
           "abbr": "STL",
           "ours": true,
           "label": "Shots",
-          "value": "19"
+          "value": "20"
         }
       ],
       "scoring": [
