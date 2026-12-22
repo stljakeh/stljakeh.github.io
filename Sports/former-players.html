@@ -512,16 +512,16 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
       </div>
       <div class="fp-head-actions">
         <div class="fp-mode-switch" role="tablist" aria-label="Former players view">
-          <button class="fp-mode-btn active" id="modeRosterBtn" type="button" role="tab" aria-selected="true" data-fp-mode="roster">Roster</button>
-          <button class="fp-mode-btn" id="modeCalBtn" type="button" role="tab" aria-selected="false" data-fp-mode="calendar">Calendar</button>
+          <button class="fp-mode-btn active" id="modeCalBtn" type="button" role="tab" aria-selected="true" data-fp-mode="calendar">Calendar</button>
+          <button class="fp-mode-btn" id="modeRosterBtn" type="button" role="tab" aria-selected="false" data-fp-mode="roster">Roster</button>
         </div>
         <button class="fp-sync-btn" id="syncBtn" type="button">Sync</button>
       </div>
     </div>
 
-    <section id="fpCalendarWrap" class="fp-cal-wrap" aria-label="Former players game calendar" hidden></section>
+    <section id="fpCalendarWrap" class="fp-cal-wrap" aria-label="Former players game calendar"></section>
 
-    <section class="fp-controls" id="fpControls" aria-label="Filter active former St. Louis players">
+    <section class="fp-controls" id="fpControls" aria-label="Filter active former St. Louis players" hidden>
       <div class="fp-team-bar" id="teamFilterBar" role="tablist" aria-label="Filter by former St. Louis team"></div>
 
       <div class="fp-toolbar">
@@ -557,7 +557,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
       </div>
     </section>
 
-    <main id="playersContainer"><div class="loading">Loading active former St. Louis players...</div></main>
+    <main id="playersContainer" hidden><div class="loading">Loading active former St. Louis players...</div></main>
 
     <div class="page-foot">
       <span id="fpFootNote">Active players only &middot; Sources: MLB Stats API, NHL API, ESPN, UFL, CFL, DigitalShift</span>
@@ -609,10 +609,10 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
   var modeCalBtn = document.getElementById('modeCalBtn');
   var footEl = document.getElementById('fpFootNote');
   var syncBtn = document.getElementById('syncBtn');
-  var activeMode = 'roster';
+  var activeMode = 'calendar';
 
   function setMode(mode) {
-    activeMode = mode === 'calendar' ? 'calendar' : 'roster';
+    activeMode = mode === 'roster' ? 'roster' : 'calendar';
     var isCal = activeMode === 'calendar';
     if (modeRosterBtn) {
       modeRosterBtn.classList.toggle('active', !isCal);
@@ -630,8 +630,8 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
       STL.fpCalendar.mount(calWrapEl);
     }
     try {
-      if (isCal && location.hash !== '#calendar') history.replaceState(null, '', '#calendar');
-      else if (!isCal && location.hash === '#calendar') history.replaceState(null, '', location.pathname + location.search);
+      if (!isCal && location.hash !== '#roster') history.replaceState(null, '', '#roster');
+      else if (isCal && (location.hash === '#roster' || location.hash === '#calendar')) history.replaceState(null, '', location.pathname + location.search);
     } catch (e) {}
   }
 
@@ -963,7 +963,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     });
   }
 
-  if (location.hash === '#calendar') setMode('calendar');
+  setMode(location.hash === '#roster' ? 'roster' : 'calendar');
   fetchFormerPlayers(false);
 })();
 </script>
