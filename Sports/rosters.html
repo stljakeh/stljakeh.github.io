@@ -726,6 +726,7 @@ var MANUAL_MEASUREMENTS = {
   'citysc|tomas totland':      { wtLb: 163 },
   'citysc|fallou fall':        { wtLb: 176, pos: 'D' },
   'citysc|tahir reid-brown':   { wtLb: 175 },
+  'citysc|dante polvara':      { pos: 'D' },
   'citysc|carlo holse':        { pos: 'M' },
   'citysc|mykhi joyner':       { htIn: 70, wtLb: 150, pos: 'F' },
   'citysc|tyson pearce':       { htIn: 71, wtLb: 165 },
@@ -868,7 +869,7 @@ function fmtHtIn(inches) {
 var esc = STL.utils.escHtml;
 var safeUrl = STL.utils.safeUrl;
 var ROSTER_CACHE_TTL = 6 * 3600000;
-function rosterCacheKey(id) { return 'stl_roster_v3_' + id; }
+function rosterCacheKey(id) { return 'stl_roster_v4_' + id; }
 
 var TEAM_BY_ID = {};
 TEAMS.forEach(function(t) { TEAM_BY_ID[t.id] = t; });
