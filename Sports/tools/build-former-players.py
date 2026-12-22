@@ -1203,8 +1203,34 @@ def build_city_sc(now_year):
         m = re.match(r"(\d{4}(?:[-–]\d{2,4})?)", dn)
         return m.group(1).replace("-", "–") if m else str(default_yr)
 
+    # Retired former CITY SC players whom ESPN may still list on prior clubs
+    retired_city_ids = {
+        "319063",  # Michael Creek
+        "233046",  # Joshua Yaro
+        "217009",  # Tim Parker
+    }
+
+    # Confirmed club transfers not yet reflected on ESPN's stale roster/profile.
+    # Once ESPN moves the player off their previous club in global_found, the live
+    # record automatically supersedes this override.
+    city_club_overrides = {
+        "150409": {
+            "name": "João Klauss",
+            "pos": "F",
+            "jersey": "",
+            "currentTeam": "Grêmio",
+            "currentTeamAbbr": "GRE",
+            "currentLeague": "Brazilian Série A",
+            "years": [2023, 2024, 2025],
+            "prevTeamIds": {"187"},  # LA Galaxy
+            "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/150409.png",
+        },
+    }
+
     players = []
     for pid, (t, p) in mls_found.items():
+        if pid in retired_city_ids or pid in city_club_overrides:
+            continue
         h = city_hist[pid]
         yrs = sorted(set(h["years"]))
         a_prof = mls_hydrated.get(pid) or {}
@@ -1244,6 +1270,11 @@ def build_city_sc(now_year):
         )
 
     for pid, a in global_found.items():
+        if pid in retired_city_ids:
+            continue
+        ov = city_club_overrides.get(pid)
+        if ov and str((a.get("team") or {}).get("id") or "") in ov.get("prevTeamIds", set()):
+            continue
         h = city_hist[pid]
         yrs = sorted(set(h["years"]))
         tm = a.get("team") or {}
@@ -1344,6 +1375,53 @@ def build_city_sc(now_year):
                 "statLine": soccer_stat_line(a_prof, pos),
                 "profileUrl": "https://www.espn.com/soccer/player/_/id/%s" % pid,
                 "sortScore": round(len(yrs) * 35 + 15, 1),
+            }
+        )
+
+    seen_override_ids = {p["id"].split("-", 1)[1] for p in players if "-" in p.get("id", "")}
+    ov_ids = [pid for pid in city_club_overrides if pid not in seen_override_ids]
+    ov_profiles = {}
+    if ov_ids:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            for pid, a in ex.map(fetch_soccer_profile, ov_ids):
+                if a:
+                    ov_profiles[pid] = a
+
+    for pid in ov_ids:
+        ov = city_club_overrides[pid]
+        h = city_hist.get(pid) or {}
+        a_prof = ov_profiles.get(pid) or {}
+        yrs = sorted(set((h.get("years") or []) + ov["years"]))
+        name = ov["name"]
+        pos = ov["pos"] or (a_prof.get("position") or {}).get("abbreviation") or h.get("pos") or ""
+        headshot = (a_prof.get("headshot") or {}).get("href") or ov.get("headshot") or ""
+        age = a_prof.get("age") or calc_age(a_prof.get("dateOfBirth"))
+        players.append(
+            {
+                "id": "soccer-%s" % pid,
+                "name": name,
+                "initials": initials_for(name),
+                "headshot": headshot,
+                "formerTeamKey": "city-sc",
+                "formerTeam": "St. Louis CITY SC",
+                "formerTeamShort": "CITY SC",
+                "formerLeague": "MLS",
+                "teamClass": "team-city-sc",
+                "stlTenure": fmt_year_span(yrs),
+                "stlLastYear": yrs[-1] if yrs else 0,
+                "stlSeasons": len(yrs),
+                "currentTeam": ov["currentTeam"],
+                "currentTeamAbbr": ov["currentTeamAbbr"],
+                "currentLeague": ov["currentLeague"],
+                "freeAgent": False,
+                "lastClub": "",
+                "position": pos,
+                "jersey": str(ov.get("jersey") or ""),
+                "age": age,
+                "statSeason": soccer_stat_season(a_prof, now_year),
+                "statLine": soccer_stat_line(a_prof, pos),
+                "profileUrl": "https://www.espn.com/soccer/player/_/id/%s" % pid,
+                "sortScore": round(len(yrs) * 35 + 10, 1),
             }
         )
 

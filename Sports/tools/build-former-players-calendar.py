@@ -892,6 +892,28 @@ def main():
         if ab and ("MLB:" + ab) in upcoming:
             player_club[p["id"]] = "MLB:" + ab
 
+    # Confirmed soccer club transfers not yet reflected in ESPN gamelogs
+    soccer_club_overrides = {
+        "soccer-150409": {
+            "id": "6273",
+            "abbr": "GRE",
+            "slug": "bra.1",
+            "lg": "Brazilian Série A",
+            "prevTeamIds": {"187"},
+        },
+    }
+    for pid, ov in soccer_club_overrides.items():
+        if not any(p.get("id") == pid for p in soccer_players):
+            continue
+        cur = soccer_club_by_player.get(pid)
+        if not cur or str(cur.get("id") or "") in ov.get("prevTeamIds", set()):
+            soccer_club_by_player[pid] = {
+                "id": ov["id"],
+                "abbr": ov["abbr"],
+                "slug": ov["slug"],
+                "lg": ov["lg"],
+            }
+
     # Soccer upcoming schedules (unique club slug+id)
     soc_clubs = {}
     for pid, cm in soccer_club_by_player.items():
