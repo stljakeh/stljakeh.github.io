@@ -572,7 +572,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 (function() {
   var esc = STL.utils.escHtml;
   var safeUrl = STL.utils.safeUrl;
-  var CACHE_KEY = 'stl_former_players_v4';
+  var CACHE_KEY = 'stl_former_players_v5';
   var CACHE_TTL = 15 * 60 * 1000;
 
   var TEAM_META = [
@@ -795,7 +795,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 
     var faCount = filtered.filter(function(p) { return p.freeAgent; }).length;
     var summaryBits = ['Showing ' + filtered.length + ' active ' + (filtered.length === 1 ? 'player' : 'players')];
-    if (faCount > 0) summaryBits.push(faCount + ' MLB free ' + (faCount === 1 ? 'agent' : 'agents'));
+    if (faCount > 0) summaryBits.push(faCount + ' free ' + (faCount === 1 ? 'agent' : 'agents'));
     summaryEl.textContent = summaryBits.join(' · ');
 
     if (!filtered.length) {

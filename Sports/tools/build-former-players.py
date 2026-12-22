@@ -1284,6 +1284,69 @@ def build_city_sc(now_year):
             }
         )
 
+    # Players officially departed from St. Louis CITY SC after the 2026 season
+    # whom ESPN still lists on team 21812 (stale offseason roster). Once ESPN
+    # moves a player to a new club (mls_found or global_found), the live club
+    # entry automatically supersedes this free-agent record.
+    departed_free_agents = {
+        "319055": {"name": "Kyle Hiebert", "pos": "D", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/319055.png"},
+        "289938": {"name": "Tomas Ostrak", "pos": "M", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/289938.png"},
+        "338135": {"name": "Célio Pompeu", "pos": "M", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/338135.png"},
+        "288874": {"name": "Christian Olivares", "pos": "G", "jersey": "", "league": "MLS", "years": [2024, 2025, 2026], "headshot": ""},
+        "385759": {"name": "Brendan McSorley", "pos": "F", "jersey": "", "league": "MLS", "years": [2024, 2025, 2026], "headshot": ""},
+        "297256": {"name": "Jeong Sang-Bin", "pos": "F", "jersey": "77", "league": "MLS", "years": [2025, 2026], "headshot": ""},
+        "422918": {"name": "Colin Welsh", "pos": "G", "jersey": "34", "league": "MLS NEXT Pro", "years": [2026], "headshot": ""},
+        "392562": {"name": "Riley Lynch", "pos": "F", "jersey": "48", "league": "MLS NEXT Pro", "years": [2026], "headshot": ""},
+    }
+    fa_ids = [
+        pid for pid in departed_free_agents
+        if pid not in mls_found and pid not in global_found
+    ]
+    fa_profiles = {}
+    if fa_ids:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            for pid, a in ex.map(fetch_soccer_profile, fa_ids):
+                if a:
+                    fa_profiles[pid] = a
+
+    for pid in fa_ids:
+        meta = departed_free_agents[pid]
+        h = city_hist.get(pid) or {}
+        a_prof = fa_profiles.get(pid) or {}
+        yrs = sorted(set((h.get("years") or []) + meta["years"]))
+        name = meta["name"]
+        pos = meta["pos"] or (a_prof.get("position") or {}).get("abbreviation") or h.get("pos") or ""
+        headshot = (a_prof.get("headshot") or {}).get("href") or meta.get("headshot") or ""
+        age = a_prof.get("age") or calc_age(a_prof.get("dateOfBirth"))
+        players.append(
+            {
+                "id": "mls-%s" % pid,
+                "name": name,
+                "initials": initials_for(name),
+                "headshot": headshot,
+                "formerTeamKey": "city-sc",
+                "formerTeam": "St. Louis CITY SC",
+                "formerTeamShort": "CITY SC",
+                "formerLeague": "MLS",
+                "teamClass": "team-city-sc",
+                "stlTenure": fmt_year_span(yrs),
+                "stlLastYear": yrs[-1] if yrs else 0,
+                "stlSeasons": len(yrs),
+                "currentTeam": "Free Agent",
+                "currentTeamAbbr": "FA",
+                "currentLeague": meta["league"],
+                "freeAgent": True,
+                "lastClub": "St. Louis CITY SC",
+                "position": pos,
+                "jersey": str(meta["jersey"] or a_prof.get("jersey") or ""),
+                "age": age,
+                "statSeason": soccer_stat_season(a_prof, now_year),
+                "statLine": soccer_stat_line(a_prof, pos),
+                "profileUrl": "https://www.espn.com/soccer/player/_/id/%s" % pid,
+                "sortScore": round(len(yrs) * 35 + 15, 1),
+            }
+        )
+
     print("  CITY SC active alumni: %d" % len(players))
     return players
 
