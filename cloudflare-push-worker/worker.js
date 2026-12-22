@@ -24,6 +24,7 @@ const TRACKED_TEAMS = [
 const VALID_TEAM_KEYS = new Set(TRACKED_TEAMS.map((t) => t.key));
 const ALLOWED_PUSH_HOST_RE = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9-]+\.push\.services\.mozilla\.com|android\.googleapis\.com)$/i;
 const TEST_COOLDOWN_SEC = 15;
+const KV_MIN_TTL_SEC = 60;
 const SENT_TTL_SEC = 48 * 3600;
 const SUB_TTL_SEC = 180 * 24 * 3600;
 
@@ -79,8 +80,19 @@ async function hmacSha256(keyBytes, dataBytes) {
 
 /* ---------- RFC 8292 VAPID ES256 JWT ---------- */
 
+function getVapidConfig(env) {
+  const publicKey = String(env?.VAPID_PUBLIC_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+  const privateKey = String(env?.VAPID_PRIVATE_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+  let subject = String(env?.VAPID_SUBJECT || '').trim().replace(/^['"]|['"]$/g, '');
+  if (subject && !/^(mailto:|https?:\/\/)/i.test(subject)) {
+    subject = subject.includes('@') ? `mailto:${subject}` : `https://${subject}`;
+  }
+  return { publicKey, privateKey, subject };
+}
+
 function vapidConfigured(env) {
-  return !!(env && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
+  const v = getVapidConfig(env);
+  return !!(v.publicKey && v.privateKey && v.subject);
 }
 
 async function importVapidPrivateKey(pubB64, privB64) {
@@ -100,23 +112,24 @@ async function importVapidPrivateKey(pubB64, privB64) {
 }
 
 async function createVapidHeader(endpoint, env) {
+  const vapid = getVapidConfig(env);
   const origin = new URL(endpoint).origin;
   const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
   const header = b64urlEncode(new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
   const payload = b64urlEncode(new TextEncoder().encode(JSON.stringify({
     aud: origin,
     exp,
-    sub: env.VAPID_SUBJECT
+    sub: vapid.subject
   })));
   const unsigned = `${header}.${payload}`;
-  const key = await importVapidPrivateKey(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+  const key = await importVapidPrivateKey(vapid.publicKey, vapid.privateKey);
   const sig = await crypto.subtle.sign(
     { name: 'ECDSA', hash: 'SHA-256' },
     key,
     new TextEncoder().encode(unsigned)
   );
   const jwt = `${unsigned}.${b64urlEncode(sig)}`;
-  return `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`;
+  return `vapid t=${jwt}, k=${vapid.publicKey}`;
 }
 
 /* ---------- RFC 8291 Web Push Payload Encryption (aes128gcm) ---------- */
@@ -191,13 +204,19 @@ async function sendWebPush(subscription, payloadObj, env, urgency = 'normal') {
 
 function matchAllowedOrigin(origin, env) {
   if (!origin) return null;
-  const raw = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const normOrigin = origin.trim().replace(/\/+$/, '').toLowerCase();
+  const raw = (env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '').toLowerCase())
+    .filter(Boolean);
   for (const pat of raw) {
-    if (pat === origin) return origin;
-    if (pat.startsWith('https://*.')) {
-      const suffix = pat.slice('https://*'.length);
-      if (origin.startsWith('https://') && origin.endsWith(suffix)) {
-        const host = origin.slice('https://'.length);
+    if (pat === '*' || pat === normOrigin) return origin;
+    if (pat.startsWith('https://*.') || pat.startsWith('*.')) {
+      const suffix = pat.startsWith('https://*.')
+        ? pat.slice('https://*'.length)
+        : pat.slice('*'.length);
+      if (normOrigin.startsWith('https://') && normOrigin.endsWith(suffix)) {
+        const host = normOrigin.slice('https://'.length);
         if (!host.includes('/')) return origin;
       }
     }
@@ -415,18 +434,19 @@ async function runScheduledAlerts(env) {
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url);
+    try {
+      const url = new URL(req.url);
 
-    if (req.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(req, env) });
-    }
-
-    if (url.pathname === '/api/push/public-key' && req.method === 'GET') {
-      if (!vapidConfigured(env)) {
-        return jsonResp({ configured: false, publicKey: '' }, 200, req, env);
+      if (req.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: corsHeaders(req, env) });
       }
-      return jsonResp({ configured: true, publicKey: env.VAPID_PUBLIC_KEY }, 200, req, env);
-    }
+
+      if (url.pathname === '/api/push/public-key' && req.method === 'GET') {
+        if (!vapidConfigured(env)) {
+          return jsonResp({ configured: false, publicKey: '' }, 200, req, env);
+        }
+        return jsonResp({ configured: true, publicKey: getVapidConfig(env).publicKey }, 200, req, env);
+      }
 
     if (url.pathname === '/api/push/subscribe' && req.method === 'POST') {
       if (!vapidConfigured(env)) {
@@ -482,6 +502,9 @@ export default {
       if (!vapidConfigured(env)) {
         return jsonResp({ error: 'VAPID keys are not configured on this Worker yet.' }, 503, req, env);
       }
+      if (!env.SUBSCRIPTIONS) {
+        return jsonResp({ error: 'SUBSCRIPTIONS KV binding is missing on this Worker.' }, 500, req, env);
+      }
       let body;
       try {
         body = await req.json();
@@ -493,33 +516,52 @@ export default {
 
       const id = await sha256Hex(body.subscription.endpoint);
       const rateKey = `rate:test:${id}`;
-      if (await env.SUBSCRIPTIONS.get(rateKey)) {
+      const lastTs = Number(await env.SUBSCRIPTIONS.get(rateKey));
+      const nowMs = Date.now();
+      if (Number.isFinite(lastTs) && nowMs - lastTs < TEST_COOLDOWN_SEC * 1000) {
         return jsonResp({ error: 'Please wait a few seconds before sending another test alert.' }, 429, req, env);
       }
-      await env.SUBSCRIPTIONS.put(rateKey, '1', { expirationTtl: TEST_COOLDOWN_SEC });
+      await env.SUBSCRIPTIONS.put(rateKey, String(nowMs), { expirationTtl: KV_MIN_TTL_SEC });
 
-      const resp = await sendWebPush(
-        body.subscription,
-        {
-          title: 'St. Louis Sports Ledger',
-          body: 'Test alert delivered — game alerts are active.',
-          tag: 'stl-ledger-test',
-          url: '/Sports/dashboard.html'
-        },
-        env,
-        'high'
-      );
+      let resp;
+      try {
+        resp = await sendWebPush(
+          body.subscription,
+          {
+            title: 'St. Louis Sports Ledger',
+            body: 'Test alert delivered — game alerts are active.',
+            tag: 'stl-ledger-test',
+            url: '/Sports/dashboard.html'
+          },
+          env,
+          'high'
+        );
+      } catch (pushErr) {
+        return jsonResp({ error: `Push delivery error: ${pushErr && pushErr.message ? pushErr.message : 'failed'}` }, 500, req, env);
+      }
       if (resp.status === 404 || resp.status === 410) {
         await env.SUBSCRIPTIONS.delete(`sub:${id}`);
         return jsonResp({ error: 'Push subscription expired; please re-enable alerts.' }, 410, req, env);
       }
       if (!resp.ok) {
-        return jsonResp({ error: `Push service returned HTTP ${resp.status}` }, 502, req, env);
+        let detail = '';
+        try {
+          detail = (await resp.text()).replace(/\s+/g, ' ').trim().slice(0, 140);
+        } catch {}
+        return jsonResp(
+          { error: detail ? `Push service returned HTTP ${resp.status}: ${detail}` : `Push service returned HTTP ${resp.status}` },
+          502,
+          req,
+          env
+        );
       }
       return jsonResp({ ok: true }, 200, req, env);
     }
 
     return jsonResp({ error: 'Not found' }, 404, req, env);
+    } catch (unhandled) {
+      return jsonResp({ error: unhandled && unhandled.message ? unhandled.message : 'Unexpected Worker error' }, 500, req, env);
+    }
   },
 
   async scheduled(_controller, env, ctx) {

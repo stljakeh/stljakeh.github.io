@@ -585,7 +585,7 @@ html[data-theme="dark"] .pc-avatar.has-flag.is-fallback::after {
 </head>
 <body class="themed">
 
-<script src="js/theme.js?v=20261219a"></script>
+<script src="js/theme.js?v=20261222a"></script>
 
 <div class="shell">
   <header class="masthead">
@@ -724,13 +724,12 @@ var HIDDEN_PLAYERS = ['dillon dube'];
 // feed values always win. { htIn: inches, wtLb: lbs, age: years, birthDate: 'YYYY-MM-DD' }.
 var MANUAL_MEASUREMENTS = {
   'citysc|tomas totland':      { wtLb: 163 },
-  'citysc|fallou fall':        { wtLb: 176 },
+  'citysc|fallou fall':        { wtLb: 176, pos: 'D' },
   'citysc|tahir reid-brown':   { wtLb: 175 },
-  'citysc|brendan mcsorley':   { wtLb: 163 },
-  'citysc|zackory campagnolo': { wtLb: 174 },
-  'citysc|mykhi joyner':       { htIn: 70, wtLb: 150 },
+  'citysc|carlo holse':        { pos: 'M' },
+  'citysc|mykhi joyner':       { htIn: 70, wtLb: 150, pos: 'F' },
   'citysc|tyson pearce':       { htIn: 71, wtLb: 165 },
-  'citysc|zach zengue':        { wtLb: 161 },
+  'citysc|zach zengue':        { htIn: 69, wtLb: 161 },
   'citysc|caden glover':       { wtLb: 176 },
   'battlehawks|alphonso taylor': { age: 27 },
   'battlehawks|justin waters':    { age: 24 },
@@ -742,6 +741,22 @@ var MANUAL_MEASUREMENTS = {
 // Verified fallback headshots for players missing photos in their live feed.
 // Live feed photos always take precedence once published.
 var MANUAL_PHOTOS = {
+  'citysc|zach zengue':      'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_png/mls-stl/fcqjuhagyp6f5vycb97o.png',
+  'citysc|zack lillington':  'https://ucdavisaggies.com/images/2025/8/6/ZackLillingtonMSOC_Headshots-25.jpg',
+  'citysc|andrew samuels':   'https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/princeton.sidearmsports.com/images/2026/8/19/Andrew_Samuels_Headshot_2026-08-14PrincetonMSoccerMedia0779_KCFKO.JPG',
+  'citysc|tomas totland':    'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/yri2wjb56z1qknbsfkui.jpg',
+  'citysc|fallou fall':      'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/mawtaot3hjisdntm3ts8.jpg',
+  'citysc|tahir reid-brown': 'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/rmwxh7b8eieirdigkosm.jpg',
+  'citysc|mamadou fall':     'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/ctaeqxb9qpuqkth37way.jpg',
+  'citysc|dante polvara':    'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/ryomxm9jsevgvjsldptr.jpg',
+  'citysc|conrad wallem':    'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/mpcxxxf1tghtyeugnckr.jpg',
+  'citysc|miguel perez':     'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/yo368vouu9up7gk6losg.jpg',
+  'citysc|mykhi joyner':     'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/lidhveliipkabc7zdbqf.jpg',
+  'citysc|tyson pearce':     'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/asjarzr4zlsr8fo3nbnb.jpg',
+  'citysc|carlo holse':      'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_png/mls-stl/jpq2e7eltrlrknhoxxrn.png',
+  'citysc|rafael navarro':   'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/pylyno17zsszlyxgad0b.jpg',
+  'citysc|palmer ault':      'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_png/mls-stl/gjv7omdoau0gmae994hx.png',
+  'citysc|damion downs':     'https://images.mlssoccer.com/image/private/t_keep-aspect-ratio-e-mobile/f_auto/mls-stl/umktn1bsxvktxhrskjzr.jpg',
   'battlehawks|john sullivan':   'https://northcentralcardinals.com/images/2025/9/16/FB_Headshots2_FB_Headshots_John_Sullivan.JPG',
   'battlehawks|justin waters':   'https://a.espncdn.com/i/headshots/college-football/players/full/5088197.png',
   'battlehawks|dresser winn':    'https://a.espncdn.com/i/headshots/nfl/players/full/4250970.png',
@@ -758,8 +773,19 @@ var MANUAL_PHOTOS = {
 };
 
 // Players missing from a team's live feed but still worth showing.
-// Key: team id. { name, pos, jersey, htIn, wtLb, college, hometown, birthDate, age }.
+// Key: team id. { name, pos, jersey, htIn, wtLb, college, hometown, birthDate, age, citizenship, profileUrl }.
 var MANUAL_PLAYERS = {
+  citysc: [
+    { name: 'Zach Zengue', pos: 'M', jersey: '91', htIn: 69, wtLb: 161,
+      birthDate: '2004-01-30', citizenship: 'USA', hometown: 'North Oaks, MN, USA',
+      profileUrl: 'https://www.stlcitysc.com/players/zachary-zengue/' },
+    { name: 'Zack Lillington', pos: 'D', jersey: '66', htIn: 76, wtLb: 191,
+      birthDate: '2004-06-15', citizenship: 'USA', hometown: 'Fairfax, CA, USA',
+      profileUrl: 'https://www.stlcitysc.com/players/zack-lillington/' },
+    { name: 'Andrew Samuels', pos: 'G', jersey: null, htIn: 77, wtLb: 191,
+      birthDate: '2005-03-18', citizenship: 'USA', hometown: 'Burlingame, CA, USA',
+      profileUrl: 'https://www.stlcitysc.com/news/st-louis-city-sc-signs-2026-mls-superdraft-pick-goalkeeper-andrew-samuels-to-mls-contract' }
+  ],
   battlehawks: [
     { name: 'John Sullivan', pos: 'DT', jersey: null, htIn: 74, wtLb: 280,
       college: 'North Central College', hometown: '', age: 22 }
@@ -768,11 +794,21 @@ var MANUAL_PLAYERS = {
 
 // Players dropped from display entirely: row removed, excluded from the
 // player count and the averages. Key format matches MANUAL_MEASUREMENTS.
+// CITY SC: Dec 15, 2026 roster decisions declined options / earlier departures.
 // Battlehawks: feed still carries 2026 names; official 2027 pre-draft
 // graphic (Nov 12, 2026) protects 35 and these are not among them.
 var REMOVED_PLAYERS = [
-  'citysc|riley lynch',
+  'citysc|christian olivares',
   'citysc|colin welsh',
+  'citysc|kyle hiebert',
+  'citysc|tomas ostrak',
+  'citysc|célio pompeu',
+  'citysc|celio pompeu',
+  'citysc|brendan mcsorley',
+  'citysc|jeong sang-bin',
+  'citysc|sangbin jeong',
+  'citysc|sang-bin jeong',
+  'citysc|riley lynch',
   'battlehawks|a.j. thomas',
   'battlehawks|abdul beecham',
   'battlehawks|abraham beauplan',
@@ -793,7 +829,11 @@ function playerKey(teamId, name) {
 }
 
 function isRemoved(teamId, name) {
-  return REMOVED_PLAYERS.indexOf(playerKey(teamId, name)) !== -1;
+  if (REMOVED_PLAYERS.indexOf(playerKey(teamId, name)) !== -1) return true;
+  if (typeof pcNormName === 'function') {
+    return REMOVED_PLAYERS.indexOf(teamId + '|' + pcNormName(name)) !== -1;
+  }
+  return false;
 }
 
 function manualFor(teamId, name) {
@@ -828,7 +868,7 @@ function fmtHtIn(inches) {
 var esc = STL.utils.escHtml;
 var safeUrl = STL.utils.safeUrl;
 var ROSTER_CACHE_TTL = 6 * 3600000;
-function rosterCacheKey(id) { return 'stl_roster_v2_' + id; }
+function rosterCacheKey(id) { return 'stl_roster_v3_' + id; }
 
 var TEAM_BY_ID = {};
 TEAMS.forEach(function(t) { TEAM_BY_ID[t.id] = t; });
@@ -951,10 +991,21 @@ function espnItem(team, p) {
     if (manAge == null && man.age != null) manAge = man.age;
     if (manAge != null) p.age = manAge;
   }
+  if (man && man.citizenship) p.citizenship = man.citizenship;
+  if (!pcAvatarUrl(p)) {
+    var manPhoto = MANUAL_PHOTOS[playerKey(team.id, p.displayName)];
+    if (manPhoto) p.photo = manPhoto;
+  }
+  var pos = (man && man.pos) ? man.pos : (p.position ? p.position.abbreviation : '');
+  if (man && man.pos) {
+    var posLongMap = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward' };
+    var longName = posLongMap[man.pos] || man.pos;
+    p.position = { abbreviation: man.pos, displayName: longName, name: longName };
+  }
   return {
     player: p,
     jersey: p.jersey,
-    pos: p.position ? p.position.abbreviation : '',
+    pos: pos,
     ht: htIn != null ? fmtHtIn(htIn) : '&mdash;',
     wt: wtLb != null ? String(Math.round(wtLb)) + ' lbs' : '&mdash;',
     htIn: htIn,
@@ -975,13 +1026,61 @@ function espnGroups(team, data) {
   }
   var labels = team.posLabels || {};
   var byPos = {};
+  var seen = {};
   ath.forEach(function(p) {
-    var ab = p.position ? p.position.abbreviation : '';
-    var key = ab || '?';
+    if (p && p.displayName) seen[pcNormName(p.displayName)] = true;
+    var item = espnItem(team, p);
+    var key = item.pos || '?';
     if (!byPos[key]) byPos[key] = [];
-    byPos[key].push(espnItem(team, p));
+    byPos[key].push(item);
   });
-  return Object.keys(byPos).sort().map(function(ab) {
+  (MANUAL_PLAYERS[team.id] || []).forEach(function(m) {
+    if (seen[pcNormName(m.name)] || isRemoved(team.id, m.name)) return;
+    var key = m.pos || '?';
+    if (!byPos[key]) byPos[key] = [];
+    var mAge = ageFromBirthDate(m.birthDate);
+    if (mAge == null && m.age != null) mAge = m.age;
+    byPos[key].push({
+      player: {
+        displayName: m.name,
+        age: mAge,
+        birthDate: m.birthDate || null,
+        citizenship: m.citizenship || null,
+        photo: MANUAL_PHOTOS[playerKey(team.id, m.name)] || null,
+        headshot: null,
+        profileUrl: m.profileUrl || null
+      },
+      jersey: m.jersey,
+      pos: m.pos,
+      ht: m.htIn != null ? fmtHtIn(m.htIn) : '&mdash;',
+      wt: m.wtLb != null ? String(Math.round(m.wtLb)) + ' lbs' : '&mdash;',
+      htIn: m.htIn,
+      wtLb: m.wtLb,
+      college: m.college || null,
+      hometown: m.hometown || ''
+    });
+  });
+  var keys;
+  if (team.id === 'citysc') {
+    keys = ['G', 'D', 'M', 'F'];
+    Object.keys(byPos).forEach(function(k) {
+      if (keys.indexOf(k) === -1) keys.push(k);
+    });
+    keys = keys.filter(function(k) { return byPos[k] && byPos[k].length; });
+    keys.forEach(function(k) {
+      byPos[k].sort(function(a, b) {
+        var na = parseInt(a.jersey, 10);
+        var nb = parseInt(b.jersey, 10);
+        if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+        if (!isNaN(na) && isNaN(nb)) return -1;
+        if (isNaN(na) && !isNaN(nb)) return 1;
+        return String(a.player.displayName).localeCompare(String(b.player.displayName));
+      });
+    });
+  } else {
+    keys = Object.keys(byPos).sort();
+  }
+  return keys.map(function(ab) {
     return { name: labels[ab] || ab, items: byPos[ab] };
   });
 }
@@ -1230,7 +1329,7 @@ function pcPositionLong(team, item, groupName) {
   if (p.position && (p.position.displayName || p.position.name)) {
     return p.position.displayName || p.position.name;
   }
-  if (team.type === 'masl') {
+  if (team.type === 'masl' || team.id === 'citysc') {
     var map = { G: 'Goalkeeper', D: 'Defender', M: 'Midfielder', F: 'Forward', 'M/D': 'Midfielder / Defender' };
     return map[item.pos] || item.pos || groupName || '';
   }
@@ -1400,6 +1499,7 @@ function pcCountryFlag(p, item) {
 
 function pcProfileUrl(team, p) {
   if (!p) return '';
+  if (p.profileUrl) return p.profileUrl;
   if (team.type === 'espn' && p.id) {
     if (team.sport === 'baseball') return 'https://www.espn.com/mlb/player/_/id/' + encodeURIComponent(p.id);
     if (team.sport === 'hockey') return 'https://www.espn.com/nhl/player/_/id/' + encodeURIComponent(p.id);

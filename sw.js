@@ -1,10 +1,11 @@
 /* St. Louis Sports Ledger Service Worker
    - Enables full-app standalone PWA navigation and offline fallback.
-   - Network-first for HTML, API-adjacent JSON snapshots, CSS, and JS so
-     scores, schedules, and code updates stay fresh immediately.
-   - Ready for Web Push notifications once paired with a VAPID push Worker. */
+   - Network-first (bypassing browser HTTP cache) for HTML, CSS, and JS so
+     app updates take effect immediately on reload/resume.
+   - Live data snapshots (/Sports/data/*) and /api/* always go straight to
+     the network and are never cached in the service worker. */
 
-const CACHE_NAME = 'stl-ledger-v1';
+const CACHE_NAME = 'stl-ledger-v2';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -28,7 +29,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
         SHELL_ASSETS.map((url) =>
-          fetch(url, { cache: 'reload' }).then((resp) => {
+          fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then((resp) => {
             if (resp && resp.ok) return cache.put(url, resp);
           })
         )
@@ -40,12 +41,23 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+function fetchFresh(req, isNavigate) {
+  const opts = { cache: 'no-store', credentials: 'same-origin' };
+  if (isNavigate) opts.redirect = 'follow';
+  return fetch(req.url, opts);
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -53,12 +65,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/Sports/data/')) return;
 
-  // Network-first for navigations (keeps every page fresh while allowing offline use)
+  // Network-first (no-store) for navigations so updated HTML loads immediately
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetchFresh(req, true)
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
@@ -90,9 +102,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cache fallback for JS, CSS, JSON snapshots, and manifest
+  // Network-first (no-store) with offline fallback for JS, CSS, and manifest
   event.respondWith(
-    fetch(req)
+    fetchFresh(req, false)
       .then((resp) => {
         if (resp && resp.ok) {
           const copy = resp.clone();

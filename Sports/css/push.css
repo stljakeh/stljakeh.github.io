@@ -337,6 +337,34 @@ html[data-theme="dark"] .push-status.is-ok {
   background: rgba(var(--ink-rgb), 0.07);
 }
 
+.push-vapid-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: rgba(var(--ink-rgb), 0.03);
+}
+
+.push-copy-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.push-copy-row .push-input {
+  min-height: 38px;
+  padding: 7px 10px;
+  font-size: 0.72rem;
+}
+
+.push-copy-btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 6px 11px;
+}
+
 @media (max-width: 480px) {
   .push-backdrop {
     align-items: flex-end;

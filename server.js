@@ -1285,7 +1285,15 @@ app.get('/api/quick-teams', async (req, res) => {
   });
 });
 
-app.use('/Sports', express.static(path.join(__dirname, 'Sports')));
+app.use('/Sports', express.static(path.join(__dirname, 'Sports'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html') || filePath.includes(`${path.sep}data${path.sep}`)) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+  }
+}));
 
 const rootAssets = [
   'index.html',
@@ -1298,6 +1306,9 @@ const rootAssets = [
 ];
 for (const file of rootAssets) {
   app.get('/' + file, (_req, res) => {
+    if (file === 'index.html') {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
     res.sendFile(path.join(__dirname, file));
   });
 }
@@ -1316,6 +1327,7 @@ app.get('/sw.js', (_req, res) => {
 });
 
 app.get('/', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

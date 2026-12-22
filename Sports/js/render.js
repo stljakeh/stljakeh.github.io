@@ -144,13 +144,14 @@ STL.render = {
         tile.setAttribute('aria-expanded', 'false');
         tile.setAttribute('aria-controls', 'card-' + t.cardClass);
         const snap = snaps[t.cardClass] || null;
-        if (snap && snap.live) tile.classList.add('is-live');
+        const snapLive = !!(snap && snap.live && snap.at && Date.now() - snap.at < 15 * 60000);
+        if (snapLive) tile.classList.add('is-live');
         if (snap && snap.offseason) tile.classList.add('is-offseason');
         const tileName = t.tileName || t.heroName || t.name;
         const tileSub = t.tileSub || t.league;
         const logoUrl = t.logo ? STL.utils.safeUrl(t.logo) : '';
         const initRec = (snap && snap.rec) ? esc(snap.rec) : '&mdash;';
-        const initLiveStyle = (snap && snap.live) ? '' : ' style="display:none"';
+        const initLiveStyle = snapLive ? '' : ' style="display:none"';
         tile.innerHTML =
           '<span class="logo-tile-inner">' +
             '<span class="logo-tile-live" id="tileLive-' + esc(t.cardClass) + '"' + initLiveStyle + '>LIVE</span>' +

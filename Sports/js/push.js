@@ -26,7 +26,8 @@
     subscription: null,
     editingWorker: false,
     busy: false,
-    notice: null // { kind: 'info'|'ok'|'error', text: string }
+    notice: null, // { kind: 'info'|'ok'|'error', text: string }
+    generatedVapid: null // ephemeral in-memory only when user generates keys for Cloudflare setup
   };
 
   var backdropEl = null;
@@ -126,12 +127,45 @@
     return out;
   }
 
+  function uint8ToB64url(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function generateLocalVapidPair() {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('Web Crypto API is unavailable in this browser.');
+    }
+    var kp = await window.crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      true,
+      ['sign', 'verify']
+    );
+    var pubRaw = new Uint8Array(await window.crypto.subtle.exportKey('raw', kp.publicKey));
+    var privJwk = await window.crypto.subtle.exportKey('jwk', kp.privateKey);
+    return {
+      publicKey: uint8ToB64url(pubRaw),
+      privateKey: privJwk.d
+    };
+  }
+
   function apiUrl(path) {
     return (state.workerBase || '') + path;
   }
 
   async function fetchJson(url, opts) {
-    var resp = await fetch(url, opts);
+    var resp;
+    try {
+      resp = await fetch(url, opts);
+    } catch (netErr) {
+      var msgText = (netErr && netErr.message) ? String(netErr.message) : 'Network error';
+      var hint = new Error(
+        msgText + ' — make sure your Worker URL is right and ALLOWED_ORIGINS on the Worker includes ' + window.location.origin
+      );
+      hint.cause = netErr;
+      throw hint;
+    }
     var data = null;
     try {
       data = await resp.json();
@@ -296,6 +330,60 @@
     note.appendChild(el('code', '', 'cloudflare-push-worker/README.md'));
     note.appendChild(document.createTextNode(' whenever you are ready, then paste your Worker URL above.'));
     bodyEl.appendChild(note);
+
+    if (window.crypto && window.crypto.subtle) {
+      var vapidWrap = el('div', 'push-vapid-box');
+      if (!state.generatedVapid) {
+        var genLink = el('button', 'push-link-btn', 'Setting up Cloudflare on your phone? Generate VAPID keys here');
+        genLink.type = 'button';
+        genLink.disabled = state.busy;
+        genLink.addEventListener('click', async function() {
+          try {
+            state.generatedVapid = await generateLocalVapidPair();
+            render();
+          } catch (e) {
+            setNotice('error', e && e.message ? e.message : 'Could not generate keys.');
+            render();
+          }
+        });
+        vapidWrap.appendChild(genLink);
+      } else {
+        vapidWrap.appendChild(el('div', 'push-label', 'Generated on-device (paste as Secrets in Cloudflare)'));
+        [['VAPID_PUBLIC_KEY', state.generatedVapid.publicKey], ['VAPID_PRIVATE_KEY', state.generatedVapid.privateKey]].forEach(function(pair) {
+          var g = el('div', 'push-group');
+          g.appendChild(el('div', 'push-label', pair[0]));
+          var row = el('div', 'push-copy-row');
+          var valInput = document.createElement('input');
+          valInput.type = 'text';
+          valInput.readOnly = true;
+          valInput.className = 'push-input';
+          valInput.value = pair[1];
+          valInput.addEventListener('focus', function() { valInput.select(); });
+          var copyBtn = el('button', 'push-btn push-copy-btn', 'Copy');
+          copyBtn.type = 'button';
+          copyBtn.addEventListener('click', async function() {
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(pair[1]);
+              } else {
+                valInput.select();
+                document.execCommand('copy');
+              }
+              copyBtn.textContent = 'Copied';
+              setTimeout(function() { copyBtn.textContent = 'Copy'; }, 1400);
+            } catch (err) {
+              valInput.select();
+            }
+          });
+          row.appendChild(valInput);
+          row.appendChild(copyBtn);
+          g.appendChild(row);
+          vapidWrap.appendChild(g);
+        });
+        vapidWrap.appendChild(el('p', 'push-note', 'These keys are kept in memory only and cleared when you close this window.'));
+      }
+      bodyEl.appendChild(vapidWrap);
+    }
   }
 
   function render() {
@@ -633,6 +721,7 @@
   }
 
   function closeSheet() {
+    state.generatedVapid = null;
     if (backdropEl) {
       backdropEl.remove();
       backdropEl = null;

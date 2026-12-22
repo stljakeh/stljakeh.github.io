@@ -8,6 +8,7 @@ window._mlsPrevRanks = {};
 var refreshTimer = null;
 var isRefreshing = false;
 var countdownTimer = null;
+var lastRefreshAt = 0;
 
 function heroName(team) {
   return team.heroName || team.name;
@@ -32,6 +33,16 @@ STL.dashboard = {
     STL.render.buildCards();
     STL.dashboard.refresh();
     refreshTimer = setInterval(STL.dashboard.refresh, 60000);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && Date.now() - lastRefreshAt > 45000) {
+        STL.dashboard.refresh();
+      }
+    });
+    window.addEventListener('pageshow', function(e) {
+      if ((e && e.persisted) || Date.now() - lastRefreshAt > 45000) {
+        STL.dashboard.refresh();
+      }
+    });
   },
 
   _heroScheduled: null,
@@ -143,6 +154,7 @@ STL.dashboard = {
       if (btn) btn.disabled = false;
       if (spinner) spinner.classList.add('hidden');
       if (label) label.textContent = 'Refresh';
+      lastRefreshAt = Date.now();
       isRefreshing = false;
     }
   },

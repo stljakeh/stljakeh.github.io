@@ -115,8 +115,36 @@
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
     window._stlSwRegistered = true;
+
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function() {
+      if (!hadController || reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
+
+    var lastCheck = 0;
+    function checkUpdate(reg) {
+      if (!reg || typeof reg.update !== 'function') return;
+      if (reg.waiting) {
+        try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+      }
+      var now = Date.now();
+      if (now - lastCheck < 30000) return;
+      lastCheck = now;
+      reg.update().catch(function() {});
+    }
+
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function() {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function(reg) {
+        checkUpdate(reg);
+        document.addEventListener('visibilitychange', function() {
+          if (document.visibilityState === 'visible') checkUpdate(reg);
+        });
+        window.addEventListener('pageshow', function() { checkUpdate(reg); });
+        window.addEventListener('focus', function() { checkUpdate(reg); });
+      }).catch(function() {});
     });
   }
 
