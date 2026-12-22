@@ -155,6 +155,8 @@ STL.shared = {
     return false;
   },
 
+  _deadProxyUntil: {},
+
   fetchResponseWithFallback: async function(url, ms, opts) {
     ms = ms || 6500;
     var maxRounds = (opts && opts.maxRounds) || 2;
@@ -185,11 +187,51 @@ STL.shared = {
         if (!isAbort && !isTypeError && !isBadBody && !isRetryableStatus) throw e;
       }
     }
-    var urls = STL.shared.PROXIES.map(function(p) { return p + encodeURIComponent(url); });
+    var now = Date.now();
+    var activeProxies = STL.shared.PROXIES.filter(function(p) {
+      return !(STL.shared._deadProxyUntil[p] && now < STL.shared._deadProxyUntil[p]);
+    });
+    if (!activeProxies.length) {
+      throw directErr || new Error('CORS proxies unavailable');
+    }
+    var proxyMs = Math.min(ms, 4500);
     for (var round = 0; round < maxRounds; round++) {
       if (round > 0) await STL.shared.jitterSleep(250, 350);
+      var alive = activeProxies.filter(function(p) {
+        return !(STL.shared._deadProxyUntil[p] && Date.now() < STL.shared._deadProxyUntil[p]);
+      });
+      if (!alive.length) break;
       try {
-        return await STL.shared.raceUrls(urls, ms);
+        return await new Promise(function(resolve, reject) {
+          var pending = alive.length;
+          var lastErr = null;
+          var settled = false;
+          var fail = function(p, e) {
+            var msg = (e && e.message) || '';
+            if (/^HTTP (401|403)\b/.test(msg) || (e && e.name === 'AbortError')) {
+              STL.shared._deadProxyUntil[p] = Date.now() + 5 * 60000;
+            }
+            lastErr = e;
+            if (--pending === 0 && !settled) reject(lastErr);
+          };
+          alive.forEach(function(p) {
+            var pu = p + encodeURIComponent(url);
+            STL.shared.fetchTextWithTimeout(pu, proxyMs).then(function(bodyText) {
+              if (settled) return;
+              var obj = null;
+              try { obj = JSON.parse(bodyText); } catch (e0) { obj = null; }
+              if (obj && typeof obj === 'object' && !/^api_key_required$/i.test(String(obj.error || ''))) {
+                settled = true;
+                resolve(new Response(bodyText, { status: 200, headers: { 'Content-Type': 'application/json' } }));
+              } else {
+                if (obj && /^api_key_required$/i.test(String(obj.error || ''))) {
+                  STL.shared._deadProxyUntil[p] = Date.now() + 10 * 60000;
+                }
+                fail(p, new Error('non-JSON body'));
+              }
+            }, function(err) { fail(p, err); });
+          });
+        });
       } catch (e2) {
         if (!directErr) directErr = e2;
       }

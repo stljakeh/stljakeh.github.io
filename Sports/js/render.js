@@ -560,7 +560,9 @@ STL.render = {
       upcomingEvent = schedNextEvent;
     } else if (teamNextEvent) {
       const st = teamNextEvent.competitions[0].status.type;
-      if (!(st.completed === true || st.state === 'post')) {
+      const tMs = teamNextEvent.date ? Date.parse(teamNextEvent.date) : NaN;
+      const stalePast = st.state !== 'in' && isFinite(tMs) && Date.now() - tMs > 5 * 3600000;
+      if (!(st.completed === true || st.state === 'post' || st.name === 'STATUS_FINAL_PENDING' || stalePast)) {
         upcomingEvent = teamNextEvent;
       }
     }

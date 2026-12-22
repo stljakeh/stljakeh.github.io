@@ -1284,13 +1284,17 @@ STL.api = {
     let lastEvent = null;
     let nextEvent = null;
     let lastDate = null, nextDate = null;
+    const nowMs = Date.now();
     for (const e of allEvents) {
       const st = e.competitions?.[0]?.status?.type;
       const d = new Date(e.date);
       if (!isFinite(d)) continue;
       if (st && st.completed === true) {
         if (!lastDate || d > lastDate) { lastDate = d; lastEvent = e; }
-      } else if (st && (st.state === 'pre' || st.state === 'in' || st.name === 'STATUS_SCHEDULED' || st.name === 'STATUS_PREVIEW')) {
+      } else if (st && st.name !== 'STATUS_FINAL_PENDING' && (st.state === 'pre' || st.state === 'in' || st.name === 'STATUS_SCHEDULED' || st.name === 'STATUS_PREVIEW')) {
+        // Ignore uncompleted games whose kickoff/puck drop was >5h ago so stale
+        // snapshots never display yesterday's game as "Next:" or hide the next game.
+        if (st.state !== 'in' && nowMs - d.getTime() > 5 * 3600000) continue;
         if (!nextDate || d < nextDate) { nextDate = d; nextEvent = e; }
       }
     }
@@ -1351,7 +1355,10 @@ STL.api = {
       }
     }
     const computedRecord = { wins: compWins, losses: compLosses, ties: compDraws };
-    if (team.sport === 'hockey') computedRecord.otLosses = compOtl;
+    if (team.sport === 'hockey') {
+      computedRecord.otLosses = compOtl;
+      computedRecord.points = compWins * 2 + compOtl;
+    }
     if (team.sport === 'soccer') computedRecord.points = compWins * 3 + compDraws;
     team._computedRecord = computedRecord;
     team._computedSplits = { home: splitHome, away: splitAway };
@@ -1405,10 +1412,12 @@ STL.api = {
     }
   },
 
+  _quickTeamsUnavailable: false,
+
   fetchQuickTeams: async function(teams, isManual) {
     const isStaticHost = typeof location !== 'undefined' &&
       (/\.github\.io$/i.test(location.hostname) || location.protocol === 'file:');
-    if (isStaticHost) return;
+    if (isStaticHost || STL.api._quickTeamsUnavailable) return;
     const espnTeams = (teams || []).filter(function(t) {
       return t && !t.manual && !t.kbo && !t.npbName && !t.masl && !t.optimx && !t.psl;
     });
@@ -1416,8 +1425,13 @@ STL.api = {
     const scope = window._useOtherTeams ? 'others' : 'dashboard';
     const url = '/api/quick-teams?scope=' + scope + (isManual ? '&refresh=1' : '');
     try {
-      const resp = await STL.api.fetchWithTimeout(url, 4800, { cache: 'no-store' });
-      if (!resp || !resp.ok) return;
+      const resp = await STL.api.fetchWithTimeout(url, 4000, { cache: 'no-store' });
+      if (!resp || !resp.ok) {
+        if (resp && (resp.status === 404 || resp.status === 405)) {
+          STL.api._quickTeamsUnavailable = true;
+        }
+        return;
+      }
       const payload = await resp.json();
       const map = payload && payload.teams;
       if (!map) return;
@@ -1499,21 +1513,24 @@ STL.api = {
       STL.api._notifyHeroPaint();
     }
 
-    if (window._quickTeamsPromise) {
+    if (window._quickTeamsPromise && !STL.api._quickTeamsUnavailable) {
       await window._quickTeamsPromise.catch(function() {});
     }
     const pre = (force || team._quickTeam) ? null : await STL.api.consumePrefetch(team);
     const preHasActive = !!(pre && STL.api._hasActiveOrStartedEvent(pre.team, pre.events || []));
+    const preIsNewerThanCache = !!(pre && pre.generatedAt && (!earlyCached.teamAt || pre.generatedAt > earlyCached.teamAt));
     const safePreTeam = pre ? STL.api._sanitizeFallbackTeam(pre.team, pre.generatedAt) : null;
     const safePreEvents = pre ? STL.api._sanitizeFallbackEvents(pre.events || [], pre.generatedAt) : [];
-    let data = pre ? { team: safePreTeam } : (team._quickTeam ? { team: team._quickTeam } : null);
-    let allEvents = pre ? safePreEvents : (team._quickEvents || []);
+    let data = team._quickTeam
+      ? { team: team._quickTeam }
+      : (pre && (preIsNewerThanCache || !earlyCached.team) ? { team: safePreTeam } : null);
+    let allEvents = team._quickEvents || (pre && (preIsNewerThanCache || !earlyCached.events || !earlyCached.events.length) ? safePreEvents : []);
     let loadError = null;
-    if (pre && !preHasActive) {
+    if (pre && !preHasActive && preIsNewerThanCache) {
       STL.api.writeEspnCache(team, pre.team, pre.events || []);
     }
-    if (!pre || preHasActive) {
-      // Paint sanitized prefetch immediately while live ESPN network requests run.
+    if (!pre || preHasActive || !preIsNewerThanCache) {
+      // Paint sanitized prefetch immediately only when localStorage missed (or prefetch is newer).
       if (pre && !team._renderedOnce && safePreTeam) {
         const preState = STL.api._computeTeamState(team, safePreEvents);
         await STL.render.renderTeam(team, { team: safePreTeam }, preState.lastEvent, preState.nextEvent, { skipNetwork: true, isEarlyCache: true });
@@ -1534,8 +1551,26 @@ STL.api = {
         }
       }
 
-      // Start /schedule and (only if /api/quick-teams hasn't already provided it) /teams/{id} in parallel.
-      // Whenever /teams/{id} resolves first, immediately paint the record/tile without waiting on /schedule!
+      // Start /schedule (CORS *) and (only if /api/quick-teams hasn't already provided it) /teams/{id} in parallel.
+      // Paint whichever resolves first so dead CORS proxies on /teams/{id} never delay live schedule updates.
+      const applyScheduleStanding = function(baseData, schedJson) {
+        if (!schedJson || !schedJson.team) return baseData;
+        const stSum = schedJson.team.standingSummary;
+        const recSum = schedJson.team.recordSummary;
+        if (!baseData || !baseData.team) {
+          return {
+            team: Object.assign({}, schedJson.team, {
+              standingSummary: stSum || '',
+              record: recSum ? { items: [{ summary: recSum, stats: [] }] } : null
+            })
+          };
+        }
+        if (stSum && !baseData._liveTeamLoaded) {
+          return { team: Object.assign({}, baseData.team, { standingSummary: stSum }) };
+        }
+        return baseData;
+      };
+
       let schedPromise;
       if (allEvents.length && team._quickEvents) {
         schedPromise = Promise.resolve({ events: allEvents });
@@ -1555,23 +1590,37 @@ STL.api = {
       } else {
         schedPromise = STL.api.fetchWithFallback(baseUrl + '/schedule').then(async function(schedResp) {
           if (!schedResp.ok) return null;
-          return schedResp.json();
+          const json = await schedResp.json();
+          if (json && Array.isArray(json.events) && json.events.length) {
+            allEvents = json.events;
+            STL.api.writeEspnCache(team, null, allEvents);
+            const mergedData = applyScheduleStanding(data || (earlyCached.team ? { team: STL.api._sanitizeFallbackTeam(earlyCached.team, earlyCached.teamAt) } : null), json);
+            if (mergedData && mergedData.team) {
+              const quickState = STL.api._computeTeamState(team, allEvents);
+              await STL.render.renderTeam(team, mergedData, quickState.lastEvent, quickState.nextEvent, { skipNetwork: true });
+              team._renderedOnce = true;
+              STL.api._notifyHeroPaint();
+            }
+          }
+          return json;
         }).catch(function() { return null; });
       }
 
       let teamPromise;
-      if (data && data.team && !preHasActive) {
+      if (data && data.team && !preHasActive && preIsNewerThanCache) {
         teamPromise = Promise.resolve(data);
+      } else if (team._quickTeam) {
+        teamPromise = Promise.resolve({ team: team._quickTeam, _liveTeamLoaded: true });
       } else {
-        teamPromise = STL.api.fetchWithFallback(baseUrl).then(async function(resp) {
+        teamPromise = STL.api.fetchWithFallback(baseUrl, 5000, { maxRounds: 1 }).then(async function(resp) {
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const json = await resp.json();
           if (json && json.team) {
+            json._liveTeamLoaded = true;
             data = json;
             STL.api.writeEspnCache(team, json.team, null);
-            const fallbackCached = STL.api.readEspnCache(team, true);
-            const fallbackEvs = STL.api._sanitizeFallbackEvents(fallbackCached.events || [], fallbackCached.eventsAt);
-            const quickState = STL.api._computeTeamState(team, fallbackEvs);
+            const evsNow = allEvents.length ? allEvents : STL.api._sanitizeFallbackEvents((STL.api.readEspnCache(team, true).events || []), earlyCached.eventsAt);
+            const quickState = STL.api._computeTeamState(team, evsNow);
             await STL.render.renderTeam(team, json, quickState.lastEvent, quickState.nextEvent, { skipNetwork: true });
             team._renderedOnce = true;
             STL.api._notifyHeroPaint();
@@ -1590,6 +1639,9 @@ STL.api = {
       if (schedRes) {
         allEvents = schedRes.events || [];
         STL.api.writeEspnCache(team, null, allEvents);
+        if (!teamRes || !teamRes.team) {
+          data = applyScheduleStanding(data || (earlyCached.team ? { team: STL.api._sanitizeFallbackTeam(earlyCached.team, earlyCached.teamAt) } : null), schedRes);
+        }
       }
     }
 
