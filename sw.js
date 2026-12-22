@@ -5,7 +5,7 @@
    - Live data snapshots (/Sports/data/*) and /api/* always go straight to
      the network and are never cached in the service worker. */
 
-const CACHE_NAME = 'stl-ledger-v2';
+const CACHE_NAME = 'stl-ledger-v3';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -30,7 +30,7 @@ self.addEventListener('install', (event) => {
       Promise.allSettled(
         SHELL_ASSETS.map((url) =>
           fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then((resp) => {
-            if (resp && resp.ok) return cache.put(url, resp);
+            if (resp && resp.ok && !resp.redirected) return cache.put(url, resp);
           })
         )
       )
@@ -59,6 +59,15 @@ function fetchFresh(req, isNavigate) {
   return fetch(req.url, opts);
 }
 
+function cleanRedirectedResponse(resp) {
+  if (!resp || !resp.redirected) return resp;
+  return new Response(resp.body, {
+    status: resp.status,
+    statusText: resp.statusText,
+    headers: resp.headers
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -72,11 +81,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetchFresh(req, true)
         .then((resp) => {
-          if (resp && resp.ok) {
+          if (!resp || resp.status >= 500) {
+            throw new Error('upstream ' + (resp ? resp.status : 'error'));
+          }
+          if (resp.ok && !resp.redirected) {
             const copy = resp.clone();
             caches.open(CACHE_NAME).then((c) => c.put(req, copy));
           }
-          return resp;
+          return cleanRedirectedResponse(resp);
         })
         .catch(() =>
           caches.match(req).then((cached) => cached || caches.match('/Sports/dashboard.html'))
@@ -106,11 +118,14 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetchFresh(req, false)
       .then((resp) => {
-        if (resp && resp.ok) {
+        if (!resp || resp.status >= 500) {
+          throw new Error('upstream ' + (resp ? resp.status : 'error'));
+        }
+        if (resp.ok && !resp.redirected) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
-        return resp;
+        return cleanRedirectedResponse(resp);
       })
       .catch(() => caches.match(req))
   );
