@@ -69,6 +69,54 @@ window.STL = window.STL || {};
     return (window.STL && STL.utils && STL.utils.safeUrl) ? STL.utils.safeUrl(u) : (u || '#');
   }
 
+  // Verified US streaming options by league (official platforms only)
+  var STREAM_INFO = {
+    'LIDOM': { label: 'MLB.TV', url: 'https://www.mlb.com/live-stream-games' },
+    'LMP': { label: 'MLB.TV', url: 'https://www.mlb.com/live-stream-games' },
+    'LVBP': { label: 'BeisbolPlay', url: 'https://www.beisbolplay.com' },
+    'LBPRC': { label: 'ViX', url: 'https://www.vix.com' },
+    'LMB': { label: 'Jonr\u00F3n.TV', url: 'https://www.jonron.tv' },
+    'MLB': { label: 'MLB.TV', url: 'https://www.mlb.com/live-stream-games' },
+    'KBO': { label: 'SOOP (free)', url: 'https://www.sooplive.com' },
+    'NPB': { label: 'Pacific League TV', url: 'https://tv.pacificleague.jp' },
+    'NHL': { label: 'ESPN+ / RSN', url: 'https://www.espn.com/watch/' },
+    'NFL': { label: 'NFL+ / Live TV', url: 'https://www.nfl.com/plus/' },
+    'MLS': { label: 'Apple TV', url: 'https://tv.apple.com' },
+    'Eredivisie': { label: 'ESPN+', url: 'https://www.espn.com/watch/' },
+    'LALIGA 2': { label: 'ESPN+', url: 'https://www.espn.com/watch/' },
+    'SPFL Premiership': { label: 'Paramount+', url: 'https://www.paramountplus.com' },
+    '2. Bundesliga': { label: 'Bundesliga YouTube', url: 'https://www.youtube.com/@bundesliga' },
+    'Ligue 1': { label: 'beIN SPORTS / Fubo', url: 'https://www.fubo.tv' },
+    'Brazil Serie A': { label: 'Fanatiz', url: 'https://www.fanatiz.com' },
+    'Brazilian S\u00E9rie A': { label: 'Fanatiz', url: 'https://www.fanatiz.com' },
+    'Austrian Bundesliga': { label: 'Check local listings', url: '' },
+    'South African Premiership': { label: 'SuperSport (no US stream)', url: '' }
+  };
+
+  function urlForBroadcast(brText, lg) {
+    var s = String(brText || '').toLowerCase();
+    if (s.indexOf('mlb.tv') !== -1) return 'https://www.mlb.com/live-stream-games';
+    if (s.indexOf('apple tv') !== -1) return 'https://tv.apple.com';
+    if (s.indexOf('espn+') !== -1 || /\bespn\b|\babc\b/.test(s)) return 'https://www.espn.com/watch/';
+    if (s.indexOf('prime video') !== -1) return 'https://www.amazon.com/gp/video/sports';
+    if (s.indexOf('peacock') !== -1 || /\bnbc\b/.test(s)) return 'https://www.peacocktv.com';
+    if (s.indexOf('paramount') !== -1 || /\bcbs\b/.test(s)) return 'https://www.paramountplus.com';
+    if (s.indexOf('netflix') !== -1) return 'https://www.netflix.com';
+    if (/\btnt\b|\btbs\b|\btrutv\b|\bmax\b/.test(s)) return 'https://www.max.com';
+    var info = STREAM_INFO[lg];
+    return info ? info.url : '';
+  }
+
+  function resolveStream(e) {
+    var br = String((e && e.br) || '').trim();
+    if (br) {
+      return { label: br, url: urlForBroadcast(br, e && e.lg) };
+    }
+    var lg = String((e && e.lg) || '').trim();
+    if (STREAM_INFO[lg]) return STREAM_INFO[lg];
+    return null;
+  }
+
   STL.fpCalendar = {
     _root: null,
     _completedEntries: [],
@@ -133,6 +181,7 @@ window.STL = window.STL || {};
             hl: 0,
             u: g.u || '',
             lg: g.lg || '',
+            br: g.br || '',
             up: 1
           });
         }
@@ -272,7 +321,8 @@ window.STL = window.STL || {};
         if (hlOnly && (e.up || !e.hl)) return false;
         if (q) {
           var p = pmap[e.p] || {};
-          var hay = normStr([p.name, p.position, e.c, e.o, e.lg, e.s, e.up ? 'upcoming scheduled' : '', p.currentTeam].join(' '));
+          var stInfo = resolveStream(e);
+          var hay = normStr([p.name, p.position, e.c, e.o, e.lg, e.s, e.br, stInfo ? stInfo.label : '', e.up ? 'upcoming scheduled stream watch' : '', p.currentTeam].join(' '));
           if (hay.indexOf(q) === -1) return false;
         }
         return true;
@@ -365,7 +415,16 @@ window.STL = window.STL || {};
           ? 'Final pending'
           : (isInProgress ? 'In progress' : ('Upcoming &middot; ' + (e.h ? 'Home' : 'Away')));
         var linkLabel = e.u ? (isFinalPending ? 'Box' : (isInProgress ? 'Live' : 'Preview')) : 'Profile';
-        statHtml = '<div class="fp-log-stat is-up">' + upStatus + '</div>';
+        var stInfo = resolveStream(e);
+        var streamHtml = '';
+        if (stInfo && stInfo.label) {
+          if (stInfo.url) {
+            streamHtml = '<div class="fp-log-stream">Stream: <a href="' + escHtml(safeUrl(stInfo.url)) + '" target="_blank" rel="noopener">' + escHtml(stInfo.label) + ' &#8599;</a></div>';
+          } else {
+            streamHtml = '<div class="fp-log-stream is-plain">' + escHtml(stInfo.label) + '</div>';
+          }
+        }
+        statHtml = '<div class="fp-log-stat is-up">' + upStatus + '</div>' + streamHtml;
         rightHtml =
           (timeStr ? '<div class="fp-log-time">' + escHtml(timeStr) + '</div>' : '<div class="fp-log-time">TBD</div>') +
           '<div class="fp-log-matchup">' + escHtml(e.c + ' ' + vs + ' ' + e.o) + '</div>' +
@@ -672,7 +731,7 @@ window.STL = window.STL || {};
             '<span>' + legendParts.join(' &middot; ') + '</span>' +
           '</div>' +
           bodyHtml +
-          '<div class="fp-cal-foot">Includes completed game logs and upcoming scheduled games across MLB, Winter Leagues (LIDOM/LVBP/LMP), LMB &amp; KBO (Cardinals 2026&ndash;27), NHL (Blues 2026&ndash;27), MLS &amp; global soccer (CITY SC 2026&ndash;27), and NFL (Battlehawks &amp; Rams 2026).' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
+          '<div class="fp-cal-foot">Includes completed game logs, upcoming schedules, and US streaming info across MLB, Winter Leagues (LIDOM/LMP on MLB.TV, LVBP on BeisbolPlay), LMB (Jonr&oacute;n.TV), KBO (SOOP), NHL, MLS &amp; global soccer, and NFL.' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
         '</div>';
 
       STL.fpCalendar._wireAvatarFallbacks(root);

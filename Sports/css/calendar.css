@@ -619,6 +619,14 @@ html[data-theme="dark"] .cal-ha-tag.away {
   margin-top: 2px;
   overflow-wrap: anywhere;
 }
+.cal-stream-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.cal-stream-link:hover {
+  text-decoration: underline;
+}
 
 .cal-game-right {
   text-align: right;

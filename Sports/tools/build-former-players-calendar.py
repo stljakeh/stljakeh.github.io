@@ -301,8 +301,42 @@ def enrich_mlb_scores(entries, team_abbr_map):
                 e["sc"] = "%d-%d" % (sc["aScore"], sc["hScore"])
 
 
+def _extract_mlb_broadcasts(gm):
+    b_list = gm.get("broadcasts") or []
+    names = []
+    for b in b_list:
+        if not isinstance(b, dict):
+            continue
+        btype = str(b.get("type") or "").upper()
+        if btype and btype != "TV":
+            continue
+        nm = str(b.get("name") or b.get("callSign") or "").strip()
+        if nm and nm not in names:
+            names.append(nm)
+    return ", ".join(names[:3])
+
+
+def _extract_espn_broadcasts(comp):
+    b_list = comp.get("broadcasts") or []
+    names = []
+    for b in b_list:
+        if not isinstance(b, dict):
+            continue
+        nm = ""
+        media = b.get("media") or {}
+        if isinstance(media, dict):
+            nm = str(media.get("shortName") or "").strip()
+        if not nm:
+            raw_names = b.get("names") or []
+            if isinstance(raw_names, list) and raw_names:
+                nm = str(raw_names[0] or "").strip()
+        if nm and nm not in names:
+            names.append(nm)
+    return ", ".join(names[:3])
+
+
 def fetch_mlb_upcoming(team_id, abbr, name_to_abbr):
-    url = "https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=%s&gameType=R&teamId=%d" % (
+    url = "https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=%s&gameType=R&teamId=%d&hydrate=broadcasts(all)" % (
         MLB_NEXT_SEASON, team_id
     )
     try:
@@ -325,7 +359,7 @@ def fetch_mlb_upcoming(team_id, abbr, name_to_abbr):
             opp_abbr = name_to_abbr.get(opp_name, opp_name[:3].upper())
             gd_iso = gm.get("gameDate") or ""
             d_local = gm.get("officialDate") or to_stl_date(gd_iso)
-            out.append({
+            item = {
                 "d": d_local,
                 "dt": gd_iso,
                 "c": abbr,
@@ -333,14 +367,18 @@ def fetch_mlb_upcoming(team_id, abbr, name_to_abbr):
                 "o": opp_abbr,
                 "lg": "MLB",
                 "u": ("https://www.mlb.com/gameday/%s" % pk) if pk else "",
-            })
+            }
+            br = _extract_mlb_broadcasts(gm)
+            if br:
+                item["br"] = br
+            out.append(item)
     return out
 
 
 def fetch_winter_upcoming(team_id, abbr, lg_label, name_to_abbr):
     today_iso = datetime.now(STL_TZ).strftime("%Y-%m-%d")
     end_iso = "%s-02-15" % MLB_NEXT_SEASON
-    url = "https://statsapi.mlb.com/api/v1/schedule?sportId=17&teamId=%s&startDate=%s&endDate=%s" % (
+    url = "https://statsapi.mlb.com/api/v1/schedule?sportId=17&teamId=%s&startDate=%s&endDate=%s&hydrate=broadcasts(all)" % (
         team_id, today_iso, end_iso
     )
     try:
@@ -368,7 +406,7 @@ def fetch_winter_upcoming(team_id, abbr, lg_label, name_to_abbr):
             us_abbr = abbr or name_to_abbr.get(us_name, us_name[:3].upper())
             gd_iso = gm.get("gameDate") or ""
             d_local = gm.get("officialDate") or to_stl_date(gd_iso)
-            out.append({
+            item = {
                 "d": d_local,
                 "dt": gd_iso,
                 "c": us_abbr,
@@ -376,7 +414,11 @@ def fetch_winter_upcoming(team_id, abbr, lg_label, name_to_abbr):
                 "o": opp_abbr,
                 "lg": lg_label,
                 "u": ("https://www.mlb.com/gameday/%s" % pk) if pk else "",
-            })
+            }
+            br = _extract_mlb_broadcasts(gm)
+            if br:
+                item["br"] = br
+            out.append(item)
     return out
 
 
@@ -415,7 +457,24 @@ def fetch_nhl_schedule(abbr):
             is_home = 1 if ht.get("abbrev") == abbr else 0
             opp_abbr = (at if is_home else ht).get("abbrev") or ""
             d_local = to_stl_date(start_utc) if start_utc else (g.get("gameDate") or "")
-            upcoming.append({
+            tv_all = g.get("tvBroadcasts") or []
+            us_nets = []
+            nat_nets = []
+            for tb in tv_all:
+                if not isinstance(tb, dict):
+                    continue
+                net = str(tb.get("network") or "").strip()
+                if not net:
+                    continue
+                cc = str(tb.get("countryCode") or "").upper()
+                mkt = str(tb.get("market") or "").upper()
+                if cc == "US":
+                    if net not in us_nets:
+                        us_nets.append(net)
+                elif mkt == "N" and net not in nat_nets:
+                    nat_nets.append(net)
+            br_list = us_nets[:3] if us_nets else nat_nets[:2]
+            item = {
                 "d": d_local,
                 "dt": start_utc,
                 "c": abbr,
@@ -423,7 +482,10 @@ def fetch_nhl_schedule(abbr):
                 "o": opp_abbr,
                 "lg": "NHL",
                 "u": link,
-            })
+            }
+            if br_list:
+                item["br"] = ", ".join(br_list)
+            upcoming.append(item)
     return finals, upcoming
 
 
@@ -706,7 +768,7 @@ def fetch_nfl_upcoming(team_abbr):
             if "desktop" in (lk.get("rel") or []) and lk.get("href"):
                 link = lk["href"]
                 break
-        out.append({
+        item = {
             "d": to_stl_date(dt_iso),
             "dt": dt_iso,
             "c": team_abbr.upper(),
@@ -714,7 +776,11 @@ def fetch_nfl_upcoming(team_abbr):
             "o": (opp.get("team") or {}).get("abbreviation") or "",
             "lg": "NFL",
             "u": link,
-        })
+        }
+        br = _extract_espn_broadcasts(comp)
+        if br:
+            item["br"] = br
+        out.append(item)
     return out
 
 
@@ -854,7 +920,7 @@ def fetch_soccer_upcoming(slug, team_id, abbr, default_lg):
             if "desktop" in (lk.get("rel") or []) and lk.get("href"):
                 link = lk["href"]
                 break
-        out.append({
+        item = {
             "d": to_stl_date(dt_iso),
             "dt": dt_iso,
             "c": abbr or (us.get("team") or {}).get("abbreviation") or "",
@@ -862,7 +928,11 @@ def fetch_soccer_upcoming(slug, team_id, abbr, default_lg):
             "o": opp_abbr,
             "lg": lg,
             "u": link,
-        })
+        }
+        br = _extract_espn_broadcasts(comp)
+        if br:
+            item["br"] = br
+        out.append(item)
     return out
 
 

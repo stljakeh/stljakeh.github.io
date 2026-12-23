@@ -111,6 +111,23 @@ window.STL = window.STL || {};
     return t.tileName || t.heroName || t.name;
   }
 
+  function streamUrlFor(text, teamClass) {
+    var s = String(text || '').toLowerCase();
+    if (s.indexOf('mlb.tv') !== -1) return 'https://www.mlb.com/live-stream-games';
+    if (s.indexOf('apple tv') !== -1) return 'https://tv.apple.com';
+    if (s.indexOf('espn+') !== -1 || /\bespn\b|\babc\b/.test(s)) return 'https://www.espn.com/watch/';
+    if (s.indexOf('prime video') !== -1) return 'https://www.amazon.com/gp/video/sports';
+    if (s.indexOf('peacock') !== -1 || /\bnbc\b/.test(s)) return 'https://www.peacocktv.com';
+    if (s.indexOf('paramount') !== -1 || /\bcbs\b/.test(s)) return 'https://www.paramountplus.com';
+    if (s.indexOf('netflix') !== -1) return 'https://www.netflix.com';
+    if (/\btnt\b|\btbs\b|\btrutv\b|\bmax\b/.test(s)) return 'https://www.max.com';
+    if (s.indexOf('soop') !== -1) return 'https://www.sooplive.com';
+    if (s.indexOf('pacific league tv') !== -1) return 'https://tv.pacificleague.jp';
+    if (s.indexOf('masl') !== -1 || teamClass === 'ambush') return 'https://www.maslsoccer.com';
+    if (teamClass === 'cardinals') return 'https://www.mlb.com/live-stream-games';
+    return '';
+  }
+
   function normalizeEspnEvents(team, events) {
     if (!Array.isArray(events) || !events.length) return [];
     var out = [];
@@ -285,7 +302,7 @@ window.STL = window.STL || {};
         result: '',
         resultCls: '',
         venue: g.venue || (g.home ? (data.homeVenue || '') : ''),
-        broadcasts: '',
+        broadcasts: tzLabel === 'KST' ? 'SOOP (free)' : (tzLabel === 'JST' ? 'Pacific League TV' : ''),
         note: g.note || ''
       };
     });
@@ -393,7 +410,7 @@ window.STL = window.STL || {};
         result: res,
         resultCls: cls,
         venue: g.venue || '',
-        broadcasts: '',
+        broadcasts: 'MASLtv / Yahoo Sports',
         note: note
       };
     }).filter(Boolean);
@@ -897,10 +914,17 @@ window.STL = window.STL || {};
         kickerParts.push('<span>&middot;</span><span>' + esc(g.note) + '</span>');
       }
 
-      var subBits = [];
-      if (g.venue) subBits.push(g.venue);
-      if (g.broadcasts) subBits.push(g.broadcasts);
-      if (g.isLive && g.statusDetail) subBits.push(g.statusDetail);
+      var subParts = [];
+      if (g.venue) subParts.push(esc(g.venue));
+      if (g.broadcasts) {
+        var sUrl = !g.isFinal ? streamUrlFor(g.broadcasts, g.teamClass) : '';
+        if (sUrl) {
+          subParts.push('<a class="cal-stream-link" href="' + esc(sUrl) + '" target="_blank" rel="noopener">' + esc(g.broadcasts) + ' &#8599;</a>');
+        } else {
+          subParts.push(esc(g.broadcasts));
+        }
+      }
+      if (g.isLive && g.statusDetail) subParts.push(esc(g.statusDetail));
 
       var rightHtml = '';
       if (g.isLive) {
@@ -922,7 +946,7 @@ window.STL = window.STL || {};
         '<div class="cal-game-main">' +
           '<div class="cal-game-kicker">' + kickerParts.join(' ') + '</div>' +
           '<div class="cal-game-matchup">' + esc(vs + ' ' + g.oppName) + '</div>' +
-          (subBits.length ? '<div class="cal-game-sub">' + esc(subBits.join(' \u00B7 ')) + '</div>' : '') +
+          (subParts.length ? '<div class="cal-game-sub">' + subParts.join(' \u00B7 ') + '</div>' : '') +
         '</div>' +
         '<div class="cal-game-right">' + rightHtml + '</div>' +
       '</div>';
