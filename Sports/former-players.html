@@ -560,19 +560,19 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     <main id="playersContainer" hidden><div class="loading">Loading active former St. Louis players...</div></main>
 
     <div class="page-foot">
-      <span id="fpFootNote">Active players only &middot; Sources: MLB Stats API, NHL API, ESPN, UFL, CFL, DigitalShift</span>
+      <span id="fpFootNote">Active players only &middot; Sources: MLB Stats API, NPB, KBO, NHL API, ESPN, UFL, CFL, DigitalShift</span>
     </div>
   </div>
 </div>
 
 <script src="js/utils.js"></script>
 <script src="js/shared.js"></script>
-<script src="js/fp-calendar.js?v=20261219a"></script>
+<script src="js/fp-calendar.js?v=20261222a"></script>
 <script>
 (function() {
   var esc = STL.utils.escHtml;
   var safeUrl = STL.utils.safeUrl;
-  var CACHE_KEY = 'stl_former_players_v7';
+  var CACHE_KEY = 'stl_former_players_v8';
   var CACHE_TTL = 15 * 60 * 1000;
 
   var TEAM_META = [
@@ -858,7 +858,7 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     var upd = fmtUpdated(metaGeneratedAt);
     subEl.textContent = 'ACTIVE ST. LOUIS ALUMNI · ' + allPlayers.length + ' TRACKED' + (upd ? ' · ' + upd.toUpperCase() : '');
     if (upd) {
-      footEl.textContent = 'Active players only · Updated ' + upd + ' · Sources: MLB Stats API, NHL API, ESPN, UFL, CFL, DigitalShift';
+      footEl.textContent = 'Active players only · Updated ' + upd + ' · Sources: MLB Stats API, NPB, KBO, NHL API, ESPN, UFL, CFL, DigitalShift';
     }
     if (window.STL && STL.fpCalendar) {
       STL.fpCalendar.setPlayers(allPlayers);

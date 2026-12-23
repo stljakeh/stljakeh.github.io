@@ -146,33 +146,66 @@ def format_mlb_pitching_summary(st):
     return " · ".join(parts), hl
 
 
+WINTER_LEAGUES = {"LIDOM", "LVBP", "LMP", "LBPRC"}
+IND_LEAGUES = {"LMB", "Atlantic League"}
+
+
+def mlb_sport_id_for_league(lg):
+    s = str(lg or "").strip()
+    if s in WINTER_LEAGUES:
+        return 17
+    if s in IND_LEAGUES:
+        return 23
+    if s.startswith("Triple-A"):
+        return 11
+    if s.startswith("Double-A"):
+        return 12
+    if s.startswith("High-A"):
+        return 13
+    if s.startswith("Single-A"):
+        return 14
+    if s.startswith("Rookie"):
+        return 16
+    return 1
+
+
 def fetch_mlb_teams():
-    try:
-        data = fetch_json("https://statsapi.mlb.com/api/v1/teams?sportId=1", timeout=12)
-        by_name = {}
-        by_abbr = {}
-        for t in data.get("teams") or []:
-            nm = t.get("name") or ""
-            ab = t.get("abbreviation") or nm
-            tid = t.get("id")
-            if nm:
-                by_name[nm] = ab
-            if ab and tid:
-                by_abbr[ab.upper()] = tid
-        return by_name, by_abbr
-    except Exception:
-        return {}, {}
+    by_name = {}
+    by_abbr = {}
+    for spid in (1, 11, 16, 17, 23):
+        try:
+            data = fetch_json("https://statsapi.mlb.com/api/v1/teams?sportId=%d" % spid, timeout=12)
+            for t in data.get("teams") or []:
+                nm = t.get("name") or ""
+                ab = t.get("abbreviation") or nm
+                tid = t.get("id")
+                if nm and nm not in by_name:
+                    by_name[nm] = ab
+                if spid == 1 and ab and tid:
+                    by_abbr[ab.upper()] = tid
+        except Exception:
+            continue
+    return by_name, by_abbr
 
 
 def fetch_mlb_player(p):
     pid = p["id"].split("-", 1)[1]
     is_pitcher = str(p.get("position") or "").upper() in ("P", "SP", "RP", "CP", "RHP", "LHP", "TWP")
+    lg_label = str(p.get("currentLeague") or "MLB").strip()
+    spid = mlb_sport_id_for_league(lg_label)
     groups = ["pitching", "hitting"] if is_pitcher else ["hitting"]
     entries = []
+    win_team_id = None
+    win_team_abbr = ""
     for grp in groups:
-        url = "https://statsapi.mlb.com/api/v1/people/%s/stats?stats=gameLog&season=%s&group=%s&gameType=R" % (
-            pid, MLB_SEASON, grp
-        )
+        if spid == 1:
+            url = "https://statsapi.mlb.com/api/v1/people/%s/stats?stats=gameLog&season=%s&group=%s&gameType=R" % (
+                pid, MLB_SEASON, grp
+            )
+        else:
+            url = "https://statsapi.mlb.com/api/v1/people/%s/stats?stats=gameLog&season=%s&group=%s&sportId=%d" % (
+                pid, MLB_SEASON, grp, spid
+            )
         try:
             data = fetch_json(url, timeout=14)
         except Exception:
@@ -195,6 +228,9 @@ def fetch_mlb_player(p):
             game_pk = (s.get("game") or {}).get("gamePk")
             team_info = s.get("team") or {}
             opp_info = s.get("opponent") or {}
+            if spid == 17 and team_info.get("id"):
+                win_team_id = team_info.get("id")
+                win_team_abbr = p.get("currentTeamAbbr") or team_info.get("abbreviation") or ""
             is_home = bool(s.get("isHome"))
             is_win = s.get("isWin")
             res = "W" if is_win is True else ("L" if is_win is False else "")
@@ -212,11 +248,14 @@ def fetch_mlb_player(p):
                 "s": sline,
                 "hl": hl,
                 "u": ("https://www.mlb.com/gameday/%s" % game_pk) if game_pk else "",
-                "lg": "MLB",
+                "lg": lg_label if spid != 1 else "MLB",
             })
         if grp == "pitching" and entries:
             break
-    return entries
+    win_meta = None
+    if spid == 17 and win_team_id:
+        win_meta = {"id": win_team_id, "abbr": win_team_abbr, "lg": lg_label}
+    return entries, win_meta
 
 
 def enrich_mlb_scores(entries, team_abbr_map):
@@ -224,7 +263,7 @@ def enrich_mlb_scores(entries, team_abbr_map):
     score_map = {}
     for i in range(0, len(game_pks), 150):
         chunk = ",".join(str(x) for x in game_pks[i:i + 150])
-        url = "https://statsapi.mlb.com/api/v1/schedule?sportId=1&gamePks=%s" % chunk
+        url = "https://statsapi.mlb.com/api/v1/schedule?gamePks=%s" % chunk
         try:
             data = fetch_json(url, timeout=20)
         except Exception as e:
@@ -293,6 +332,49 @@ def fetch_mlb_upcoming(team_id, abbr, name_to_abbr):
                 "h": is_home,
                 "o": opp_abbr,
                 "lg": "MLB",
+                "u": ("https://www.mlb.com/gameday/%s" % pk) if pk else "",
+            })
+    return out
+
+
+def fetch_winter_upcoming(team_id, abbr, lg_label, name_to_abbr):
+    today_iso = datetime.now(STL_TZ).strftime("%Y-%m-%d")
+    end_iso = "%s-02-15" % MLB_NEXT_SEASON
+    url = "https://statsapi.mlb.com/api/v1/schedule?sportId=17&teamId=%s&startDate=%s&endDate=%s" % (
+        team_id, today_iso, end_iso
+    )
+    try:
+        data = fetch_json(url, timeout=14)
+    except Exception:
+        return []
+    out = []
+    seen = set()
+    for blk in data.get("dates") or []:
+        for gm in blk.get("games") or []:
+            st_abs = str((gm.get("status") or {}).get("abstractGameState") or "")
+            if st_abs == "Final":
+                continue
+            pk = gm.get("gamePk")
+            if pk in seen:
+                continue
+            seen.add(pk)
+            teams = gm.get("teams") or {}
+            ht = (teams.get("home") or {}).get("team") or {}
+            at = (teams.get("away") or {}).get("team") or {}
+            is_home = 1 if ht.get("id") == team_id else 0
+            opp_name = (at if is_home else ht).get("name") or ""
+            opp_abbr = name_to_abbr.get(opp_name, opp_name[:3].upper())
+            us_name = (ht if is_home else at).get("name") or ""
+            us_abbr = abbr or name_to_abbr.get(us_name, us_name[:3].upper())
+            gd_iso = gm.get("gameDate") or ""
+            d_local = gm.get("officialDate") or to_stl_date(gd_iso)
+            out.append({
+                "d": d_local,
+                "dt": gd_iso,
+                "c": us_abbr,
+                "h": is_home,
+                "o": opp_abbr,
+                "lg": lg_label,
                 "u": ("https://www.mlb.com/gameday/%s" % pk) if pk else "",
             })
     return out
@@ -784,6 +866,120 @@ def fetch_soccer_upcoming(slug, team_id, abbr, default_lg):
     return out
 
 
+def fetch_kbo_player(p):
+    prof_url = str(p.get("profileUrl") or "")
+    m = re.search(r"pcode=(\d+)", prof_url)
+    if not m:
+        return []
+    is_pitcher = str(p.get("position") or "").upper() in ("P", "SP", "RP", "CP", "RHP", "LHP", "TWP")
+    try:
+        req = urllib.request.Request(prof_url, headers=UA)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            html = r.read().decode("utf-8", "ignore")
+    except Exception:
+        return []
+    def strip_tags(s):
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
+    season_yr = str(p.get("statSeason") or datetime.now(timezone.utc).year)
+    if not re.match(r"^20\d{2}$", season_yr):
+        season_yr = str(datetime.now(timezone.utc).year)
+    entries = []
+    for tbl in re.findall(r"<table[^>]*>(.*?)</table>", html, re.S):
+        rows = [
+            [strip_tags(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
+            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", tbl, re.S)
+        ]
+        if len(rows) < 2:
+            continue
+        hdr = [c.upper() for c in rows[0]]
+        if hdr[0] != "DATE" or "OPP" not in hdr:
+            continue
+        for row in rows[1:]:
+            if len(row) < len(hdr) or "NO DATA" in row[0].upper():
+                continue
+            rmap = dict(zip(hdr, row))
+            dm = re.match(r"^(\d{2})\.(\d{2})$", rmap.get("DATE", ""))
+            if not dm:
+                continue
+            gdate = "%s-%s-%s" % (season_yr, dm.group(1), dm.group(2))
+            opp = rmap.get("OPP", "")
+            if is_pitcher:
+                res = rmap.get("RES", "").upper()
+                if res not in ("W", "L", "SV", "HLD"):
+                    res = ""
+                ip = rmap.get("IP", "0")
+                h = rmap.get("H", "0")
+                er = rmap.get("ER", "0")
+                so = rmap.get("SO", "0")
+                bb = rmap.get("BB", "0")
+                parts = []
+                if res in ("W", "L", "SV", "HLD"):
+                    parts.append(res)
+                parts.extend(["%s IP" % ip, "%s H" % h, "%s ER" % er, "%s K" % so])
+                if to_int(bb):
+                    parts.append("%s BB" % bb)
+                hl = 1 if (res in ("W", "SV") and to_int(er) <= 2 and to_num(ip.split()[0]) >= 6.0) or to_int(so) >= 7 else 0
+                entries.append({
+                    "d": gdate,
+                    "p": p["id"],
+                    "t": p["formerTeamKey"],
+                    "c": p.get("currentTeamAbbr") or "",
+                    "h": 0,
+                    "o": opp,
+                    "r": "W" if res == "W" else ("L" if res == "L" else ""),
+                    "sc": "",
+                    "s": " · ".join(parts),
+                    "hl": hl,
+                    "u": prof_url,
+                    "lg": "KBO",
+                })
+            else:
+                ab = to_int(rmap.get("AB"))
+                h = to_int(rmap.get("H"))
+                hr = to_int(rmap.get("HR"))
+                dbl = to_int(rmap.get("2B"))
+                trp = to_int(rmap.get("3B"))
+                rbi = to_int(rmap.get("RBI"))
+                r = to_int(rmap.get("R"))
+                bb = to_int(rmap.get("BB"))
+                sb = to_int(rmap.get("SB"))
+                so = to_int(rmap.get("SO"))
+                parts = ["%d-%d" % (h, ab)]
+                if hr:
+                    parts.append("%d HR" % hr if hr > 1 else "HR")
+                if trp:
+                    parts.append("%d 3B" % trp if trp > 1 else "3B")
+                if dbl:
+                    parts.append("%d 2B" % dbl if dbl > 1 else "2B")
+                if rbi:
+                    parts.append("%d RBI" % rbi)
+                if r:
+                    parts.append("%d R" % r if r > 1 else "R")
+                if bb:
+                    parts.append("%d BB" % bb if bb > 1 else "BB")
+                if sb:
+                    parts.append("%d SB" % sb if sb > 1 else "SB")
+                if so and h == 0 and not bb:
+                    parts.append("%d K" % so if so > 1 else "K")
+                hl = 1 if (hr >= 1 or h >= 3 or rbi >= 3 or sb >= 2) else 0
+                entries.append({
+                    "d": gdate,
+                    "p": p["id"],
+                    "t": p["formerTeamKey"],
+                    "c": p.get("currentTeamAbbr") or "",
+                    "h": 0,
+                    "o": opp,
+                    "r": "",
+                    "sc": "",
+                    "s": " · ".join(parts),
+                    "hl": hl,
+                    "u": prof_url,
+                    "lg": "KBO",
+                })
+        break
+    return entries
+
+
 def main():
     with open(FP_PATH, encoding="utf-8") as f:
         fp = json.load(f)
@@ -793,31 +989,37 @@ def main():
         p for p in players
         if p.get("id", "").startswith("mlb-")
         and (not p.get("freeAgent"))
-        and ("MLB" in str(p.get("currentLeague") or "") or "Triple-A" in str(p.get("currentLeague") or ""))
     ]
     nhl_players = [p for p in players if p.get("id", "").startswith("nhl-")]
     nfl_players = [p for p in players if p.get("id", "").startswith(("bh-nfl-", "rams-nfl-"))]
     soccer_players = [p for p in players if p.get("id", "").startswith("soccer-")]
+    kbo_players = [p for p in players if p.get("id", "").startswith("kbo-")]
 
-    print("Fetching game logs: MLB=%d, NHL=%d, NFL=%d, Soccer=%d" % (
-        len(mlb_players), len(nhl_players), len(nfl_players), len(soccer_players)
+    print("Fetching game logs: MLB/MiLB/WIN/LMB=%d, NHL=%d, NFL=%d, Soccer=%d, KBO=%d" % (
+        len(mlb_players), len(nhl_players), len(nfl_players), len(soccer_players), len(kbo_players)
     ))
 
     mlb_entries = []
+    win_club_by_player = {}
     nhl_entries = []
     nhl_abbrs = set()
     nfl_entries = []
     soccer_entries = []
+    kbo_entries = []
     soccer_club_by_player = {}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-        f_mlb = [ex.submit(fetch_mlb_player, p) for p in mlb_players]
+        f_mlb = [(p, ex.submit(fetch_mlb_player, p)) for p in mlb_players]
         f_nhl = [ex.submit(fetch_nhl_player, p) for p in nhl_players]
         f_nfl = [ex.submit(fetch_nfl_player, p) for p in nfl_players]
         f_soc = [(p, ex.submit(fetch_soccer_player, p)) for p in soccer_players]
+        f_kbo = [ex.submit(fetch_kbo_player, p) for p in kbo_players]
 
-        for fut in f_mlb:
-            mlb_entries.extend(fut.result())
+        for p, fut in f_mlb:
+            rows, wmeta = fut.result()
+            mlb_entries.extend(rows)
+            if wmeta:
+                win_club_by_player[p["id"]] = wmeta
         for fut in f_nhl:
             rows, abbrs = fut.result()
             nhl_entries.extend(rows)
@@ -829,6 +1031,8 @@ def main():
             soccer_entries.extend(rows)
             if cmeta:
                 soccer_club_by_player[p["id"]] = cmeta
+        for fut in f_kbo:
+            kbo_entries.extend(fut.result())
 
     # Enrich MLB scores + map team abbreviations
     mlb_name_to_abbr, mlb_abbr_to_id = fetch_mlb_teams()
@@ -892,6 +1096,26 @@ def main():
         if ab and ("MLB:" + ab) in upcoming:
             player_club[p["id"]] = "MLB:" + ab
 
+    # Winter League upcoming schedules (LIDOM, LVBP, LMP, LBPRC — active right now!)
+    win_clubs = {}
+    for pid, wm in win_club_by_player.items():
+        ck = "WIN:%s" % wm["id"]
+        win_clubs[ck] = wm
+    if win_clubs:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+            futs = {
+                ck: ex.submit(fetch_winter_upcoming, wm["id"], wm["abbr"], wm["lg"], mlb_name_to_abbr)
+                for ck, wm in win_clubs.items()
+            }
+            for ck, fut in futs.items():
+                up = fut.result()
+                if up:
+                    upcoming[ck] = up
+        for pid, wm in win_club_by_player.items():
+            ck = "WIN:%s" % wm["id"]
+            if ck in upcoming:
+                player_club[pid] = ck
+
     # Confirmed soccer club transfers not yet reflected in ESPN gamelogs
     soccer_club_overrides = {
         "soccer-150409": {
@@ -933,7 +1157,7 @@ def main():
         if ck in upcoming:
             player_club[pid] = ck
 
-    all_entries = mlb_entries + nhl_entries + nfl_entries + soccer_entries
+    all_entries = mlb_entries + nhl_entries + nfl_entries + soccer_entries + kbo_entries
     seen = set()
     deduped = []
     for e in all_entries:

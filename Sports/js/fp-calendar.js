@@ -672,7 +672,7 @@ window.STL = window.STL || {};
             '<span>' + legendParts.join(' &middot; ') + '</span>' +
           '</div>' +
           bodyHtml +
-          '<div class="fp-cal-foot">Includes completed game logs and upcoming scheduled games across MLB (Cardinals 2026&ndash;27), NHL (Blues 2026&ndash;27), MLS &amp; global soccer (CITY SC 2026&ndash;27), and NFL (Battlehawks &amp; Rams 2026).' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
+          '<div class="fp-cal-foot">Includes completed game logs and upcoming scheduled games across MLB, Winter Leagues (LIDOM/LVBP/LMP), LMB &amp; KBO (Cardinals 2026&ndash;27), NHL (Blues 2026&ndash;27), MLS &amp; global soccer (CITY SC 2026&ndash;27), and NFL (Battlehawks &amp; Rams 2026).' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
         '</div>';
 
       STL.fpCalendar._wireAvatarFallbacks(root);

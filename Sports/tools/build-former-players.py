@@ -683,6 +683,367 @@ def build_cardinals(now_year):
             }
         )
 
+    # Tier 4: Former Cardinals active in NPB (live npb.jp roster scrape + confirmed offseason signings)
+    # and KBO (confirmed alumni hydrated live from eng.koreabaseball.com + www.koreabaseball.com).
+    npb_teams = [
+        ("t", "Hanshin Tigers", "HAN"),
+        ("db", "DeNA BayStars", "DB"),
+        ("g", "Yomiuri Giants", "YOM"),
+        ("d", "Chunichi Dragons", "CHU"),
+        ("c", "Hiroshima Carp", "CAR"),
+        ("s", "Yakult Swallows", "YAK"),
+        ("h", "SoftBank Hawks", "SBH"),
+        ("f", "Nippon-Ham Fighters", "NHF"),
+        ("b", "Orix Buffaloes", "ORX"),
+        ("l", "Seibu Lions", "SEI"),
+        ("m", "Lotte Marines", "LOT"),
+        ("e", "Rakuten Eagles", "RAK"),
+    ]
+
+    def _http_text(url, timeout=15):
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read().decode("utf-8", "ignore")
+
+    def _strip_html(s):
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
+
+    def _parse_npb_player(npb_id, is_pitcher):
+        url = "https://npb.jp/bis/eng/players/%s.html" % npb_id
+        jersey, stat_yr, stat_line, stat_score = "", str(now_year), "", 0.0
+        try:
+            h = _http_text(url)
+            txt = _strip_html(re.sub(r"<script.*?</script>|<style.*?</style>", "", h, flags=re.S))
+            jm = re.search(r"season\s+(\d{1,3})\s+[A-Z]", txt)
+            if jm:
+                jersey = jm.group(1)
+            for tbl in re.findall(r"<table[^>]*>(.*?)</table>", h, re.S):
+                rows = [
+                    [_strip_html(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
+                    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", tbl, re.S)
+                ]
+                if not rows:
+                    continue
+                hdr = [c.upper() for c in rows[0]]
+                yr_rows = [r for r in rows[1:] if r and re.match(r"^20\d{2}$", r[0])]
+                if not yr_rows:
+                    continue
+                last = yr_rows[-1]
+                rmap = dict(zip(hdr, last))
+                if not is_pitcher and "AVG" in rmap and "RBI" in rmap:
+                    stat_yr = rmap["YEAR"]
+                    avg = rmap.get("AVG", "")
+                    hr = rmap.get("HR", "0")
+                    rbi = rmap.get("RBI", "0")
+                    obp = rmap.get("OBP")
+                    slg = rmap.get("SLG")
+                    gp = rmap.get("G", "0")
+                    bits = []
+                    if avg:
+                        bits.append("%s AVG" % avg)
+                    bits.append("%s HR" % hr)
+                    bits.append("%s RBI" % rbi)
+                    if obp and slg:
+                        try:
+                            ops = float(obp) + float(slg)
+                            bits.append(("%.3f OPS" % ops).lstrip("0") if ops < 1 else "%.3f OPS" % ops)
+                        except Exception:
+                            pass
+                    stat_line = " · ".join(bits)
+                    try:
+                        stat_score = int(gp) + int(hr) * 3
+                    except Exception:
+                        stat_score = 10.0
+                    break
+                if is_pitcher and "ERA" in rmap and "SO" in rmap:
+                    stat_yr = rmap["YEAR"]
+                    era = rmap.get("ERA", "")
+                    w = rmap.get("W", "0")
+                    l = rmap.get("L", "0")
+                    sv = rmap.get("SV", "0")
+                    ip = rmap.get("IP", "0")
+                    so = rmap.get("SO", "0")
+                    bits = ["%s ERA" % era] if era else []
+                    bits.append("%s–%s" % (w, l))
+                    try:
+                        if int(sv) >= 5:
+                            bits.append("%s SV" % sv)
+                    except Exception:
+                        pass
+                    bits.append("%s IP" % ip)
+                    bits.append("%s K" % so)
+                    stat_line = " · ".join(bits)
+                    try:
+                        stat_score = float(ip.split()[0]) + int(so) * 0.25
+                    except Exception:
+                        stat_score = 10.0
+                    break
+        except Exception:
+            pass
+        return jersey, stat_yr, stat_line, stat_score, url
+
+    def _parse_kbo_player(kbo_id, is_pitcher):
+        kind_en = "PlayerInfoPitcher" if is_pitcher else "PlayerInfoHitter"
+        kind_ko = "PitcherDetail" if is_pitcher else "HitterDetail"
+        url_en = "https://eng.koreabaseball.com/Teams/%s/Summary.aspx?pcode=%s" % (kind_en, kbo_id)
+        url_ko = "https://www.koreabaseball.com/Record/Player/%s/Basic.aspx?playerId=%s" % (kind_ko, kbo_id)
+        jersey, stat_yr, stat_line, stat_score = "", str(now_year), "", 0.0
+        try:
+            hk = _http_text(url_ko)
+            tk = _strip_html(re.sub(r"<script.*?</script>|<style.*?</style>", "", hk, flags=re.S))
+            jm = re.search(r"No\.\s*(\d{1,3})", tk)
+            if jm:
+                jersey = jm.group(1)
+        except Exception:
+            pass
+        try:
+            he = _http_text(url_en)
+            tables = []
+            for tbl in re.findall(r"<table[^>]*>(.*?)</table>", he, re.S):
+                rows = [
+                    [_strip_html(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", tr, re.S)]
+                    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", tbl, re.S)
+                ]
+                if rows:
+                    tables.append(rows)
+            if is_pitcher:
+                cur_era = cur_g = cur_w = cur_l = cur_sv = cur_ip = cur_so = ""
+                for rows in tables:
+                    hdr = [c.upper() for c in rows[0]]
+                    if len(rows) >= 2 and "YEAR" not in hdr and "ERA" in hdr and "IP" in hdr and "TEAM" in hdr:
+                        rmap = dict(zip(hdr, rows[1]))
+                        cur_era = rmap.get("ERA", "")
+                        cur_g = rmap.get("G", "")
+                        cur_w = rmap.get("W", "0")
+                        cur_l = rmap.get("L", "0")
+                        cur_sv = rmap.get("SV", "0")
+                        cur_ip = rmap.get("IP", "0")
+                    elif len(rows) >= 2 and "YEAR" not in hdr and "SO" in hdr and "WHIP" in hdr:
+                        rmap = dict(zip(hdr, rows[1]))
+                        cur_so = rmap.get("SO", "0")
+                if cur_era and cur_era not in ("-", ""):
+                    bits = ["%s ERA" % cur_era, "%s–%s" % (cur_w, cur_l)]
+                    try:
+                        if int(cur_sv) >= 5:
+                            bits.append("%s SV" % cur_sv)
+                    except Exception:
+                        pass
+                    bits.append("%s IP" % cur_ip)
+                    bits.append("%s K" % cur_so)
+                    stat_line = " · ".join(bits)
+                    stat_yr = str(now_year)
+                    try:
+                        stat_score = float(str(cur_ip).split()[0]) + int(cur_so) * 0.25
+                    except Exception:
+                        stat_score = 10.0
+                else:
+                    # Fallback to latest career season row (e.g., player missed current year with injury)
+                    for rows in tables:
+                        hdr = [c.upper() for c in rows[0]]
+                        if "YEAR" in hdr and "ERA" in hdr and "IP" in hdr:
+                            yr_rows = [r for r in rows[1:] if r and re.match(r"^20\d{2}$", r[0])]
+                            if yr_rows:
+                                rmap = dict(zip(hdr, yr_rows[-1]))
+                                stat_yr = rmap["YEAR"]
+                                raw_ip = rmap.get("IP", "0")
+                                try:
+                                    # KBO career summary table stores IP as outs recorded
+                                    outs = int(raw_ip)
+                                    ip_s = "%d.%d" % (outs // 3, outs % 3)
+                                except Exception:
+                                    ip_s = raw_ip
+                                stat_line = "%s ERA · %s–%s · %s IP · %s K" % (
+                                    rmap.get("ERA", ""), rmap.get("W", "0"), rmap.get("L", "0"), ip_s, rmap.get("K", "0")
+                                )
+                                try:
+                                    stat_score = float(ip_s) + int(rmap.get("K", "0")) * 0.25
+                                except Exception:
+                                    stat_score = 10.0
+                            break
+            else:
+                h_map = {}
+                for rows in tables:
+                    hdr = [c.upper() for c in rows[0]]
+                    if len(rows) >= 2 and "YEAR" not in hdr and "AVG" in hdr and "HR" in hdr and "RBI" in hdr and "TEAM" in hdr:
+                        h_map.update(dict(zip(hdr, rows[1])))
+                    elif len(rows) >= 2 and "YEAR" not in hdr and "OPS" in hdr and "SLG" in hdr:
+                        h_map.update(dict(zip(hdr, rows[1])))
+                avg = h_map.get("AVG", "")
+                if avg and avg not in ("-", ""):
+                    if avg.startswith("0."):
+                        avg = avg[1:]
+                    hr = h_map.get("HR", "0")
+                    rbi = h_map.get("RBI", "0")
+                    ops = h_map.get("OPS", "")
+                    gp = h_map.get("G", "0")
+                    bits = ["%s AVG" % avg, "%s HR" % hr, "%s RBI" % rbi]
+                    if ops:
+                        bits.append("%s OPS" % ops)
+                    stat_line = " · ".join(bits)
+                    stat_yr = str(now_year)
+                    try:
+                        stat_score = int(gp) + int(hr) * 3
+                    except Exception:
+                        stat_score = 10.0
+        except Exception:
+            pass
+        return jersey, stat_yr, stat_line, stat_score, url_en
+
+    # Map normalized Cardinals names -> MLB person_id (2005-2026 fullSeason)
+    stl_name_to_pid = {}
+    if stl_hist:
+        all_stl_pids = sorted(stl_hist.keys())
+        for i in range(0, len(all_stl_pids), 80):
+            chunk = ",".join(str(x) for x in all_stl_pids[i : i + 80])
+            try:
+                res = get_json("https://statsapi.mlb.com/api/v1/people?personIds=%s" % chunk)
+                for p in res.get("people") or []:
+                    nk = norm_name(p.get("fullName"))
+                    if nk and p.get("id") not in cur_stl:
+                        stl_name_to_pid[nk] = (p["id"], p)
+            except Exception:
+                pass
+
+    asian_added_pids = set()
+
+    def _fetch_npb_roster(item):
+        code, tname, abbr = item
+        try:
+            h = _http_text("https://npb.jp/bis/eng/teams/rst_%s.html" % code)
+            return code, tname, abbr, re.findall(r"/bis/eng/players/(\d+)\.html[^>]*>([^<]+)</a>", h)
+        except Exception:
+            return code, tname, abbr, []
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        npb_rosters = list(ex.map(_fetch_npb_roster, npb_teams))
+
+    for code, tname, abbr, roster_rows in npb_rosters:
+        for npb_id, raw_name in roster_rows:
+            if "," in raw_name:
+                last, first = [x.strip() for x in raw_name.split(",", 1)]
+                full = first + " " + last
+            else:
+                full = raw_name.strip()
+            hit = stl_name_to_pid.get(norm_name(full))
+            if not hit:
+                continue
+            pid, p = hit
+            if pid in cur_stl or pid in asian_added_pids:
+                continue
+            pos = (p.get("primaryPosition") or {}).get("abbreviation") or ""
+            is_pitcher = pos in ("P", "SP", "RP", "TWP")
+            jersey, stat_yr, stat_line, stat_score, prof_url = _parse_npb_player(npb_id, is_pitcher)
+            stl_yrs = sorted(stl_hist.get(pid) or [])
+            age = p.get("currentAge") or calc_age(p.get("birthDate") or "")
+            headshot = (
+                "https://img.mlbstatic.com/mlb-photos/image/upload/"
+                "d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/%d/headshot/67/current"
+                % pid
+            )
+            asian_added_pids.add(pid)
+            players.append(
+                {
+                    "id": "npb-%d" % pid,
+                    "name": p.get("fullName") or full,
+                    "initials": initials_for(p.get("fullName") or full),
+                    "headshot": headshot,
+                    "formerTeamKey": "cardinals",
+                    "formerTeam": "St. Louis Cardinals",
+                    "formerTeamShort": "Cardinals",
+                    "formerLeague": "MLB",
+                    "teamClass": "team-cardinals",
+                    "stlTenure": fmt_year_span(stl_yrs),
+                    "stlLastYear": stl_yrs[-1] if stl_yrs else 0,
+                    "stlSeasons": len(stl_yrs),
+                    "currentTeam": tname,
+                    "currentTeamAbbr": abbr,
+                    "currentLeague": "NPB",
+                    "freeAgent": False,
+                    "lastClub": "",
+                    "position": pos,
+                    "jersey": jersey,
+                    "age": age,
+                    "statSeason": stat_yr,
+                    "statLine": stat_line,
+                    "profileUrl": prof_url,
+                    "sortScore": round(stat_score + 75.0 + len(stl_yrs) * 20, 1),
+                }
+            )
+
+    # Confirmed KBO alumni + NPB offseason signings not yet listed on npb.jp rosters
+    asian_overrides = [
+        {"pid": 664942, "league": "KBO", "team": "Kia Tigers", "abbr": "KIA", "kboId": "54640", "pos": "P"},
+        {"pid": 621573, "league": "KBO", "team": "LG Twins", "abbr": "LG", "kboId": "53123", "pos": "LF"},
+        {"pid": 547942, "league": "KBO", "team": "SSG Landers", "abbr": "SSG", "kboId": "77829", "pos": "P"},
+        {"pid": 694363, "league": "NPB", "team": "Tokyo Yakult Swallows", "abbr": "YAK", "pos": "P"},
+    ]
+    for ov in asian_overrides:
+        pid = ov["pid"]
+        if pid in cur_stl or pid in asian_added_pids:
+            continue
+        p = {}
+        try:
+            res = get_json("https://statsapi.mlb.com/api/v1/people?personIds=%d&hydrate=stats(group=[hitting,pitching],type=[season],season=%d)" % (pid, latest_mlb_yr))
+            p = (res.get("people") or [{}])[0]
+        except Exception:
+            pass
+        name = p.get("fullName") or ""
+        if not name:
+            continue
+        pos = ov.get("pos") or (p.get("primaryPosition") or {}).get("abbreviation") or ""
+        is_pitcher = pos in ("P", "SP", "RP", "TWP")
+        stl_yrs = sorted(stl_hist.get(pid) or [])
+        age = p.get("currentAge") or calc_age(p.get("birthDate") or "")
+        jersey, stat_yr, stat_line, stat_score, prof_url = "", str(now_year), "", 0.0, "https://www.mlb.com/player/%d" % pid
+        if ov["league"] == "KBO" and ov.get("kboId"):
+            jersey, stat_yr, stat_line, stat_score, prof_url = _parse_kbo_player(ov["kboId"], is_pitcher)
+        else:
+            # Offseason NPB signing not yet on npb.jp roster: keep latest MLB line
+            for st_grp in p.get("stats") or []:
+                grp_name = ((st_grp.get("group") or {}).get("displayName") or "").lower()
+                splits = st_grp.get("splits") or []
+                if splits and ((is_pitcher and grp_name == "pitching") or (not is_pitcher and grp_name == "hitting")):
+                    tot = next((sp for sp in splits if not sp.get("team")), splits[-1])
+                    stat_line, stat_score = format_mlb_stat_split(tot.get("stat") or {}, is_pitcher)
+                    stat_yr = str(latest_mlb_yr)
+                    break
+        headshot = (
+            "https://img.mlbstatic.com/mlb-photos/image/upload/"
+            "d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/%d/headshot/67/current"
+            % pid
+        )
+        # Drop any stale MLB Free Agent row for the same player (e.g. Jared Shuster)
+        players = [pl for pl in players if pl["id"] != ("mlb-%d" % pid)]
+        asian_added_pids.add(pid)
+        players.append(
+            {
+                "id": "%s-%d" % (ov["league"].lower(), pid),
+                "name": name,
+                "initials": initials_for(name),
+                "headshot": headshot,
+                "formerTeamKey": "cardinals",
+                "formerTeam": "St. Louis Cardinals",
+                "formerTeamShort": "Cardinals",
+                "formerLeague": "MLB",
+                "teamClass": "team-cardinals",
+                "stlTenure": fmt_year_span(stl_yrs),
+                "stlLastYear": stl_yrs[-1] if stl_yrs else 0,
+                "stlSeasons": len(stl_yrs),
+                "currentTeam": ov["team"],
+                "currentTeamAbbr": ov["abbr"],
+                "currentLeague": ov["league"],
+                "freeAgent": False,
+                "lastClub": "",
+                "position": pos,
+                "jersey": jersey,
+                "age": age,
+                "statSeason": stat_yr,
+                "statLine": stat_line,
+                "profileUrl": prof_url,
+                "sortScore": round(stat_score + 75.0 + len(stl_yrs) * 20, 1),
+            }
+        )
+
     print("  Cardinals active alumni: %d" % len(players))
     return players
 
