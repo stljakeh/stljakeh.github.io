@@ -5,7 +5,7 @@
    - Live data snapshots (/Sports/data/*) and /api/* always go straight to
      the network and are never cached in the service worker. */
 
-const CACHE_NAME = 'stl-ledger-v13';
+const CACHE_NAME = 'stl-ledger-v15';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',

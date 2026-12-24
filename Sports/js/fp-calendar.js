@@ -93,9 +93,19 @@ window.STL = window.STL || {};
     'South African Premiership': { label: 'SuperSport (no US stream)', url: '' }
   };
 
-  function urlForBroadcast(brText, lg) {
+  function mlbGamePkFromEntry(e) {
+    var m = String((e && e.u) || '').match(/\/gameday\/(\d+)/);
+    return m ? m[1] : '';
+  }
+
+  function mlbTvUrl(e) {
+    var pk = mlbGamePkFromEntry(e);
+    return pk ? ('https://www.mlb.com/tv/g' + pk) : 'https://www.mlb.com/live-stream-games';
+  }
+
+  function urlForBroadcast(brText, lg, e) {
     var s = String(brText || '').toLowerCase();
-    if (s.indexOf('mlb.tv') !== -1) return 'https://www.mlb.com/live-stream-games';
+    if (s.indexOf('mlb.tv') !== -1) return mlbTvUrl(e);
     if (s.indexOf('apple tv') !== -1) return 'https://tv.apple.com';
     if (s.indexOf('espn+') !== -1 || /\bespn\b|\babc\b/.test(s)) return 'https://www.espn.com/watch/';
     if (s.indexOf('prime video') !== -1) return 'https://www.amazon.com/gp/video/sports';
@@ -104,16 +114,23 @@ window.STL = window.STL || {};
     if (s.indexOf('netflix') !== -1) return 'https://www.netflix.com';
     if (/\btnt\b|\btbs\b|\btrutv\b|\bmax\b/.test(s)) return 'https://www.max.com';
     var info = STREAM_INFO[lg];
+    if (info && info.url === 'https://www.mlb.com/live-stream-games') return mlbTvUrl(e);
     return info ? info.url : '';
   }
 
   function resolveStream(e) {
     var br = String((e && e.br) || '').trim();
     if (br) {
-      return { label: br, url: urlForBroadcast(br, e && e.lg) };
+      return { label: br, url: urlForBroadcast(br, e && e.lg, e) };
     }
     var lg = String((e && e.lg) || '').trim();
-    if (STREAM_INFO[lg]) return STREAM_INFO[lg];
+    if (STREAM_INFO[lg]) {
+      var info = STREAM_INFO[lg];
+      return {
+        label: info.label,
+        url: info.url === 'https://www.mlb.com/live-stream-games' ? mlbTvUrl(e) : info.url
+      };
+    }
     return null;
   }
 
@@ -121,7 +138,7 @@ window.STL = window.STL || {};
     _root: null,
     _completedEntries: [],
     _playerClub: {},
-    _rawUpcoming: {},
+    _playerClubs: {},
     _entries: [],
     _playersById: {},
     _generatedAt: '',
@@ -132,6 +149,7 @@ window.STL = window.STL || {};
     _pollCount: 0,
     _userPickedDate: false,
     _activeTeam: 'all',
+    _activeLeague: 'all',
     _view: 'month',
     _hlOnly: false,
     _query: '',
@@ -143,6 +161,7 @@ window.STL = window.STL || {};
       var finals = STL.fpCalendar._completedEntries || [];
       var pmap = STL.fpCalendar._playersById || {};
       var pClub = STL.fpCalendar._playerClub || {};
+      var pClubs = STL.fpCalendar._playerClubs || {};
       var rawUp = STL.fpCalendar._rawUpcoming || {};
       var seen = {};
       var fallbackTeam = {};
@@ -151,39 +170,49 @@ window.STL = window.STL || {};
       for (var i = 0; i < finals.length; i++) {
         var fe = finals[i];
         merged.push(fe);
-        if (fe.p && fe.d) seen[fe.p + '|' + fe.d] = true;
+        if (fe.p && fe.d) seen[fe.p + '|' + fe.d + '|' + (fe.lg || '')] = true;
         if (fe.p && fe.t && !fallbackTeam[fe.p]) fallbackTeam[fe.p] = fe.t;
       }
 
-      var pids = Object.keys(pClub);
+      var pidSet = {};
+      Object.keys(pClub).forEach(function(id) { pidSet[id] = true; });
+      Object.keys(pClubs).forEach(function(id) { pidSet[id] = true; });
+      var pids = Object.keys(pidSet);
       for (var j = 0; j < pids.length; j++) {
         var pid = pids[j];
-        var ck = pClub[pid];
-        var games = rawUp[ck];
-        if (!Array.isArray(games) || !games.length) continue;
+        var clubKeys = Array.isArray(pClubs[pid]) && pClubs[pid].length
+          ? pClubs[pid]
+          : (pClub[pid] ? [pClub[pid]] : []);
         var t = (pmap[pid] && pmap[pid].formerTeamKey) || fallbackTeam[pid] || '';
-        if (!t) continue;
-        for (var k = 0; k < games.length; k++) {
-          var g = games[k];
-          if (!g || !g.d) continue;
-          if (seen[pid + '|' + g.d]) continue;
-          merged.push({
-            d: g.d,
-            dt: g.dt || '',
-            p: pid,
-            t: t,
-            c: g.c || '',
-            h: g.h ? 1 : 0,
-            o: g.o || '',
-            r: '',
-            sc: '',
-            s: '',
-            hl: 0,
-            u: g.u || '',
-            lg: g.lg || '',
-            br: g.br || '',
-            up: 1
-          });
+        if (!t || !clubKeys.length) continue;
+        for (var cIdx = 0; cIdx < clubKeys.length; cIdx++) {
+          var ck = clubKeys[cIdx];
+          var games = rawUp[ck];
+          if (!Array.isArray(games) || !games.length) continue;
+          for (var k = 0; k < games.length; k++) {
+            var g = games[k];
+            if (!g || !g.d) continue;
+            var lgKey = g.lg || '';
+            if (seen[pid + '|' + g.d + '|' + lgKey]) continue;
+            seen[pid + '|' + g.d + '|' + lgKey] = true;
+            merged.push({
+              d: g.d,
+              dt: g.dt || '',
+              p: pid,
+              t: t,
+              c: g.c || '',
+              h: g.h ? 1 : 0,
+              o: g.o || '',
+              r: '',
+              sc: '',
+              s: '',
+              hl: 0,
+              u: g.u || '',
+              lg: lgKey,
+              br: g.br || '',
+              up: 1
+            });
+          }
         }
       }
 
@@ -216,6 +245,7 @@ window.STL = window.STL || {};
     _applyPayload: function(data, preserveView) {
       STL.fpCalendar._completedEntries = Array.isArray(data.entries) ? data.entries : [];
       STL.fpCalendar._playerClub = (data.playerClub && typeof data.playerClub === 'object') ? data.playerClub : {};
+      STL.fpCalendar._playerClubs = (data.playerClubs && typeof data.playerClubs === 'object') ? data.playerClubs : {};
       STL.fpCalendar._rawUpcoming = (data.upcoming && typeof data.upcoming === 'object') ? data.upcoming : {};
       STL.fpCalendar._generatedAt = data.generated_at || '';
       STL.fpCalendar._refreshing = !!data.refreshing;
@@ -311,13 +341,15 @@ window.STL = window.STL || {};
       return p;
     },
 
-    _filteredEntries: function(ignoreTeam) {
+    _filteredEntries: function(ignoreTeam, ignoreLeague) {
       var sel = ignoreTeam ? 'all' : STL.fpCalendar._activeTeam;
+      var selLg = ignoreLeague ? 'all' : STL.fpCalendar._activeLeague;
       var hlOnly = STL.fpCalendar._hlOnly;
       var q = normStr(STL.fpCalendar._query.trim());
       var pmap = STL.fpCalendar._playersById;
       return STL.fpCalendar._entries.filter(function(e) {
         if (sel !== 'all' && e.t !== sel) return false;
+        if (selLg !== 'all' && String(e.lg || '') !== selLg) return false;
         if (hlOnly && (e.up || !e.hl)) return false;
         if (q) {
           var p = pmap[e.p] || {};
@@ -496,11 +528,30 @@ window.STL = window.STL || {};
       var todayIso = toLocalIso(new Date());
       var isThisMonth = todayIso.slice(0, 7) === mk;
 
-      var allNoTeam = STL.fpCalendar._filteredEntries(true);
+      var allNoTeam = STL.fpCalendar._filteredEntries(true, false);
       var teamCounts = { all: allNoTeam.length };
       allNoTeam.forEach(function(e) { teamCounts[e.t] = (teamCounts[e.t] || 0) + 1; });
 
-      var filtered = STL.fpCalendar._filteredEntries(false);
+      var allNoLeague = STL.fpCalendar._filteredEntries(false, true);
+      var leagueCounts = {};
+      allNoLeague.forEach(function(e) {
+        var lg = String(e.lg || '').trim();
+        if (lg) leagueCounts[lg] = (leagueCounts[lg] || 0) + 1;
+      });
+      var lgOrder = ['LIDOM', 'LBPRC', 'LVBP', 'LMP', 'MLB', 'LMB', 'KBO', 'NPB', 'NHL', 'MLS', 'NFL'];
+      var lgKeys = Object.keys(leagueCounts).sort(function(a, b) {
+        var ia = lgOrder.indexOf(a);
+        var ib = lgOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return leagueCounts[b] - leagueCounts[a] || a.localeCompare(b);
+      });
+      if (STL.fpCalendar._activeLeague !== 'all' && !leagueCounts[STL.fpCalendar._activeLeague]) {
+        STL.fpCalendar._activeLeague = 'all';
+      }
+
+      var filtered = STL.fpCalendar._filteredEntries(false, false);
       var monthEntries = filtered.filter(function(e) { return e.d.slice(0, 7) === mk; });
       var byDate = {};
       monthEntries.forEach(function(e) {
@@ -714,6 +765,15 @@ window.STL = window.STL || {};
             '</div>' +
           '</div>' +
           '<div class="fp-cal-teams" role="tablist" aria-label="Filter calendar by former St. Louis team">' + tabsHtml + '</div>' +
+          (lgKeys.length > 1
+            ? '<div class="fp-cal-leagues" role="tablist" aria-label="Filter calendar by league">' +
+                '<button type="button" class="fp-cal-lg-btn' + (STL.fpCalendar._activeLeague === 'all' ? ' active' : '') + '" data-fp-lg="all">All Leagues</button>' +
+                lgKeys.map(function(lg) {
+                  var act = STL.fpCalendar._activeLeague === lg;
+                  return '<button type="button" class="fp-cal-lg-btn' + (act ? ' active' : '') + '" data-fp-lg="' + escHtml(lg) + '">' + escHtml(lg) + ' <span class="cnt">' + leagueCounts[lg] + '</span></button>';
+                }).join('') +
+              '</div>'
+            : '') +
           '<div class="fp-cal-filter-row">' +
             '<input type="search" class="fp-cal-search" id="fpCalSearch" placeholder="Filter by player, club, league, or stat..." value="' + escHtml(STL.fpCalendar._query) + '" aria-label="Filter alumni calendar">' +
             '<label class="fp-cal-hl-toggle"><input type="checkbox" id="fpCalHlCheck"' + (STL.fpCalendar._hlOnly ? ' checked' : '') + '><span>&#9733; Standouts only</span></label>' +
@@ -765,6 +825,14 @@ window.STL = window.STL || {};
       root.querySelectorAll('[data-fp-team]').forEach(function(btn) {
         btn.addEventListener('click', function() {
           STL.fpCalendar._activeTeam = btn.getAttribute('data-fp-team') || 'all';
+          STL.fpCalendar._activeLeague = 'all';
+          STL.fpCalendar._ensureUsefulMonth();
+          STL.fpCalendar.render();
+        });
+      });
+      root.querySelectorAll('[data-fp-lg]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          STL.fpCalendar._activeLeague = btn.getAttribute('data-fp-lg') || 'all';
           STL.fpCalendar._ensureUsefulMonth();
           STL.fpCalendar.render();
         });

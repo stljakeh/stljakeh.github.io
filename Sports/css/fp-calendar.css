@@ -147,6 +147,44 @@
   opacity: 0.74;
 }
 
+.fp-cal-leagues {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-top: 9px;
+  padding-bottom: 2px;
+}
+.fp-cal-leagues::-webkit-scrollbar { display: none; }
+.fp-cal-lg-btn {
+  appearance: none;
+  flex: 0 0 auto;
+  background: transparent;
+  border: 1px solid rgba(var(--ink-rgb), 0.14);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.fp-cal-lg-btn:hover { background: rgba(var(--ink-rgb), 0.06); color: var(--card-ink); }
+.fp-cal-lg-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.fp-cal-lg-btn .cnt {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+
 .fp-cal-filter-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

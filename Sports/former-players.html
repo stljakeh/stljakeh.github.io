@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="css/theme.css?v=20261219a">
 <link rel="stylesheet" href="css/push.css?v=20261219a">
 <link rel="stylesheet" href="css/nav.css?v=20261205e">
-<link rel="stylesheet" href="css/fp-calendar.css?v=20261223a">
+<link rel="stylesheet" href="css/fp-calendar.css?v=20261223b">
 <style>
 #app { width: 100%; }
 
@@ -416,6 +416,13 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
   color: var(--card-mute);
   margin-top: 1px;
 }
+.fp-also {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--accent);
+  margin-top: 2px;
+  font-weight: 600;
+}
 
 .fp-empty {
   background: var(--card);
@@ -567,12 +574,12 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
 
 <script src="js/utils.js"></script>
 <script src="js/shared.js"></script>
-<script src="js/fp-calendar.js?v=20261223a"></script>
+<script src="js/fp-calendar.js?v=20261223c"></script>
 <script>
 (function() {
   var esc = STL.utils.escHtml;
   var safeUrl = STL.utils.safeUrl;
-  var CACHE_KEY = 'stl_former_players_v8';
+  var CACHE_KEY = 'stl_former_players_v9';
   var CACHE_TTL = 15 * 60 * 1000;
 
   var TEAM_META = [
@@ -712,11 +719,20 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
         '</div>'
       : '';
 
+    var secHtml = '';
+    if (Array.isArray(p.secondaryClubs) && p.secondaryClubs.length) {
+      secHtml = p.secondaryClubs.map(function(sc) {
+        var lbl = [sc.team, sc.league ? ('(' + sc.league + ')') : ''].filter(Boolean).join(' ');
+        return lbl ? ('<div class="fp-also">Also: ' + esc(lbl) + '</div>') : '';
+      }).join('');
+    }
+
     var destHtml = '<div class="fp-dest">' +
       '<div class="fp-club' + (p.freeAgent ? ' is-fa' : '') + '">' + esc(p.currentTeam || 'Active') + '</div>' +
       '<div class="fp-league">' + esc(p.currentLeague || p.formerLeague || '') +
         (p.practiceSquad ? ' &middot; <span class="fp-ps">Practice Squad</span>' : '') +
       '</div>' +
+      secHtml +
       (p.freeAgent && p.lastClub ? '<div class="fp-last-club">Last: ' + esc(p.lastClub) + '</div>' : '') +
     '</div>';
 
@@ -777,11 +793,15 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
       if (activeTeam !== 'all' && p.formerTeamKey !== activeTeam) return false;
       if (hideFreeAgents && p.freeAgent) return false;
       if (q) {
+        var secText = Array.isArray(p.secondaryClubs)
+          ? p.secondaryClubs.map(function(sc) { return [sc.team, sc.abbr, sc.league].join(' '); }).join(' ')
+          : '';
         var hay = normStr([
           p.name,
           p.currentTeam,
           p.currentTeamAbbr,
           p.currentLeague,
+          secText,
           p.practiceSquad ? 'practice squad ps' : '',
           p.lastClub,
           p.formerTeam,

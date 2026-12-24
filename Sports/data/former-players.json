@@ -60,7 +60,14 @@
       "statSeason": "2026",
       "statLine": ".255 AVG · 30 HR · 86 RBI · .806 OPS",
       "profileUrl": "https://www.mlb.com/player/571448",
-      "sortScore": 482.0
+      "sortScore": 482.0,
+      "secondaryClubs": [
+        {
+          "team": "Leones de Ponce",
+          "abbr": "PON",
+          "league": "LBPRC"
+        }
+      ]
     },
     {
       "id": "mlb-502671",
@@ -788,7 +795,14 @@
       "statSeason": "2026",
       "statLine": ".244 AVG · 1 HR · 8 RBI · .577 OPS",
       "profileUrl": "https://www.mlb.com/player/645305",
-      "sortScore": 214.0
+      "sortScore": 214.0,
+      "secondaryClubs": [
+        {
+          "team": "Cardenales de Lara",
+          "abbr": "LAR",
+          "league": "LVBP"
+        }
+      ]
     },
     {
       "id": "mlb-621199",
@@ -1022,7 +1036,14 @@
       "statSeason": "2026",
       "statLine": "15.75 ERA · 0–0 · 4.0 IP · 6 K",
       "profileUrl": "https://www.mlb.com/player/682610",
-      "sortScore": 165.5
+      "sortScore": 165.5,
+      "secondaryClubs": [
+        {
+          "team": "Aguilas Cibaenas",
+          "abbr": "AGU",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "mlb-676831",
@@ -1126,7 +1147,14 @@
       "statSeason": "2026",
       "statLine": ".281 AVG · 4 HR · 43 RBI · .699 OPS",
       "profileUrl": "https://www.mlb.com/player/622270",
-      "sortScore": 138.0
+      "sortScore": 138.0,
+      "secondaryClubs": [
+        {
+          "team": "Aguilas de Mexicali",
+          "abbr": "MXC",
+          "league": "LMP"
+        }
+      ]
     },
     {
       "id": "mlb-650893",
@@ -2218,7 +2246,14 @@
       "statSeason": "2026",
       "statLine": ".203 AVG · 8 HR · 29 RBI · .613 OPS",
       "profileUrl": "https://www.mlb.com/player/542303",
-      "sortScore": 224.0
+      "sortScore": 224.0,
+      "secondaryClubs": [
+        {
+          "team": "Gigantes del Cibao",
+          "abbr": "GIG",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "mlb-667463",
@@ -2426,7 +2461,14 @@
       "statSeason": "2026",
       "statLine": ".250 AVG · 1 HR · 7 RBI · .575 OPS",
       "profileUrl": "https://www.mlb.com/player/650968",
-      "sortScore": 170.0
+      "sortScore": 170.0,
+      "secondaryClubs": [
+        {
+          "team": "Aguilas del Zulia",
+          "abbr": "ZUL",
+          "league": "LVBP"
+        }
+      ]
     },
     {
       "id": "mlb-500779",
@@ -2452,7 +2494,14 @@
       "statSeason": "2026",
       "statLine": "5.44 ERA · 2–3 · 48.0 IP · 25 K",
       "profileUrl": "https://www.mlb.com/player/500779",
-      "sortScore": 164.2
+      "sortScore": 164.2,
+      "secondaryClubs": [
+        {
+          "team": "Tigres del Licey",
+          "abbr": "LIC",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "mlb-656756",
@@ -2582,7 +2631,14 @@
       "statSeason": "2026",
       "statLine": ".200 AVG · 0 HR · 0 RBI · .400 OPS",
       "profileUrl": "https://www.mlb.com/player/663609",
-      "sortScore": 153.0
+      "sortScore": 153.0,
+      "secondaryClubs": [
+        {
+          "team": "Gigantes del Cibao",
+          "abbr": "GIG",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "mlb-672279",
@@ -2660,7 +2716,14 @@
       "statSeason": "2026",
       "statLine": "9.00 ERA · 0–1 · 15.0 IP · 6 K",
       "profileUrl": "https://www.mlb.com/player/472610",
-      "sortScore": 130.5
+      "sortScore": 130.5,
+      "secondaryClubs": [
+        {
+          "team": "Estrellas Orientales",
+          "abbr": "EST",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "mlb-701552",
@@ -2686,7 +2749,14 @@
       "statSeason": "2026",
       "statLine": "9.64 ERA · 0–0 · 9.1 IP · 3 K",
       "profileUrl": "https://www.mlb.com/player/701552",
-      "sortScore": 119.8
+      "sortScore": 119.8,
+      "secondaryClubs": [
+        {
+          "team": "Navegantes del Magallanes",
+          "abbr": "MAG",
+          "league": "LVBP"
+        }
+      ]
     },
     {
       "id": "mlb-675919",
@@ -2738,7 +2808,14 @@
       "statSeason": "2026",
       "statLine": ".167 AVG · 0 HR · 0 RBI · .334 OPS",
       "profileUrl": "https://www.mlb.com/player/676480",
-      "sortScore": 112.0
+      "sortScore": 112.0,
+      "secondaryClubs": [
+        {
+          "team": "Tigres del Licey",
+          "abbr": "LIC",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "mlb-670871",
@@ -2790,7 +2867,14 @@
       "statSeason": "2026",
       "statLine": "81.00 ERA · 0–1 · 0.1 IP · 0 K",
       "profileUrl": "https://www.mlb.com/player/605156",
-      "sortScore": 110.1
+      "sortScore": 110.1,
+      "secondaryClubs": [
+        {
+          "team": "Toros del Este",
+          "abbr": "TOR",
+          "league": "LIDOM"
+        }
+      ]
     },
     {
       "id": "nhl-8475170",

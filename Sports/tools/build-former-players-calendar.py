@@ -188,15 +188,26 @@ def fetch_mlb_teams():
     return by_name, by_abbr
 
 
-def fetch_mlb_player(p):
+def normalize_winter_league_label(raw_name, fallback=""):
+    s = str(raw_name or "").lower()
+    if "dominican" in s or "lidom" in s:
+        return "LIDOM"
+    if "venezuela" in s or "lvbp" in s:
+        return "LVBP"
+    if "pacifico" in s or "pacífico" in s or "lmp" in s:
+        return "LMP"
+    if "roberto clemente" in s or "puerto rico" in s or "lbprc" in s:
+        return "LBPRC"
+    return fallback or str(raw_name or "Winter")
+
+
+def _fetch_mlb_gamelog_for_sport(p, spid, lg_label):
     pid = p["id"].split("-", 1)[1]
     is_pitcher = str(p.get("position") or "").upper() in ("P", "SP", "RP", "CP", "RHP", "LHP", "TWP")
-    lg_label = str(p.get("currentLeague") or "MLB").strip()
-    spid = mlb_sport_id_for_league(lg_label)
     groups = ["pitching", "hitting"] if is_pitcher else ["hitting"]
     entries = []
-    win_team_id = None
-    win_team_abbr = ""
+    win_meta = None
+    best_win_date = ""
     for grp in groups:
         if spid == 1:
             url = "https://statsapi.mlb.com/api/v1/people/%s/stats?stats=gameLog&season=%s&group=%s&gameType=R" % (
@@ -228,9 +239,16 @@ def fetch_mlb_player(p):
             game_pk = (s.get("game") or {}).get("gamePk")
             team_info = s.get("team") or {}
             opp_info = s.get("opponent") or {}
-            if spid == 17 and team_info.get("id"):
-                win_team_id = team_info.get("id")
-                win_team_abbr = p.get("currentTeamAbbr") or team_info.get("abbreviation") or ""
+            raw_lg = (s.get("league") or {}).get("name") or ""
+            row_lg = normalize_winter_league_label(raw_lg, lg_label) if spid == 17 else (lg_label if spid != 1 else "MLB")
+            if spid == 17 and team_info.get("id") and dt >= best_win_date:
+                best_win_date = dt
+                win_meta = {
+                    "id": team_info.get("id"),
+                    "name": team_info.get("name") or "",
+                    "abbr": (p.get("currentTeamAbbr") or team_info.get("abbreviation") or "") if lg_label in WINTER_LEAGUES else (team_info.get("abbreviation") or ""),
+                    "lg": row_lg,
+                }
             is_home = bool(s.get("isHome"))
             is_win = s.get("isWin")
             res = "W" if is_win is True else ("L" if is_win is False else "")
@@ -248,13 +266,36 @@ def fetch_mlb_player(p):
                 "s": sline,
                 "hl": hl,
                 "u": ("https://www.mlb.com/gameday/%s" % game_pk) if game_pk else "",
-                "lg": lg_label if spid != 1 else "MLB",
+                "lg": row_lg,
             })
         if grp == "pitching" and entries:
             break
+    return entries, win_meta
+
+
+def fetch_mlb_player(p):
+    is_fa = bool(p.get("freeAgent"))
+    lg_label = str(p.get("currentLeague") or "MLB").strip()
+    spid = mlb_sport_id_for_league(lg_label)
+    entries = []
     win_meta = None
-    if spid == 17 and win_team_id:
-        win_meta = {"id": win_team_id, "abbr": win_team_abbr, "lg": lg_label}
+
+    # Primary league game logs (skip MLB/MiLB primary query only for pure free agents)
+    if not is_fa:
+        prim_entries, prim_win = _fetch_mlb_gamelog_for_sport(p, spid, lg_label)
+        entries.extend(prim_entries)
+        if prim_win:
+            win_meta = prim_win
+
+    # Dual-league check: ALWAYS check Winter Leagues (sportId=17) for every mlb-* player
+    # including MLB/MiLB/LMB players and free agents (e.g. Arenado in LBPRC, Ozuna in LIDOM).
+    if is_fa or spid != 17:
+        w_entries, w_meta = _fetch_mlb_gamelog_for_sport(p, 17, "Winter")
+        if w_entries:
+            entries.extend(w_entries)
+        if w_meta:
+            win_meta = w_meta
+
     return entries, win_meta
 
 
@@ -1058,7 +1099,6 @@ def main():
     mlb_players = [
         p for p in players
         if p.get("id", "").startswith("mlb-")
-        and (not p.get("freeAgent"))
     ]
     nhl_players = [p for p in players if p.get("id", "").startswith("nhl-")]
     nfl_players = [p for p in players if p.get("id", "").startswith(("bh-nfl-", "rams-nfl-"))]
@@ -1108,10 +1148,20 @@ def main():
     mlb_name_to_abbr, mlb_abbr_to_id = fetch_mlb_teams()
     enrich_mlb_scores(mlb_entries, mlb_name_to_abbr)
 
-    # Enrich NHL scores AND gather upcoming NHL club schedules
+    # Enrich NHL scores AND gather upcoming club schedules (multi-club per player)
     sched_by_abbr = {}
     upcoming = {}
     player_club = {}
+    player_clubs = {}
+
+    def add_player_club(pid, ck):
+        if not pid or not ck:
+            return
+        if pid not in player_club:
+            player_club[pid] = ck
+        arr = player_clubs.setdefault(pid, [])
+        if ck not in arr:
+            arr.append(ck)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
         futs = {a: ex.submit(fetch_nhl_schedule, a) for a in sorted(nhl_abbrs)}
@@ -1126,7 +1176,7 @@ def main():
     for p in nhl_players:
         ab = str(p.get("currentTeamAbbr") or "").upper()
         if ab and ("NHL:" + ab) in upcoming:
-            player_club[p["id"]] = "NHL:" + ab
+            add_player_club(p["id"], "NHL:" + ab)
 
     # NFL upcoming schedules (for active non-practice-squad players)
     nfl_abbrs = sorted({
@@ -1145,13 +1195,13 @@ def main():
             continue
         ab = str(p.get("currentTeamAbbr") or "").upper()
         if ab and ("NFL:" + ab) in upcoming:
-            player_club[p["id"]] = "NFL:" + ab
+            add_player_club(p["id"], "NFL:" + ab)
 
     # MLB 2027 upcoming schedules (for signed MLB players)
     mlb_active_abbrs = sorted({
         str(p.get("currentTeamAbbr") or "").upper()
         for p in mlb_players
-        if p.get("currentLeague") == "MLB" and p.get("currentTeamAbbr") and str(p.get("currentTeamAbbr")).upper() in mlb_abbr_to_id
+        if (not p.get("freeAgent")) and p.get("currentLeague") == "MLB" and p.get("currentTeamAbbr") and str(p.get("currentTeamAbbr")).upper() in mlb_abbr_to_id
     })
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
         futs = {a: ex.submit(fetch_mlb_upcoming, mlb_abbr_to_id[a], a, mlb_name_to_abbr) for a in mlb_active_abbrs}
@@ -1160,16 +1210,18 @@ def main():
             if up:
                 upcoming["MLB:" + a] = up
     for p in mlb_players:
-        if p.get("currentLeague") != "MLB":
+        if p.get("freeAgent") or p.get("currentLeague") != "MLB":
             continue
         ab = str(p.get("currentTeamAbbr") or "").upper()
         if ab and ("MLB:" + ab) in upcoming:
-            player_club[p["id"]] = "MLB:" + ab
+            add_player_club(p["id"], "MLB:" + ab)
 
     # Winter League upcoming schedules (LIDOM, LVBP, LMP, LBPRC — active right now!)
     win_clubs = {}
     for pid, wm in win_club_by_player.items():
         ck = "WIN:%s" % wm["id"]
+        if not wm.get("abbr") and wm.get("name") in mlb_name_to_abbr:
+            wm["abbr"] = mlb_name_to_abbr[wm["name"]]
         win_clubs[ck] = wm
     if win_clubs:
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
@@ -1184,7 +1236,7 @@ def main():
         for pid, wm in win_club_by_player.items():
             ck = "WIN:%s" % wm["id"]
             if ck in upcoming:
-                player_club[pid] = ck
+                add_player_club(pid, ck)
 
     # Confirmed soccer club transfers not yet reflected in ESPN gamelogs
     soccer_club_overrides = {
@@ -1225,13 +1277,13 @@ def main():
     for pid, cm in soccer_club_by_player.items():
         ck = "SOC:%s:%s" % (cm["slug"], cm["id"])
         if ck in upcoming:
-            player_club[pid] = ck
+            add_player_club(pid, ck)
 
     all_entries = mlb_entries + nhl_entries + nfl_entries + soccer_entries + kbo_entries
     seen = set()
     deduped = []
     for e in all_entries:
-        k = (e["p"], e["d"], e["s"])
+        k = (e["p"], e["d"], e["lg"], e["s"])
         if k in seen:
             continue
         seen.add(k)
@@ -1242,6 +1294,15 @@ def main():
     for e in deduped:
         counts[e["t"]] = counts.get(e["t"], 0) + 1
 
+    # Track dual-league / winter stints for players whose primary record is not that winter league
+    winter_by_player = {}
+    for pid, wm in win_club_by_player.items():
+        winter_by_player[pid] = {
+            "team": wm.get("name") or wm.get("abbr") or "",
+            "abbr": wm.get("abbr") or "",
+            "league": wm.get("lg") or "Winter",
+        }
+
     up_games_total = sum(len(v) for v in upcoming.values())
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -1251,6 +1312,8 @@ def main():
         "upcomingClubs": len(upcoming),
         "upcomingClubGames": up_games_total,
         "playerClub": player_club,
+        "playerClubs": player_clubs,
+        "winterByPlayer": winter_by_player,
         "upcoming": upcoming,
         "entries": deduped,
     }
