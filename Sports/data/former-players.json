@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T15:11:44.585676+00:00",
+  "generated_at": "2026-12-24T15:06:21.220598+00:00",
   "total": 256,
   "counts": {
     "cardinals": 107,
@@ -60,14 +60,7 @@
       "statSeason": "2026",
       "statLine": ".255 AVG · 30 HR · 86 RBI · .806 OPS",
       "profileUrl": "https://www.mlb.com/player/571448",
-      "sortScore": 482.0,
-      "secondaryClubs": [
-        {
-          "team": "Leones de Ponce",
-          "abbr": "PON",
-          "league": "LBPRC"
-        }
-      ]
+      "sortScore": 482.0
     },
     {
       "id": "mlb-502671",
@@ -795,14 +788,7 @@
       "statSeason": "2026",
       "statLine": ".244 AVG · 1 HR · 8 RBI · .577 OPS",
       "profileUrl": "https://www.mlb.com/player/645305",
-      "sortScore": 214.0,
-      "secondaryClubs": [
-        {
-          "team": "Cardenales de Lara",
-          "abbr": "LAR",
-          "league": "LVBP"
-        }
-      ]
+      "sortScore": 214.0
     },
     {
       "id": "mlb-621199",
@@ -1036,14 +1022,7 @@
       "statSeason": "2026",
       "statLine": "15.75 ERA · 0–0 · 4.0 IP · 6 K",
       "profileUrl": "https://www.mlb.com/player/682610",
-      "sortScore": 165.5,
-      "secondaryClubs": [
-        {
-          "team": "Aguilas Cibaenas",
-          "abbr": "AGU",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 165.5
     },
     {
       "id": "mlb-676831",
@@ -1147,14 +1126,7 @@
       "statSeason": "2026",
       "statLine": ".281 AVG · 4 HR · 43 RBI · .699 OPS",
       "profileUrl": "https://www.mlb.com/player/622270",
-      "sortScore": 138.0,
-      "secondaryClubs": [
-        {
-          "team": "Aguilas de Mexicali",
-          "abbr": "MXC",
-          "league": "LMP"
-        }
-      ]
+      "sortScore": 138.0
     },
     {
       "id": "mlb-650893",
@@ -1391,6 +1363,32 @@
       "sortScore": 109.8
     },
     {
+      "id": "mlb-672911",
+      "name": "Jesus Cruz",
+      "initials": "JC",
+      "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/672911/headshot/67/current",
+      "formerTeamKey": "cardinals",
+      "formerTeam": "St. Louis Cardinals",
+      "formerTeamShort": "Cardinals",
+      "formerLeague": "MLB",
+      "teamClass": "team-cardinals",
+      "stlTenure": "2020",
+      "stlLastYear": 2020,
+      "stlSeasons": 1,
+      "currentTeam": "Aguilas de Mexicali",
+      "currentTeamAbbr": "MXC",
+      "currentLeague": "LMP",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "P",
+      "jersey": "49",
+      "age": 31,
+      "statSeason": "2026",
+      "statLine": "1.13 ERA · 2–0 · 11 SV · 32.0 IP · 36 K",
+      "profileUrl": "https://www.mlb.com/player/672911",
+      "sortScore": 108.0
+    },
+    {
       "id": "mlb-606930",
       "name": "Jacob Barnes",
       "initials": "JB",
@@ -1415,32 +1413,6 @@
       "statLine": "1.94 ERA · 3–2 · 51.0 IP · 45 K",
       "profileUrl": "https://www.mlb.com/player/606930",
       "sortScore": 107.2
-    },
-    {
-      "id": "mlb-672911",
-      "name": "Jesus Cruz",
-      "initials": "JC",
-      "headshot": "https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/672911/headshot/67/current",
-      "formerTeamKey": "cardinals",
-      "formerTeam": "St. Louis Cardinals",
-      "formerTeamShort": "Cardinals",
-      "formerLeague": "MLB",
-      "teamClass": "team-cardinals",
-      "stlTenure": "2020",
-      "stlLastYear": 2020,
-      "stlSeasons": 1,
-      "currentTeam": "Aguilas de Mexicali",
-      "currentTeamAbbr": "MXC",
-      "currentLeague": "LMP",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "P",
-      "jersey": "49",
-      "age": 31,
-      "statSeason": "2026",
-      "statLine": "0.87 ERA · 2–0 · 11 SV · 31.0 IP · 36 K",
-      "profileUrl": "https://www.mlb.com/player/672911",
-      "sortScore": 107.0
     },
     {
       "id": "mlb-591971",
@@ -1568,9 +1540,9 @@
       "jersey": "36",
       "age": 28,
       "statSeason": "2026",
-      "statLine": ".243 AVG · 3 HR · 15 RBI · .763 OPS",
+      "statLine": ".260 AVG · 3 HR · 15 RBI · .793 OPS",
       "profileUrl": "https://www.mlb.com/player/660766",
-      "sortScore": 95.0
+      "sortScore": 96.0
     },
     {
       "id": "mlb-668663",
@@ -1620,9 +1592,9 @@
       "jersey": "53",
       "age": 31,
       "statSeason": "2026",
-      "statLine": "5.49 ERA · 0–1 · 19.2 IP · 18 K",
+      "statLine": "6.20 ERA · 0–2 · 20.1 IP · 18 K",
       "profileUrl": "https://www.mlb.com/player/641995",
-      "sortScore": 92.7
+      "sortScore": 93.6
     },
     {
       "id": "mlb-702795",
@@ -1750,9 +1722,9 @@
       "jersey": "19",
       "age": 32,
       "statSeason": "2026",
-      "statLine": ".301 AVG · 5 HR · 14 RBI · .878 OPS",
+      "statLine": ".301 AVG · 5 HR · 14 RBI · .884 OPS",
       "profileUrl": "https://www.mlb.com/player/602104",
-      "sortScore": 85.0
+      "sortScore": 86.0
     },
     {
       "id": "mlb-645307",
@@ -2246,14 +2218,7 @@
       "statSeason": "2026",
       "statLine": ".203 AVG · 8 HR · 29 RBI · .613 OPS",
       "profileUrl": "https://www.mlb.com/player/542303",
-      "sortScore": 224.0,
-      "secondaryClubs": [
-        {
-          "team": "Gigantes del Cibao",
-          "abbr": "GIG",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 224.0
     },
     {
       "id": "mlb-667463",
@@ -2461,14 +2426,7 @@
       "statSeason": "2026",
       "statLine": ".250 AVG · 1 HR · 7 RBI · .575 OPS",
       "profileUrl": "https://www.mlb.com/player/650968",
-      "sortScore": 170.0,
-      "secondaryClubs": [
-        {
-          "team": "Aguilas del Zulia",
-          "abbr": "ZUL",
-          "league": "LVBP"
-        }
-      ]
+      "sortScore": 170.0
     },
     {
       "id": "mlb-500779",
@@ -2494,14 +2452,7 @@
       "statSeason": "2026",
       "statLine": "5.44 ERA · 2–3 · 48.0 IP · 25 K",
       "profileUrl": "https://www.mlb.com/player/500779",
-      "sortScore": 164.2,
-      "secondaryClubs": [
-        {
-          "team": "Tigres del Licey",
-          "abbr": "LIC",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 164.2
     },
     {
       "id": "mlb-656756",
@@ -2631,14 +2582,7 @@
       "statSeason": "2026",
       "statLine": ".200 AVG · 0 HR · 0 RBI · .400 OPS",
       "profileUrl": "https://www.mlb.com/player/663609",
-      "sortScore": 153.0,
-      "secondaryClubs": [
-        {
-          "team": "Gigantes del Cibao",
-          "abbr": "GIG",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 153.0
     },
     {
       "id": "mlb-672279",
@@ -2716,14 +2660,7 @@
       "statSeason": "2026",
       "statLine": "9.00 ERA · 0–1 · 15.0 IP · 6 K",
       "profileUrl": "https://www.mlb.com/player/472610",
-      "sortScore": 130.5,
-      "secondaryClubs": [
-        {
-          "team": "Estrellas Orientales",
-          "abbr": "EST",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 130.5
     },
     {
       "id": "mlb-701552",
@@ -2749,14 +2686,7 @@
       "statSeason": "2026",
       "statLine": "9.64 ERA · 0–0 · 9.1 IP · 3 K",
       "profileUrl": "https://www.mlb.com/player/701552",
-      "sortScore": 119.8,
-      "secondaryClubs": [
-        {
-          "team": "Navegantes del Magallanes",
-          "abbr": "MAG",
-          "league": "LVBP"
-        }
-      ]
+      "sortScore": 119.8
     },
     {
       "id": "mlb-675919",
@@ -2808,14 +2738,7 @@
       "statSeason": "2026",
       "statLine": ".167 AVG · 0 HR · 0 RBI · .334 OPS",
       "profileUrl": "https://www.mlb.com/player/676480",
-      "sortScore": 112.0,
-      "secondaryClubs": [
-        {
-          "team": "Tigres del Licey",
-          "abbr": "LIC",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 112.0
     },
     {
       "id": "mlb-670871",
@@ -2867,14 +2790,7 @@
       "statSeason": "2026",
       "statLine": "81.00 ERA · 0–1 · 0.1 IP · 0 K",
       "profileUrl": "https://www.mlb.com/player/605156",
-      "sortScore": 110.1,
-      "secondaryClubs": [
-        {
-          "team": "Toros del Este",
-          "abbr": "TOR",
-          "league": "LIDOM"
-        }
-      ]
+      "sortScore": 110.1
     },
     {
       "id": "nhl-8475170",
@@ -3735,6 +3651,32 @@
       "sortScore": 184.2
     },
     {
+      "id": "nhl-8476410",
+      "name": "Josh Leivo",
+      "initials": "JL",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476410.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2022–23",
+      "stlLastYear": 2023,
+      "stlSeasons": 1,
+      "currentTeam": "Avangard Omsk",
+      "currentTeamAbbr": "KHL",
+      "currentLeague": "KHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "L",
+      "jersey": "17",
+      "age": 33,
+      "statSeason": "2026–27",
+      "statLine": "36 GP · 19 G · 16 A · 35 PTS",
+      "profileUrl": "https://www.nhl.com/player/8476410",
+      "sortScore": 181.3
+    },
+    {
       "id": "nhl-8481059",
       "name": "Scott Perunovich",
       "initials": "SP",
@@ -3761,32 +3703,6 @@
       "sortScore": 178.9
     },
     {
-      "id": "nhl-8476410",
-      "name": "Josh Leivo",
-      "initials": "JL",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476410.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2022–23",
-      "stlLastYear": 2023,
-      "stlSeasons": 1,
-      "currentTeam": "Avangard Omsk",
-      "currentTeamAbbr": "KHL",
-      "currentLeague": "KHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "L",
-      "jersey": "17",
-      "age": 33,
-      "statSeason": "2026–27",
-      "statLine": "35 GP · 18 G · 16 A · 34 PTS",
-      "profileUrl": "https://www.nhl.com/player/8476410",
-      "sortScore": 177.8
-    },
-    {
       "id": "nhl-8477482",
       "name": "Zachary Sanford",
       "initials": "ZS",
@@ -3808,9 +3724,9 @@
       "jersey": "12",
       "age": 32,
       "statSeason": "2026–27",
-      "statLine": "32 GP · 5 G · 10 A · 15 PTS",
+      "statLine": "33 GP · 5 G · 11 A · 16 PTS",
       "profileUrl": "https://www.nhl.com/player/8477482",
-      "sortScore": 173.6
+      "sortScore": 177.1
     },
     {
       "id": "nhl-8476285",
@@ -4151,6 +4067,32 @@
       "sortScore": 118.3
     },
     {
+      "id": "nhl-8478373",
+      "name": "Nikita Soshnikov",
+      "initials": "NS",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8478373.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2017–2019",
+      "stlLastYear": 2019,
+      "stlSeasons": 2,
+      "currentTeam": "Traktor Chelyabinsk",
+      "currentTeamAbbr": "KHL",
+      "currentLeague": "KHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "R",
+      "jersey": "41",
+      "age": 33,
+      "statSeason": "2026–27",
+      "statLine": "33 GP · 5 G · 10 A · 15 PTS",
+      "profileUrl": "https://www.nhl.com/player/8478373",
+      "sortScore": 116.5
+    },
+    {
       "id": "nhl-8481715",
       "name": "Hunter Skinner",
       "initials": "HS",
@@ -4201,32 +4143,6 @@
       "statLine": "14 GP · 5–8–1 · .865 SV% · 3.65 GAA",
       "profileUrl": "https://www.nhl.com/player/8477831",
       "sortScore": 113.7
-    },
-    {
-      "id": "nhl-8478373",
-      "name": "Nikita Soshnikov",
-      "initials": "NS",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8478373.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2017–2019",
-      "stlLastYear": 2019,
-      "stlSeasons": 2,
-      "currentTeam": "Traktor Chelyabinsk",
-      "currentTeamAbbr": "KHL",
-      "currentLeague": "KHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "R",
-      "jersey": "41",
-      "age": 33,
-      "statSeason": "2026–27",
-      "statLine": "32 GP · 5 G · 9 A · 14 PTS",
-      "profileUrl": "https://www.nhl.com/player/8478373",
-      "sortScore": 113.0
     },
     {
       "id": "nhl-8480011",
@@ -4307,6 +4223,32 @@
       "sortScore": 107.4
     },
     {
+      "id": "nhl-8477455",
+      "name": "Jacob de la Rose",
+      "initials": "JR",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8477455.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2019–2021",
+      "stlLastYear": 2021,
+      "stlSeasons": 2,
+      "currentTeam": "HC Fribourg-Gottéron",
+      "currentTeamAbbr": "NL",
+      "currentLeague": "Swiss NL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "L",
+      "jersey": "61",
+      "age": 31,
+      "statSeason": "2026–27",
+      "statLine": "24 GP · 4 G · 6 A · 10 PTS",
+      "profileUrl": "https://www.nhl.com/player/8477455",
+      "sortScore": 105.5
+    },
+    {
       "id": "nhl-8475718",
       "name": "Justin Holl",
       "initials": "JH",
@@ -4331,32 +4273,6 @@
       "statLine": "17 GP · 0 G · 6 A · 6 PTS",
       "profileUrl": "https://www.nhl.com/player/8475718",
       "sortScore": 105.2
-    },
-    {
-      "id": "nhl-8477455",
-      "name": "Jacob de la Rose",
-      "initials": "JR",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8477455.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2019–2021",
-      "stlLastYear": 2021,
-      "stlSeasons": 2,
-      "currentTeam": "HC Fribourg-Gottéron",
-      "currentTeamAbbr": "NL",
-      "currentLeague": "Swiss NL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "L",
-      "jersey": "61",
-      "age": 31,
-      "statSeason": "2026–27",
-      "statLine": "23 GP · 4 G · 6 A · 10 PTS",
-      "profileUrl": "https://www.nhl.com/player/8477455",
-      "sortScore": 104.5
     },
     {
       "id": "nhl-8481543",
@@ -4385,6 +4301,32 @@
       "sortScore": 103.8
     },
     {
+      "id": "nhl-8479366",
+      "name": "Logan Brown",
+      "initials": "LB",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8479366.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2021–2023",
+      "stlLastYear": 2023,
+      "stlSeasons": 2,
+      "currentTeam": "HC Ajoie",
+      "currentTeamAbbr": "NL",
+      "currentLeague": "Swiss NL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "C",
+      "jersey": "92",
+      "age": 28,
+      "statSeason": "2026–27",
+      "statLine": "13 GP · 5 G · 5 A · 10 PTS",
+      "profileUrl": "https://www.nhl.com/player/8479366",
+      "sortScore": 102.2
+    },
+    {
       "id": "nhl-8477463",
       "name": "Steven Santini",
       "initials": "SS",
@@ -4409,32 +4351,6 @@
       "statLine": "20 GP · 0 G · 3 A · 3 PTS",
       "profileUrl": "https://www.nhl.com/player/8477463",
       "sortScore": 100.0
-    },
-    {
-      "id": "nhl-8479366",
-      "name": "Logan Brown",
-      "initials": "LB",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8479366.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2021–2023",
-      "stlLastYear": 2023,
-      "stlSeasons": 2,
-      "currentTeam": "HC Ajoie",
-      "currentTeamAbbr": "NL",
-      "currentLeague": "Swiss NL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "C",
-      "jersey": "92",
-      "age": 28,
-      "statSeason": "2026–27",
-      "statLine": "12 GP · 4 G · 5 A · 9 PTS",
-      "profileUrl": "https://www.nhl.com/player/8479366",
-      "sortScore": 98.7
     },
     {
       "id": "nhl-8480041",
@@ -4484,9 +4400,9 @@
       "jersey": "64",
       "age": 33,
       "statSeason": "2026–27",
-      "statLine": "21 GP · 4 G · 4 A · 8 PTS",
+      "statLine": "22 GP · 4 G · 4 A · 8 PTS",
       "profileUrl": "https://www.nhl.com/player/8476855",
-      "sortScore": 95.0
+      "sortScore": 96.0
     },
     {
       "id": "nhl-8480143",
