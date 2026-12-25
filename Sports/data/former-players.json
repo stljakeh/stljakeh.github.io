@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T15:06:21.220598+00:00",
+  "generated_at": "2026-12-25T15:10:40.800898+00:00",
   "total": 256,
   "counts": {
     "cardinals": 107,
@@ -1954,7 +1954,7 @@
       "lastClub": "",
       "position": "P",
       "jersey": "36",
-      "age": 31,
+      "age": 32,
       "statSeason": "2026",
       "statLine": "1.69 ERA · 0–0 · 5.1 IP · 2 K",
       "profileUrl": "https://www.mlb.com/player/622503",
@@ -3365,6 +3365,32 @@
       "sortScore": 229.9
     },
     {
+      "id": "nhl-8476436",
+      "name": "Dmitrij Jaskin",
+      "initials": "DJ",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476436.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2012–2018",
+      "stlLastYear": 2018,
+      "stlSeasons": 6,
+      "currentTeam": "Shanghai Dragons",
+      "currentTeamAbbr": "KHL",
+      "currentLeague": "KHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "R",
+      "jersey": "93",
+      "age": 33,
+      "statSeason": "2026–27",
+      "statLine": "36 GP · 15 G · 9 A · 24 PTS",
+      "profileUrl": "https://www.nhl.com/player/8476436",
+      "sortScore": 229.1
+    },
+    {
       "id": "nhl-8480074",
       "name": "Alexandre Texier",
       "initials": "AT",
@@ -3389,32 +3415,6 @@
       "statLine": "37 GP · 2 G · 5 A · 7 PTS",
       "profileUrl": "https://www.nhl.com/player/8480074",
       "sortScore": 228.2
-    },
-    {
-      "id": "nhl-8476436",
-      "name": "Dmitrij Jaskin",
-      "initials": "DJ",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476436.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2012–2018",
-      "stlLastYear": 2018,
-      "stlSeasons": 6,
-      "currentTeam": "Shanghai Dragons",
-      "currentTeamAbbr": "KHL",
-      "currentLeague": "KHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "R",
-      "jersey": "93",
-      "age": 33,
-      "statSeason": "2026–27",
-      "statLine": "35 GP · 15 G · 8 A · 23 PTS",
-      "profileUrl": "https://www.nhl.com/player/8476436",
-      "sortScore": 225.6
     },
     {
       "id": "nhl-8476889",
@@ -4166,9 +4166,9 @@
       "jersey": "10",
       "age": 27,
       "statSeason": "2026–27",
-      "statLine": "29 GP · 3 G · 8 A · 11 PTS",
+      "statLine": "30 GP · 3 G · 8 A · 11 PTS",
       "profileUrl": "https://www.nhl.com/player/8480011",
-      "sortScore": 112.6
+      "sortScore": 113.6
     },
     {
       "id": "nhl-8478146",
@@ -4296,9 +4296,9 @@
       "jersey": "59",
       "age": 26,
       "statSeason": "2026–27",
-      "statLine": "26 GP · 2 G · 6 A · 8 PTS",
+      "statLine": "27 GP · 2 G · 6 A · 8 PTS",
       "profileUrl": "https://www.nhl.com/player/8481543",
-      "sortScore": 103.8
+      "sortScore": 104.8
     },
     {
       "id": "nhl-8479366",
@@ -4374,9 +4374,9 @@
       "jersey": "53",
       "age": 27,
       "statSeason": "2026–27",
-      "statLine": "32 GP · 1 G · 9 A · 10 PTS",
+      "statLine": "33 GP · 1 G · 9 A · 10 PTS",
       "profileUrl": "https://www.nhl.com/player/8480041",
-      "sortScore": 97.7
+      "sortScore": 98.7
     },
     {
       "id": "nhl-8476855",
