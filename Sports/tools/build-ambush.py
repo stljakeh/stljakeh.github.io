@@ -782,9 +782,16 @@ def main():
 
     dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "ambush.json")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w", encoding="utf-8") as f:
-        json.dump(out, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    tmp = dest + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp, dest)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
     print("wrote", dest, "standings=", len(standings), "roster=", len(roster), "news=", len(news))
     return 0

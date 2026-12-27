@@ -1318,8 +1318,16 @@ def main():
         "entries": deduped,
     }
 
-    with open(OUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+    os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
+    tmp = OUT_PATH + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+        os.replace(tmp, OUT_PATH)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
     size_kb = os.path.getsize(OUT_PATH) / 1024.0
     print("Wrote %s: %d finals + %d upcoming club games across %d clubs / %d mapped players (%.1f KB)" % (

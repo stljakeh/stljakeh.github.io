@@ -178,13 +178,27 @@ def main():
     dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
                         "espn-prefetch.json")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False)
-        f.write("\n")
+    tmp_dest = dest + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp_dest, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp_dest, dest)
+    except Exception:
+        if os.path.exists(tmp_dest):
+            os.remove(tmp_dest)
+        raise
     meta = os.path.join(os.path.dirname(dest), "espn-prefetch-meta.json")
-    with open(meta, "w", encoding="utf-8") as f:
-        json.dump({"generated_at": out["generated_at"]}, f)
-        f.write("\n")
+    tmp_meta = meta + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp_meta, "w", encoding="utf-8") as f:
+            json.dump({"generated_at": out["generated_at"]}, f)
+            f.write("\n")
+        os.replace(tmp_meta, meta)
+    except Exception:
+        if os.path.exists(tmp_meta):
+            os.remove(tmp_meta)
+        raise
     size_kb = os.path.getsize(dest) // 1024
     print("wrote %s (%d KB, %d/%d teams%s)" % (
         dest, size_kb, len(out["teams"]), len(TEAMS),

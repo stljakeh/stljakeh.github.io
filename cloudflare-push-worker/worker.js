@@ -189,6 +189,7 @@ async function sendWebPush(subscription, payloadObj, env, urgency = 'normal') {
   const authHeader = await createVapidHeader(subscription.endpoint, env);
   return fetch(subscription.endpoint, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000),
     headers: {
       'Authorization': authHeader,
       'Content-Encoding': 'aes128gcm',
@@ -210,7 +211,8 @@ function matchAllowedOrigin(origin, env) {
     .map((s) => s.trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '').toLowerCase())
     .filter(Boolean);
   for (const pat of raw) {
-    if (pat === '*' || pat === normOrigin) return origin;
+    if (pat === '*') return '*';
+    if (pat === normOrigin) return origin;
     if (pat.startsWith('https://*.') || pat.startsWith('*.')) {
       const suffix = pat.startsWith('https://*.')
         ? pat.slice('https://*'.length)
@@ -266,7 +268,8 @@ function validateSubscription(sub) {
   const auth = sub.keys && sub.keys.auth;
   if (typeof p256dh !== 'string' || typeof auth !== 'string') return 'Missing subscription keys';
   try {
-    if (b64urlDecode(p256dh).length !== 65) return 'Invalid p256dh key length';
+    const pubBytes = b64urlDecode(p256dh);
+    if (pubBytes.length !== 65 || pubBytes[0] !== 0x04) return 'Invalid p256dh key';
     if (b64urlDecode(auth).length !== 16) return 'Invalid auth key length';
   } catch {
     return 'Malformed subscription keys';
@@ -298,6 +301,7 @@ function scoreText(c) {
 async function fetchTeamEvents(team) {
   const url = `https://site.api.espn.com/apis/site/v2/sports/${team.sport}/${team.league}/teams/${team.id}`;
   const resp = await fetch(url, {
+    signal: AbortSignal.timeout(8000),
     headers: { 'User-Agent': 'stl-ledger-push/1.0' }
   });
   if (!resp.ok) return [];
@@ -308,7 +312,10 @@ async function fetchTeamEvents(team) {
   // Also check recent scoreboard around today for finals
   const sbUrl = `https://site.api.espn.com/apis/site/v2/sports/${team.sport}/${team.league}/scoreboard`;
   try {
-    const sbResp = await fetch(sbUrl, { headers: { 'User-Agent': 'stl-ledger-push/1.0' } });
+    const sbResp = await fetch(sbUrl, {
+      signal: AbortSignal.timeout(8000),
+      headers: { 'User-Agent': 'stl-ledger-push/1.0' }
+    });
     if (sbResp.ok) {
       const sb = await sbResp.json();
       for (const ev of (sb.events || [])) {
@@ -399,9 +406,16 @@ async function runScheduledAlerts(env) {
   const alerts = await collectAlerts(env);
   if (!alerts.length) return;
 
-  const list = await env.SUBSCRIPTIONS.list({ prefix: 'sub:' });
+  const allKeys = [];
+  let cursor;
+  do {
+    const page = await env.SUBSCRIPTIONS.list(cursor ? { prefix: 'sub:', cursor } : { prefix: 'sub:' });
+    if (Array.isArray(page.keys)) allKeys.push(...page.keys);
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+
   const records = [];
-  for (const key of list.keys) {
+  for (const key of allKeys) {
     const raw = await env.SUBSCRIPTIONS.get(key.name);
     if (!raw) continue;
     try {
@@ -452,10 +466,16 @@ export default {
       if (!vapidConfigured(env)) {
         return jsonResp({ error: 'VAPID keys are not configured on this Worker yet.' }, 503, req, env);
       }
+      if (!env.SUBSCRIPTIONS) {
+        return jsonResp({ error: 'Push storage is not configured on this Worker.' }, 500, req, env);
+      }
       let body;
       try {
         body = await req.json();
       } catch {
+        return jsonResp({ error: 'Invalid JSON body' }, 400, req, env);
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return jsonResp({ error: 'Invalid JSON body' }, 400, req, env);
       }
       const err = validateSubscription(body.subscription);
@@ -483,15 +503,21 @@ export default {
     }
 
     if (url.pathname === '/api/push/unsubscribe' && req.method === 'POST') {
+      if (!env.SUBSCRIPTIONS) {
+        return jsonResp({ error: 'Push storage is not configured on this Worker.' }, 500, req, env);
+      }
       let body;
       try {
         body = await req.json();
       } catch {
         return jsonResp({ error: 'Invalid JSON body' }, 400, req, env);
       }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return jsonResp({ error: 'Invalid JSON body' }, 400, req, env);
+      }
       const endpoint = body.endpoint || (body.subscription && body.subscription.endpoint);
-      if (typeof endpoint !== 'string' || !endpoint) {
-        return jsonResp({ error: 'Missing endpoint' }, 400, req, env);
+      if (typeof endpoint !== 'string' || !endpoint || endpoint.length > 1024) {
+        return jsonResp({ error: 'Invalid endpoint' }, 400, req, env);
       }
       const id = await sha256Hex(endpoint);
       await env.SUBSCRIPTIONS.delete(`sub:${id}`);
@@ -503,12 +529,15 @@ export default {
         return jsonResp({ error: 'VAPID keys are not configured on this Worker yet.' }, 503, req, env);
       }
       if (!env.SUBSCRIPTIONS) {
-        return jsonResp({ error: 'SUBSCRIPTIONS KV binding is missing on this Worker.' }, 500, req, env);
+        return jsonResp({ error: 'Push storage is not configured on this Worker.' }, 500, req, env);
       }
       let body;
       try {
         body = await req.json();
       } catch {
+        return jsonResp({ error: 'Invalid JSON body' }, 400, req, env);
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return jsonResp({ error: 'Invalid JSON body' }, 400, req, env);
       }
       const err = validateSubscription(body.subscription);
@@ -537,7 +566,8 @@ export default {
           'high'
         );
       } catch (pushErr) {
-        return jsonResp({ error: `Push delivery error: ${pushErr && pushErr.message ? pushErr.message : 'failed'}` }, 500, req, env);
+        console.error('Push delivery error:', pushErr && pushErr.message ? pushErr.message : pushErr);
+        return jsonResp({ error: 'Push delivery failed' }, 502, req, env);
       }
       if (resp.status === 404 || resp.status === 410) {
         await env.SUBSCRIPTIONS.delete(`sub:${id}`);
@@ -548,8 +578,9 @@ export default {
         try {
           detail = (await resp.text()).replace(/\s+/g, ' ').trim().slice(0, 140);
         } catch {}
+        console.error('Push service rejected request:', resp.status, detail);
         return jsonResp(
-          { error: detail ? `Push service returned HTTP ${resp.status}: ${detail}` : `Push service returned HTTP ${resp.status}` },
+          { error: `Push service returned HTTP ${resp.status}` },
           502,
           req,
           env
@@ -560,7 +591,8 @@ export default {
 
     return jsonResp({ error: 'Not found' }, 404, req, env);
     } catch (unhandled) {
-      return jsonResp({ error: unhandled && unhandled.message ? unhandled.message : 'Unexpected Worker error' }, 500, req, env);
+      console.error('Unhandled Worker error:', unhandled && unhandled.message ? unhandled.message : unhandled);
+      return jsonResp({ error: 'Unexpected Worker error' }, 500, req, env);
     }
   },
 

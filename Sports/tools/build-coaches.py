@@ -563,9 +563,17 @@ def main():
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "coaches": updated,
     }
-    with open(DATA_PATH, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    os.makedirs(os.path.dirname(DATA_PATH), exist_ok=True)
+    tmp = DATA_PATH + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        os.replace(tmp, DATA_PATH)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     print("Wrote %s (%d coaches, %d changes detected)" % (DATA_PATH, len(updated), changes))
     return 0
 

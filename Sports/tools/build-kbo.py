@@ -470,9 +470,16 @@ def main():
                     if standings:
                         out["standings"] = standings
                     out["generated_at"] = now.isoformat()
-                    with open(dest, "w", encoding="utf-8") as f:
-                        json.dump(out, f, indent=2, ensure_ascii=False)
-                        f.write("\n")
+                    tmp = dest + ".%d.tmp" % os.getpid()
+                    try:
+                        with open(tmp, "w", encoding="utf-8") as f:
+                            json.dump(out, f, indent=2, ensure_ascii=False)
+                            f.write("\n")
+                        os.replace(tmp, dest)
+                    except Exception:
+                        if os.path.exists(tmp):
+                            os.remove(tmp)
+                        raise
                     print("kept last-good with refreshed standings")
                     return 0
         except Exception:
@@ -489,9 +496,16 @@ def main():
         out["standings"] = standings
 
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w", encoding="utf-8") as f:
-        json.dump(out, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    tmp = dest + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp, dest)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     print("wrote", dest, "->", last_game_obj["text"])
     return 0
 

@@ -12,41 +12,82 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 const PORT = Number(process.env.PORT) || 3000;
+
+function readJsonWithMtime(filePath) {
+  try {
+    const stat = fs.statSync(filePath);
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    return { mtimeMs: stat.mtimeMs, data };
+  } catch (err) {
+    if (err && err.code !== 'ENOENT') {
+      console.error(`Failed reading JSON ${path.basename(filePath)}:`, err.message || err);
+    }
+    return null;
+  }
+}
+
+function writeJsonAtomic(filePath, data, space = 2) {
+  const dir = path.dirname(filePath);
+  const tmpPath = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${Date.now()}.tmp`);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, space) + '\n', 'utf8');
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {}
+    throw err;
+  }
+}
 
 const COACHES_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'coaches.json');
 const COACHES_CACHE_TTL_MS = 10 * 60 * 1000;
-let coachesCache = { at: 0, payload: null };
+let coachesCache = { at: 0, mtimeMs: 0, payload: null, inflight: null };
 
 const BATTLEHAWKS_LEADERS_PATH = path.join(__dirname, 'Sports', 'data', 'battlehawks-leaders.json');
 const BATTLEHAWKS_CACHE_TTL_MS = 10 * 60 * 1000;
-let battlehawksCache = { at: 0, payload: null };
+let battlehawksCache = { at: 0, mtimeMs: 0, payload: null, inflight: null };
 
 const NPB_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'npb-lastgame.json');
 const NPB_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-npb.py');
 const KBO_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'kbo-lastgame.json');
 const KBO_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-kbo.py');
 const ASIA_CACHE_TTL_MS = 15 * 60 * 1000;
+const ASIA_REFRESH_COOLDOWN_MS = 15 * 1000;
 const asiaCache = {
-  npb: { at: 0, payload: null, inflight: null },
-  kbo: { at: 0, payload: null, inflight: null }
+  npb: { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null },
+  kbo: { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null }
 };
 
 const AMBUSH_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'ambush.json');
 const AMBUSH_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-ambush.py');
 const AMBUSH_IDLE_TTL_MS = 15 * 60 * 1000;
 const AMBUSH_LIVE_TTL_MS = 60 * 1000;
-let ambushCache = { at: 0, payload: null, inflight: null };
+const AMBUSH_REFRESH_COOLDOWN_MS = 15 * 1000;
+let ambushCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null };
 
 const FORMER_PLAYERS_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'former-players.json');
 const FORMER_PLAYERS_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-former-players.py');
 const FORMER_PLAYERS_CACHE_TTL_MS = 60 * 60 * 1000;
-let formerPlayersCache = { at: 0, payload: null, inflight: null };
+const FORMER_PLAYERS_REFRESH_COOLDOWN_MS = 30 * 1000;
+let formerPlayersCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null };
 
 const FORMER_PLAYERS_CAL_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'former-players-calendar.json');
 const FORMER_PLAYERS_CAL_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-former-players-calendar.py');
 const FORMER_PLAYERS_CAL_CACHE_TTL_MS = 10 * 60 * 1000;
-let formerPlayersCalCache = { at: 0, payload: null, inflight: null };
+const FORMER_PLAYERS_CAL_REFRESH_COOLDOWN_MS = 20 * 1000;
+let formerPlayersCalCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null };
+
+const SUBPROCESS_MAX_BUFFER = 8 * 1024 * 1024;
 
 function normalizeName(name) {
   return String(name || '')
@@ -556,7 +597,9 @@ function applyLiveMaslToCoach(coach, ambushData) {
 }
 
 async function buildLiveCoachesPayload() {
-  const raw = JSON.parse(fs.readFileSync(COACHES_DATA_PATH, 'utf8'));
+  const disk = readJsonWithMtime(COACHES_DATA_PATH);
+  if (!disk || !disk.data) throw new Error('Missing coaches baseline JSON');
+  const raw = disk.data;
   const baseCoaches = Array.isArray(raw.coaches) ? raw.coaches : [];
   let changedAny = false;
 
@@ -604,36 +647,56 @@ async function buildLiveCoachesPayload() {
     coaches: updatedCoaches
   };
 
+  let mtimeMs = disk.mtimeMs;
   if (changedAny) {
     try {
-      fs.writeFileSync(
-        COACHES_DATA_PATH,
-        JSON.stringify({ generated_at: payload.checked_at, coaches: updatedCoaches }, null, 2) + '\n',
-        'utf8'
-      );
-    } catch {}
+      writeJsonAtomic(COACHES_DATA_PATH, { generated_at: payload.checked_at, coaches: updatedCoaches }, 2);
+      mtimeMs = fs.statSync(COACHES_DATA_PATH).mtimeMs;
+    } catch (err) {
+      console.error('Failed persisting updated coaches.json:', err && err.message ? err.message : err);
+    }
   }
 
-  return payload;
+  return { payload, mtimeMs };
 }
 
 app.get('/api/coaches', async (req, res) => {
   const forceRefresh = req.query.refresh === '1';
   const now = Date.now();
-  if (!forceRefresh && coachesCache.payload && now - coachesCache.at < COACHES_CACHE_TTL_MS) {
+  let diskMtime = 0;
+  try {
+    diskMtime = fs.statSync(COACHES_DATA_PATH).mtimeMs;
+  } catch {}
+  if (
+    !forceRefresh &&
+    coachesCache.payload &&
+    coachesCache.mtimeMs === diskMtime &&
+    now - coachesCache.at < COACHES_CACHE_TTL_MS
+  ) {
     return res.json(coachesCache.payload);
   }
   try {
-    const payload = await buildLiveCoachesPayload();
-    coachesCache = { at: Date.now(), payload };
+    if (!coachesCache.inflight) {
+      coachesCache.inflight = buildLiveCoachesPayload()
+        .then(({ payload, mtimeMs }) => {
+          coachesCache.at = Date.now();
+          coachesCache.mtimeMs = mtimeMs;
+          coachesCache.payload = payload;
+          return payload;
+        })
+        .finally(() => {
+          coachesCache.inflight = null;
+        });
+    }
+    const payload = await coachesCache.inflight;
     return res.json(payload);
   } catch (err) {
-    try {
-      const fallback = JSON.parse(fs.readFileSync(COACHES_DATA_PATH, 'utf8'));
-      return res.json({ ...fallback, checked_at: new Date().toISOString(), fallback: true });
-    } catch {
-      return res.status(500).json({ error: 'Unable to load coaches data' });
+    console.error('coaches refresh failed:', err && err.message ? err.message : err);
+    const fallback = readJsonWithMtime(COACHES_DATA_PATH);
+    if (fallback && fallback.data) {
+      return res.json({ ...fallback.data, checked_at: new Date().toISOString(), fallback: true });
     }
+    return res.status(500).json({ error: 'Unable to load coaches data' });
   }
 });
 
@@ -693,8 +756,8 @@ async function fetchBattlehawksSeasonPassing(seasonYear) {
   for (let r = headerIdx + 1; r < rows.length; r++) {
     const cells = rows[r];
     if (!cells || cells.length < headers.length) continue;
-    const offset = /^\d+$/.test(cells[0]) && cells.length > headers.length ? 1 : (cells[0] && /^\d+$/.test(cells[0]) ? 1 : 0);
-    const rawPlayer = cells[iPlayer + offset] || cells[iPlayer] || '';
+    const offset = cells.length > headers.length && /^\d+$/.test(cells[0]) ? 1 : 0;
+    const rawPlayer = cells[iPlayer + offset] || '';
     const posMatch = rawPlayer.match(/\s+(QB|RB|WR|TE|FB|K|P|DB|LB|DL|OL)$/i);
     const pos = posMatch ? posMatch[1].toUpperCase() : '';
     const name = rawPlayer.replace(/\s+(QB|RB|WR|TE|FB|K|P|DB|LB|DL|OL)$/i, '').trim();
@@ -711,7 +774,9 @@ async function fetchBattlehawksSeasonPassing(seasonYear) {
 }
 
 async function buildLiveBattlehawksLeaders() {
-  const base = JSON.parse(fs.readFileSync(BATTLEHAWKS_LEADERS_PATH, 'utf8'));
+  const disk = readJsonWithMtime(BATTLEHAWKS_LEADERS_PATH);
+  if (!disk || !disk.data) throw new Error('Missing battlehawks leaders baseline JSON');
+  const base = disk.data;
   const baseSeason = Number(base.baselineThroughSeason) || 2026;
   const maxYear = Math.max(baseSeason + 1, new Date().getFullYear());
 
@@ -768,78 +833,116 @@ async function buildLiveBattlehawksLeaders() {
   );
 
   return {
-    team: base.team || 'St. Louis Battlehawks',
-    category: base.category || 'Battlehawks QB Leaders (Reg Season)',
-    baselineThroughSeason: baseSeason,
-    throughSeason: liveSeasonsMerged.length ? Math.max(...liveSeasonsMerged) : baseSeason,
-    liveSeasonsMerged,
-    checked_at: new Date().toISOString(),
-    leaders
+    mtimeMs: disk.mtimeMs,
+    payload: {
+      team: base.team || 'St. Louis Battlehawks',
+      category: base.category || 'Battlehawks QB Leaders (Reg Season)',
+      baselineThroughSeason: baseSeason,
+      throughSeason: liveSeasonsMerged.length ? Math.max(...liveSeasonsMerged) : baseSeason,
+      liveSeasonsMerged,
+      checked_at: new Date().toISOString(),
+      leaders
+    }
   };
 }
 
 app.get('/api/battlehawks-leaders', async (req, res) => {
   const forceRefresh = req.query.refresh === '1';
   const now = Date.now();
-  if (!forceRefresh && battlehawksCache.payload && now - battlehawksCache.at < BATTLEHAWKS_CACHE_TTL_MS) {
+  let diskMtime = 0;
+  try {
+    diskMtime = fs.statSync(BATTLEHAWKS_LEADERS_PATH).mtimeMs;
+  } catch {}
+  if (
+    !forceRefresh &&
+    battlehawksCache.payload &&
+    battlehawksCache.mtimeMs === diskMtime &&
+    now - battlehawksCache.at < BATTLEHAWKS_CACHE_TTL_MS
+  ) {
     return res.json(battlehawksCache.payload);
   }
   try {
-    const payload = await buildLiveBattlehawksLeaders();
-    battlehawksCache = { at: Date.now(), payload };
+    if (!battlehawksCache.inflight) {
+      battlehawksCache.inflight = buildLiveBattlehawksLeaders()
+        .then(({ payload, mtimeMs }) => {
+          battlehawksCache.at = Date.now();
+          battlehawksCache.mtimeMs = mtimeMs;
+          battlehawksCache.payload = payload;
+          return payload;
+        })
+        .finally(() => {
+          battlehawksCache.inflight = null;
+        });
+    }
+    const payload = await battlehawksCache.inflight;
     return res.json(payload);
   } catch (err) {
-    try {
-      const fallback = JSON.parse(fs.readFileSync(BATTLEHAWKS_LEADERS_PATH, 'utf8'));
-      return res.json({ ...fallback, checked_at: new Date().toISOString(), fallback: true });
-    } catch {
-      return res.status(500).json({ error: 'Unable to load Battlehawks leaders' });
+    console.error('battlehawks-leaders refresh failed:', err && err.message ? err.message : err);
+    const fallback = readJsonWithMtime(BATTLEHAWKS_LEADERS_PATH);
+    if (fallback && fallback.data) {
+      return res.json({ ...fallback.data, checked_at: new Date().toISOString(), fallback: true });
     }
+    return res.status(500).json({ error: 'Unable to load Battlehawks leaders' });
   }
 });
 
 async function getAsiaBaseballPayload(key, scriptPath, dataPath, forceRefresh) {
   const slot = asiaCache[key];
   const now = Date.now();
-  if (!forceRefresh && slot.payload && now - slot.at < ASIA_CACHE_TTL_MS) {
+  let diskMtime = 0;
+  try {
+    diskMtime = fs.statSync(dataPath).mtimeMs;
+  } catch {}
+
+  if (!forceRefresh && slot.payload && slot.mtimeMs === diskMtime && now - slot.at < ASIA_CACHE_TTL_MS) {
     return slot.payload;
   }
-  let diskPayload = null;
+  const disk = readJsonWithMtime(dataPath);
+  const diskPayload = disk ? disk.data : null;
   let diskFresh = false;
-  try {
-    const existing = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-    diskPayload = existing;
-    const genMs = Date.parse(existing.generated_at || '');
+  let genMs = NaN;
+  if (diskPayload) {
+    genMs = Date.parse(diskPayload.generated_at || '');
     if (Number.isFinite(genMs) && now - genMs < ASIA_CACHE_TTL_MS) {
       diskFresh = true;
     }
-  } catch {}
+  }
   if (!forceRefresh && diskFresh && diskPayload) {
-    slot.at = now;
+    slot.at = genMs;
+    slot.mtimeMs = disk.mtimeMs;
     slot.payload = diskPayload;
     return diskPayload;
   }
+  if (forceRefresh && diskPayload && !slot.inflight && now - slot.lastRefreshAt < ASIA_REFRESH_COOLDOWN_MS) {
+    return { ...diskPayload, refreshThrottled: true };
+  }
   if (!slot.inflight) {
+    if (forceRefresh) slot.lastRefreshAt = now;
     slot.inflight = (async () => {
       try {
-        await execFileAsync('python3', [scriptPath], { timeout: 20000 });
-      } catch {}
-      const payload = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-      slot.at = Date.now();
-      slot.payload = payload;
-      return payload;
+        await execFileAsync('python3', [scriptPath], { timeout: 20000, maxBuffer: SUBPROCESS_MAX_BUFFER });
+      } catch (err) {
+        console.error(`${key} rebuild failed:`, err && err.message ? err.message : err);
+      }
+      const fresh = readJsonWithMtime(dataPath);
+      if (!fresh || !fresh.data) throw new Error(`Missing ${key} data after rebuild`);
+      slot.at = Date.parse(fresh.data.generated_at || '') || Date.now();
+      slot.mtimeMs = fresh.mtimeMs;
+      slot.payload = fresh.data;
+      return fresh.data;
     })().finally(() => {
       slot.inflight = null;
     });
   }
   if (!forceRefresh && diskPayload) {
     slot.payload = diskPayload;
-    return diskPayload;
+    slot.mtimeMs = disk.mtimeMs;
+    return { ...diskPayload, refreshing: true };
   }
   if (diskPayload) {
     return Promise.race([
       slot.inflight,
-      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, stale: true }), 4500))
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, refreshing: true, stale: true }), 4500))
     ]);
   }
   return slot.inflight;
@@ -849,7 +952,8 @@ app.get('/api/npb-eagles', async (req, res) => {
   try {
     const payload = await getAsiaBaseballPayload('npb', NPB_SCRIPT_PATH, NPB_DATA_PATH, req.query.refresh === '1');
     return res.json(payload);
-  } catch {
+  } catch (err) {
+    console.error('npb-eagles route error:', err && err.message ? err.message : err);
     return res.status(500).json({ error: 'Unable to load Rakuten Eagles data' });
   }
 });
@@ -858,7 +962,8 @@ app.get('/api/kbo-dinos', async (req, res) => {
   try {
     const payload = await getAsiaBaseballPayload('kbo', KBO_SCRIPT_PATH, KBO_DATA_PATH, req.query.refresh === '1');
     return res.json(payload);
-  } catch {
+  } catch (err) {
+    console.error('kbo-dinos route error:', err && err.message ? err.message : err);
     return res.status(500).json({ error: 'Unable to load NC Dinos data' });
   }
 });
@@ -878,47 +983,66 @@ function ambushCacheTtlMs(payload) {
 
 async function getAmbushPayload(forceRefresh) {
   const now = Date.now();
+  let diskMtime = 0;
+  try {
+    diskMtime = fs.statSync(AMBUSH_DATA_PATH).mtimeMs;
+  } catch {}
   const cachedTtl = ambushCacheTtlMs(ambushCache.payload);
-  if (!forceRefresh && ambushCache.payload && now - ambushCache.at < cachedTtl) {
+  if (
+    !forceRefresh &&
+    ambushCache.payload &&
+    ambushCache.mtimeMs === diskMtime &&
+    now - ambushCache.at < cachedTtl
+  ) {
     return ambushCache.payload;
   }
-  let diskPayload = null;
+  const disk = readJsonWithMtime(AMBUSH_DATA_PATH);
+  const diskPayload = disk ? disk.data : null;
   let diskFresh = false;
-  try {
-    const existing = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
-    diskPayload = existing;
-    const genMs = Date.parse(existing.generated_at || '');
-    const diskTtl = ambushCacheTtlMs(existing);
+  let genMs = NaN;
+  if (diskPayload) {
+    genMs = Date.parse(diskPayload.generated_at || '');
+    const diskTtl = ambushCacheTtlMs(diskPayload);
     if (Number.isFinite(genMs) && now - genMs < diskTtl) {
       diskFresh = true;
     }
-  } catch {}
+  }
   if (!forceRefresh && diskFresh && diskPayload) {
-    ambushCache.at = now;
+    ambushCache.at = genMs;
+    ambushCache.mtimeMs = disk.mtimeMs;
     ambushCache.payload = diskPayload;
     return diskPayload;
   }
+  if (forceRefresh && diskPayload && !ambushCache.inflight && now - ambushCache.lastRefreshAt < AMBUSH_REFRESH_COOLDOWN_MS) {
+    return { ...diskPayload, refreshThrottled: true };
+  }
   if (!ambushCache.inflight) {
+    if (forceRefresh) ambushCache.lastRefreshAt = now;
     ambushCache.inflight = (async () => {
       try {
-        await execFileAsync('python3', [AMBUSH_SCRIPT_PATH], { timeout: 25000 });
-      } catch {}
-      const payload = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
-      ambushCache.at = Date.now();
-      ambushCache.payload = payload;
-      return payload;
+        await execFileAsync('python3', [AMBUSH_SCRIPT_PATH], { timeout: 25000, maxBuffer: SUBPROCESS_MAX_BUFFER });
+      } catch (err) {
+        console.error('ambush rebuild failed:', err && err.message ? err.message : err);
+      }
+      const fresh = readJsonWithMtime(AMBUSH_DATA_PATH);
+      if (!fresh || !fresh.data) throw new Error('Missing ambush data after rebuild');
+      ambushCache.at = Date.parse(fresh.data.generated_at || '') || Date.now();
+      ambushCache.mtimeMs = fresh.mtimeMs;
+      ambushCache.payload = fresh.data;
+      return fresh.data;
     })().finally(() => {
       ambushCache.inflight = null;
     });
   }
   if (!forceRefresh && diskPayload) {
     ambushCache.payload = diskPayload;
-    return diskPayload;
+    ambushCache.mtimeMs = disk.mtimeMs;
+    return { ...diskPayload, refreshing: true };
   }
   if (diskPayload) {
     return Promise.race([
       ambushCache.inflight,
-      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, stale: true }), 4500))
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, refreshing: true, stale: true }), 4500))
     ]);
   }
   return ambushCache.inflight;
@@ -928,58 +1052,76 @@ app.get('/api/ambush', async (req, res) => {
   try {
     const payload = await getAmbushPayload(req.query.refresh === '1');
     return res.json(payload);
-  } catch {
-    try {
-      const fallback = JSON.parse(fs.readFileSync(AMBUSH_DATA_PATH, 'utf8'));
-      return res.json({ ...fallback, fallback: true });
-    } catch {
-      return res.status(500).json({ error: 'Unable to load St. Louis Ambush data' });
+  } catch (err) {
+    console.error('ambush route error:', err && err.message ? err.message : err);
+    const fallback = readJsonWithMtime(AMBUSH_DATA_PATH);
+    if (fallback && fallback.data) {
+      return res.json({ ...fallback.data, fallback: true });
     }
+    return res.status(500).json({ error: 'Unable to load St. Louis Ambush data' });
   }
 });
 
 async function getFormerPlayersPayload(forceRefresh) {
   const now = Date.now();
-  if (!forceRefresh && formerPlayersCache.payload && now - formerPlayersCache.at < FORMER_PLAYERS_CACHE_TTL_MS) {
+  let diskMtime = 0;
+  try {
+    diskMtime = fs.statSync(FORMER_PLAYERS_DATA_PATH).mtimeMs;
+  } catch {}
+  if (
+    !forceRefresh &&
+    formerPlayersCache.payload &&
+    formerPlayersCache.mtimeMs === diskMtime &&
+    now - formerPlayersCache.at < FORMER_PLAYERS_CACHE_TTL_MS
+  ) {
     return formerPlayersCache.payload;
   }
-  let diskPayload = null;
+  const disk = readJsonWithMtime(FORMER_PLAYERS_DATA_PATH);
+  const diskPayload = disk ? disk.data : null;
   let diskFresh = false;
-  try {
-    const existing = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
-    diskPayload = existing;
-    const genMs = Date.parse(existing.generated_at || existing.generatedAt || '');
+  let genMs = NaN;
+  if (diskPayload) {
+    genMs = Date.parse(diskPayload.generated_at || diskPayload.generatedAt || '');
     if (Number.isFinite(genMs) && now - genMs < FORMER_PLAYERS_CACHE_TTL_MS) {
       diskFresh = true;
     }
-  } catch {}
+  }
   if (!forceRefresh && diskFresh && diskPayload) {
-    formerPlayersCache.at = now;
+    formerPlayersCache.at = genMs;
+    formerPlayersCache.mtimeMs = disk.mtimeMs;
     formerPlayersCache.payload = diskPayload;
     return diskPayload;
   }
-  if (!forceRefresh && diskPayload) {
-    formerPlayersCache.at = now;
-    formerPlayersCache.payload = diskPayload;
-    return diskPayload;
+  if (forceRefresh && diskPayload && !formerPlayersCache.inflight && now - formerPlayersCache.lastRefreshAt < FORMER_PLAYERS_REFRESH_COOLDOWN_MS) {
+    return { ...diskPayload, refreshThrottled: true };
   }
   if (!formerPlayersCache.inflight) {
+    if (forceRefresh) formerPlayersCache.lastRefreshAt = now;
     formerPlayersCache.inflight = (async () => {
       try {
-        await execFileAsync('python3', [FORMER_PLAYERS_SCRIPT_PATH], { timeout: 90000 });
-      } catch {}
-      const payload = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
-      formerPlayersCache.at = Date.now();
-      formerPlayersCache.payload = payload;
-      return payload;
+        await execFileAsync('python3', [FORMER_PLAYERS_SCRIPT_PATH], { timeout: 90000, maxBuffer: SUBPROCESS_MAX_BUFFER });
+      } catch (err) {
+        console.error('former-players rebuild failed:', err && err.message ? err.message : err);
+      }
+      const fresh = readJsonWithMtime(FORMER_PLAYERS_DATA_PATH);
+      if (!fresh || !fresh.data) throw new Error('Missing former-players data after rebuild');
+      formerPlayersCache.at = Date.parse(fresh.data.generated_at || fresh.data.generatedAt || '') || Date.now();
+      formerPlayersCache.mtimeMs = fresh.mtimeMs;
+      formerPlayersCache.payload = fresh.data;
+      return fresh.data;
     })().finally(() => {
       formerPlayersCache.inflight = null;
     });
   }
+  if (!forceRefresh && diskPayload) {
+    formerPlayersCache.payload = diskPayload;
+    formerPlayersCache.mtimeMs = disk.mtimeMs;
+    return { ...diskPayload, refreshing: true };
+  }
   if (diskPayload) {
     return Promise.race([
       formerPlayersCache.inflight,
-      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, stale: true }), 6000))
+      new Promise((resolve) => setTimeout(() => resolve({ ...diskPayload, refreshing: true, stale: true }), 6000))
     ]);
   }
   return formerPlayersCache.inflight;
@@ -989,53 +1131,70 @@ app.get('/api/former-players', async (req, res) => {
   try {
     const payload = await getFormerPlayersPayload(req.query.refresh === '1');
     return res.json(payload);
-  } catch {
-    try {
-      const fallback = JSON.parse(fs.readFileSync(FORMER_PLAYERS_DATA_PATH, 'utf8'));
-      return res.json({ ...fallback, fallback: true });
-    } catch {
-      return res.status(500).json({ error: 'Unable to load former St. Louis players data' });
+  } catch (err) {
+    console.error('former-players route error:', err && err.message ? err.message : err);
+    const fallback = readJsonWithMtime(FORMER_PLAYERS_DATA_PATH);
+    if (fallback && fallback.data) {
+      return res.json({ ...fallback.data, fallback: true });
     }
+    return res.status(500).json({ error: 'Unable to load former St. Louis players data' });
   }
 });
 
 async function getFormerPlayersCalendarPayload(forceRefresh) {
   const now = Date.now();
-  if (!forceRefresh && formerPlayersCalCache.payload && now - formerPlayersCalCache.at < FORMER_PLAYERS_CAL_CACHE_TTL_MS) {
+  let diskMtime = 0;
+  try {
+    diskMtime = fs.statSync(FORMER_PLAYERS_CAL_DATA_PATH).mtimeMs;
+  } catch {}
+  if (
+    !forceRefresh &&
+    formerPlayersCalCache.payload &&
+    formerPlayersCalCache.mtimeMs === diskMtime &&
+    now - formerPlayersCalCache.at < FORMER_PLAYERS_CAL_CACHE_TTL_MS
+  ) {
     return formerPlayersCalCache.payload;
   }
-  let diskPayload = null;
+  const disk = readJsonWithMtime(FORMER_PLAYERS_CAL_DATA_PATH);
+  const diskPayload = disk ? disk.data : null;
   let diskFresh = false;
-  try {
-    const existing = JSON.parse(fs.readFileSync(FORMER_PLAYERS_CAL_DATA_PATH, 'utf8'));
-    diskPayload = existing;
-    const genMs = Date.parse(existing.generated_at || '');
+  let genMs = NaN;
+  if (diskPayload) {
+    genMs = Date.parse(diskPayload.generated_at || '');
     if (Number.isFinite(genMs) && now - genMs < FORMER_PLAYERS_CAL_CACHE_TTL_MS) {
       diskFresh = true;
     }
-  } catch {}
+  }
   if (!forceRefresh && diskFresh && diskPayload) {
-    formerPlayersCalCache.at = Date.parse(diskPayload.generated_at || '') || now;
+    formerPlayersCalCache.at = genMs;
+    formerPlayersCalCache.mtimeMs = disk.mtimeMs;
     formerPlayersCalCache.payload = diskPayload;
     return diskPayload;
   }
+  if (forceRefresh && diskPayload && !formerPlayersCalCache.inflight && now - formerPlayersCalCache.lastRefreshAt < FORMER_PLAYERS_CAL_REFRESH_COOLDOWN_MS) {
+    return { ...diskPayload, refreshThrottled: true };
+  }
   if (!formerPlayersCalCache.inflight) {
+    if (forceRefresh) formerPlayersCalCache.lastRefreshAt = now;
     formerPlayersCalCache.inflight = (async () => {
       try {
-        await execFileAsync('python3', [FORMER_PLAYERS_CAL_SCRIPT_PATH], { timeout: 90000 });
+        await execFileAsync('python3', [FORMER_PLAYERS_CAL_SCRIPT_PATH], { timeout: 90000, maxBuffer: SUBPROCESS_MAX_BUFFER });
       } catch (err) {
         console.error('former-players-calendar rebuild failed:', err && err.message ? err.message : err);
       }
-      const payload = JSON.parse(fs.readFileSync(FORMER_PLAYERS_CAL_DATA_PATH, 'utf8'));
-      formerPlayersCalCache.at = Date.now();
-      formerPlayersCalCache.payload = payload;
-      return payload;
+      const fresh = readJsonWithMtime(FORMER_PLAYERS_CAL_DATA_PATH);
+      if (!fresh || !fresh.data) throw new Error('Missing former-players-calendar data after rebuild');
+      formerPlayersCalCache.at = Date.parse(fresh.data.generated_at || '') || Date.now();
+      formerPlayersCalCache.mtimeMs = fresh.mtimeMs;
+      formerPlayersCalCache.payload = fresh.data;
+      return fresh.data;
     })().finally(() => {
       formerPlayersCalCache.inflight = null;
     });
   }
   if (!forceRefresh && diskPayload) {
     formerPlayersCalCache.payload = diskPayload;
+    formerPlayersCalCache.mtimeMs = disk.mtimeMs;
     return { ...diskPayload, refreshing: true };
   }
   if (diskPayload) {
@@ -1052,13 +1211,13 @@ app.get('/api/former-players-calendar', async (req, res) => {
   try {
     const payload = await getFormerPlayersCalendarPayload(req.query.refresh === '1');
     return res.json(payload);
-  } catch {
-    try {
-      const fallback = JSON.parse(fs.readFileSync(FORMER_PLAYERS_CAL_DATA_PATH, 'utf8'));
-      return res.json({ ...fallback, fallback: true });
-    } catch {
-      return res.status(500).json({ error: 'Unable to load former St. Louis players calendar data' });
+  } catch (err) {
+    console.error('former-players-calendar route error:', err && err.message ? err.message : err);
+    const fallback = readJsonWithMtime(FORMER_PLAYERS_CAL_DATA_PATH);
+    if (fallback && fallback.data) {
+      return res.json({ ...fallback.data, fallback: true });
     }
+    return res.status(500).json({ error: 'Unable to load former St. Louis players calendar data' });
   }
 });
 
@@ -1072,7 +1231,6 @@ const quickTeamCache = new Map();
 const FIFA_RANKINGS_TTL_MS = 15 * 60 * 1000;
 let fifaRankingsCache = { at: 0, map: null };
 let fifaRankingsInFlight = null;
-let configuredTeamsCache = null;
 
 function ordinalSuffix(n) {
   const s = ['th', 'st', 'nd', 'rd'];
@@ -1114,20 +1272,34 @@ async function getFifaRankings(forceRefresh) {
   return fifaRankingsInFlight;
 }
 
+const CONFIG_JS_PATH = path.join(__dirname, 'Sports', 'js', 'config.js');
+let configuredTeamsCache = null;
+let configuredTeamsMtimeMs = 0;
+
 function getConfiguredTeams() {
-  if (configuredTeamsCache) return configuredTeamsCache;
+  let mtimeMs = 0;
   try {
-    const src = fs.readFileSync(path.join(__dirname, 'Sports', 'js', 'config.js'), 'utf8');
+    mtimeMs = fs.statSync(CONFIG_JS_PATH).mtimeMs;
+  } catch {}
+  if (configuredTeamsCache && configuredTeamsMtimeMs === mtimeMs) {
+    return configuredTeamsCache;
+  }
+  try {
+    const src = fs.readFileSync(CONFIG_JS_PATH, 'utf8');
     const ctx = { window: {} };
     ctx.window = ctx;
-    vm.runInNewContext(src, ctx);
+    vm.runInNewContext(src, ctx, { timeout: 500 });
     const cfg = ctx.STL && ctx.STL.config;
     configuredTeamsCache = {
       dashboard: Array.isArray(cfg?.TEAMS) ? cfg.TEAMS : [],
       others: Array.isArray(cfg?.OTHER_TEAMS) ? cfg.OTHER_TEAMS : []
     };
-  } catch {
-    configuredTeamsCache = { dashboard: [], others: [] };
+    configuredTeamsMtimeMs = mtimeMs;
+  } catch (err) {
+    console.error('Failed loading Sports/js/config.js:', err && err.message ? err.message : err);
+    if (!configuredTeamsCache) {
+      configuredTeamsCache = { dashboard: [], others: [] };
+    }
   }
   return configuredTeamsCache;
 }
@@ -1286,7 +1458,30 @@ app.get('/api/quick-teams', async (req, res) => {
   });
 });
 
+app.use('/api', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(404).json({ error: 'API endpoint not found' });
+});
+
+app.use('/Sports', (req, res, next) => {
+  let reqPath = req.path || '';
+  try {
+    reqPath = decodeURIComponent(reqPath);
+  } catch {
+    return res.status(400).send('Bad Request');
+  }
+  if (
+    /^\/tools(\/|$)/i.test(reqPath) ||
+    /\.(py|pyc|ps1|sh|tmp|env|bak)$/i.test(reqPath) ||
+    reqPath.split('/').some((seg) => seg.startsWith('.') && seg.length > 0)
+  ) {
+    return res.status(404).send('Not Found');
+  }
+  return next();
+});
+
 app.use('/Sports', express.static(path.join(__dirname, 'Sports'), {
+  dotfiles: 'ignore',
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html') || filePath.includes(`${path.sep}data${path.sep}`)) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -1330,6 +1525,20 @@ app.get('/sw.js', (_req, res) => {
 app.get('/', (_req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.use((err, req, res, _next) => {
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600
+    ? err.status
+    : 500;
+  if (status >= 500) {
+    console.error('Unhandled server error:', err && err.message ? err.message : err);
+  }
+  if (res.headersSent) return;
+  if (req.path && req.path.startsWith('/api')) {
+    return res.status(status).json({ error: status >= 500 ? 'Internal server error' : 'Bad request' });
+  }
+  return res.status(status).send(status >= 500 ? 'Internal Server Error' : 'Bad Request');
 });
 
 app.listen(PORT, '0.0.0.0', () => {

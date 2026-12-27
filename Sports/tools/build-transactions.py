@@ -235,9 +235,16 @@ def main():
     dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
                         "transactions.json")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
+    tmp = dest + ".%d.tmp" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+            f.write("\n")
+        os.replace(tmp, dest)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     print("wrote %s (%d items)" % (dest, len(out["items"])))
     print("by team: " + ", ".join(
         "%s=%d" % (name, sum(1 for x in out["items"] if x["teamId"] == tid))
