@@ -57,6 +57,12 @@ const BATTLEHAWKS_LEADERS_PATH = path.join(__dirname, 'Sports', 'data', 'battleh
 const BATTLEHAWKS_CACHE_TTL_MS = 10 * 60 * 1000;
 let battlehawksCache = { at: 0, mtimeMs: 0, payload: null, inflight: null };
 
+const UFL_CAMP_LIMIT = 64;
+const UFL_COUNTS_TTL_MS = 15 * 60 * 1000;
+const UFL_COUNTS_REFRESH_COOLDOWN_MS = 15 * 1000;
+const UFL_OVERRIDES_PATH = path.join(__dirname, 'Sports', 'data', 'ufl-roster-overrides.json');
+let uflCountsCache = { at: 0, lastRefreshAt: 0, payload: null, inflight: null };
+
 const NPB_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'npb-lastgame.json');
 const NPB_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-npb.py');
 const KBO_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'kbo-lastgame.json');
@@ -894,6 +900,239 @@ app.get('/api/battlehawks-leaders', async (req, res) => {
       return res.json({ ...fallback.data, checked_at: new Date().toISOString(), fallback: true });
     }
     return res.status(500).json({ error: 'Unable to load Battlehawks leaders' });
+  }
+});
+
+async function fetchLiveUflRosterCounts() {
+  const hdrs = { 'User-Agent': 'STLSportsLedger/1.0 (https://stljakeh.github.io)', Accept: 'application/json' };
+  const [teamsResp, rostersResp] = await Promise.all([
+    fetch('https://www.theufl.com/api/teams?per_page=50', { headers: hdrs, signal: AbortSignal.timeout(12000) }),
+    fetch('https://www.theufl.com/api/rosters?include=season&per_page=200', { headers: hdrs, signal: AbortSignal.timeout(12000) })
+  ]);
+  if (!teamsResp.ok || !rostersResp.ok) {
+    throw new Error(`UFL API error: teams=${teamsResp.status} rosters=${rostersResp.status}`);
+  }
+  const teamsJson = await teamsResp.json();
+  const rostersJson = await rostersResp.json();
+  const teamsRaw = Array.isArray(teamsJson.data) ? teamsJson.data : [];
+  const rostersRaw = Array.isArray(rostersJson.data) ? rostersJson.data : [];
+
+  const activeTeams = new Map();
+  for (const t of teamsRaw) {
+    if (t && !t.hide_in_dropdown && t.id != null) {
+      activeTeams.set(String(t.id), {
+        id: String(t.id),
+        name: String(t.name || '').trim(),
+        slug: String(t.slug || '').trim(),
+        color: /^#[0-9a-fA-F]{6}$/.test(t.color || '') ? t.color : '#00529B'
+      });
+    }
+  }
+
+  // Pick the latest regular-season year present among active teams
+  const regRosters = rostersRaw.filter((r) => {
+    const s = r && r.season;
+    if (!s || !activeTeams.has(String(r.team_id))) return false;
+    const title = String(s.title || '').toLowerCase();
+    return s.year && !title.includes('postseason') && s.sr_type !== 'PST';
+  });
+  const seasonYear = regRosters.reduce((mx, r) => Math.max(mx, Number(r.season.year) || 0), 0);
+  if (!seasonYear) throw new Error('No active UFL season rosters found');
+
+  const latestByTeam = new Map();
+  for (const r of regRosters) {
+    if (Number(r.season.year) !== seasonYear) continue;
+    const tid = String(r.team_id);
+    if (!latestByTeam.has(tid) || Number(r.id) > Number(latestByTeam.get(tid).id)) {
+      latestByTeam.set(tid, r);
+    }
+  }
+
+  const rows = await Promise.all(
+    Array.from(activeTeams.values()).map(async (team) => {
+      const r = latestByTeam.get(team.id);
+      if (!r) return null;
+      const resp = await fetch(
+        `https://www.theufl.com/api/rosters/${encodeURIComponent(r.id)}?include=visiblePlayerRosters.player`,
+        { headers: hdrs, signal: AbortSignal.timeout(12000) }
+      );
+      if (!resp.ok) throw new Error(`UFL roster ${r.id} HTTP ${resp.status}`);
+      const json = await resp.json();
+      const body = json && json.data ? json.data : json;
+      const players = Array.isArray(body.visible_player_rosters)
+        ? body.visible_player_rosters
+        : Array.isArray(body.visiblePlayerRosters)
+          ? body.visiblePlayerRosters
+          : [];
+      const count = players.length;
+      const parts = team.name.split(/\s+/);
+      const shortName = parts.length > 1 ? parts[parts.length - 1] : team.name;
+      return {
+        id: team.id,
+        name: team.name,
+        shortName,
+        slug: team.slug,
+        color: team.color,
+        isBattlehawks: team.id === '1',
+        count,
+        limit: UFL_CAMP_LIMIT,
+        available: Math.max(0, UFL_CAMP_LIMIT - count),
+        rosterId: String(r.id)
+      };
+    })
+  );
+
+  const teams = rows
+    .filter(Boolean)
+    .sort((a, b) => b.count - a.count || a.shortName.localeCompare(b.shortName));
+
+  return {
+    season: seasonYear,
+    limit: UFL_CAMP_LIMIT,
+    source: 'theufl.com',
+    updated_at: new Date().toISOString(),
+    teams
+  };
+}
+
+function readUflOverrides() {
+  const disk = readJsonWithMtime(UFL_OVERRIDES_PATH);
+  const raw = disk && disk.data && typeof disk.data === 'object' && !Array.isArray(disk.data)
+    ? disk.data
+    : {};
+  const clean = {};
+  for (const [teamId, entry] of Object.entries(raw)) {
+    if (!/^\d{1,5}$/.test(teamId) || !entry || typeof entry !== 'object') continue;
+    const cnt = Number(entry.count);
+    if (!Number.isInteger(cnt) || cnt < 0 || cnt > 99) continue;
+    clean[teamId] = {
+      count: cnt,
+      note: typeof entry.note === 'string' ? entry.note.trim().slice(0, 80) : '',
+      updated_at: typeof entry.updated_at === 'string' ? entry.updated_at : ''
+    };
+  }
+  return clean;
+}
+
+function applyUflOverrides(basePayload) {
+  const overrides = readUflOverrides();
+  const limit = basePayload.limit || UFL_CAMP_LIMIT;
+  let overrideCountTotal = 0;
+  const teams = (basePayload.teams || []).map((t) => {
+    const liveCount = typeof t.liveCount === 'number' ? t.liveCount : t.count;
+    const ov = overrides[String(t.id)] || null;
+    const isOverridden = !!ov;
+    if (isOverridden) overrideCountTotal++;
+    const effective = isOverridden ? ov.count : liveCount;
+    return {
+      ...t,
+      liveCount,
+      count: effective,
+      available: Math.max(0, limit - effective),
+      isOverridden,
+      overrideCount: isOverridden ? ov.count : null,
+      overrideNote: isOverridden ? ov.note : '',
+      overrideUpdatedAt: isOverridden ? ov.updated_at : ''
+    };
+  }).sort((a, b) => b.count - a.count || a.shortName.localeCompare(b.shortName));
+  return {
+    ...basePayload,
+    overrideTotal: overrideCountTotal,
+    teams
+  };
+}
+
+app.get('/api/ufl-roster-counts', async (req, res) => {
+  const forceRefresh = req.query.refresh === '1';
+  const now = Date.now();
+  if (!forceRefresh && uflCountsCache.payload && now - uflCountsCache.at < UFL_COUNTS_TTL_MS) {
+    return res.json(applyUflOverrides(uflCountsCache.payload));
+  }
+  if (
+    forceRefresh &&
+    uflCountsCache.payload &&
+    !uflCountsCache.inflight &&
+    now - uflCountsCache.lastRefreshAt < UFL_COUNTS_REFRESH_COOLDOWN_MS
+  ) {
+    return res.json({ ...applyUflOverrides(uflCountsCache.payload), refreshThrottled: true });
+  }
+  try {
+    if (!uflCountsCache.inflight) {
+      if (forceRefresh) uflCountsCache.lastRefreshAt = now;
+      uflCountsCache.inflight = fetchLiveUflRosterCounts()
+        .then((payload) => {
+          uflCountsCache.at = Date.now();
+          uflCountsCache.payload = payload;
+          return payload;
+        })
+        .finally(() => {
+          uflCountsCache.inflight = null;
+        });
+    }
+    const payload = await uflCountsCache.inflight;
+    return res.json(applyUflOverrides(payload));
+  } catch (err) {
+    console.error('ufl-roster-counts failed:', err && err.message ? err.message : err);
+    if (uflCountsCache.payload) {
+      return res.json({ ...applyUflOverrides(uflCountsCache.payload), stale: true });
+    }
+    return res.status(502).json({ error: 'Unable to load live UFL roster counts' });
+  }
+});
+
+app.post('/api/ufl-roster-counts/override', express.json({ limit: '16kb' }), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : null;
+    if (!body) return res.status(400).json({ error: 'Invalid JSON body' });
+    const updates = Array.isArray(body.overrides) ? body.overrides : [body];
+    if (!updates.length || updates.length > 20) {
+      return res.status(400).json({ error: 'Expected 1 to 20 override entries' });
+    }
+    const current = readUflOverrides();
+    const nowIso = new Date().toISOString();
+    for (const item of updates) {
+      if (!item || typeof item !== 'object') {
+        return res.status(400).json({ error: 'Invalid override entry' });
+      }
+      const teamId = String(item.teamId == null ? '' : item.teamId).trim();
+      if (!/^\d{1,5}$/.test(teamId)) {
+        return res.status(400).json({ error: 'Invalid teamId' });
+      }
+      if (item.count === null || item.count === '' || item.count === undefined) {
+        delete current[teamId];
+        continue;
+      }
+      const cnt = Number(item.count);
+      if (!Number.isInteger(cnt) || cnt < 0 || cnt > 99) {
+        return res.status(400).json({ error: 'Count must be an integer between 0 and 99' });
+      }
+      const note = typeof item.note === 'string' ? item.note.trim().slice(0, 80) : '';
+      current[teamId] = { count: cnt, note, updated_at: nowIso };
+    }
+    writeJsonAtomic(UFL_OVERRIDES_PATH, current, 2);
+
+    if (!uflCountsCache.payload) {
+      uflCountsCache.payload = await fetchLiveUflRosterCounts();
+      uflCountsCache.at = Date.now();
+    }
+    return res.json(applyUflOverrides(uflCountsCache.payload));
+  } catch (err) {
+    console.error('ufl-roster-counts override failed:', err && err.message ? err.message : err);
+    return res.status(500).json({ error: 'Unable to save UFL roster count override' });
+  }
+});
+
+app.delete('/api/ufl-roster-counts/overrides', async (req, res) => {
+  try {
+    writeJsonAtomic(UFL_OVERRIDES_PATH, {}, 2);
+    if (!uflCountsCache.payload) {
+      uflCountsCache.payload = await fetchLiveUflRosterCounts();
+      uflCountsCache.at = Date.now();
+    }
+    return res.json(applyUflOverrides(uflCountsCache.payload));
+  } catch (err) {
+    console.error('ufl-roster-counts clear failed:', err && err.message ? err.message : err);
+    return res.status(500).json({ error: 'Unable to clear UFL roster overrides' });
   }
 });
 

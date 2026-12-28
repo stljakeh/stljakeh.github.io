@@ -580,6 +580,221 @@ html[data-theme="dark"] .pc-avatar.has-flag.is-fallback::after {
     transition: none !important;
   }
 }
+
+.ufl-counts-card {
+  margin: 14px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-soft, rgba(0, 82, 155, 0.035));
+}
+.ufl-counts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.ufl-counts-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #00529B;
+}
+html[data-theme="dark"] .ufl-counts-title { color: #5a9eff; }
+.ufl-counts-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-right: auto;
+}
+.ufl-counts-refresh {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ufl-counts-refresh:hover { border-color: #00529B; color: #00529B; }
+html[data-theme="dark"] .ufl-counts-refresh:hover { border-color: #5a9eff; color: #5a9eff; }
+.ufl-counts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+@media (max-width: 640px) {
+  .ufl-counts-grid { grid-template-columns: 1fr; }
+}
+.ufl-count-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.ufl-count-row.is-bh {
+  background: rgba(0, 82, 155, 0.08);
+  outline: 1px solid rgba(0, 82, 155, 0.28);
+}
+html[data-theme="dark"] .ufl-count-row.is-bh {
+  background: rgba(90, 158, 255, 0.12);
+  outline-color: rgba(90, 158, 255, 0.35);
+}
+.ufl-count-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+.ufl-count-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+.ufl-count-nums {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ufl-count-nums strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+.ufl-count-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.ufl-count-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ufl-bar, #00529B);
+  transition: width 0.25s ease;
+}
+.ufl-count-row[data-ufl-slug="louisville"] { --ufl-bar: #1e7a34; }
+html[data-theme="dark"] .ufl-count-row[data-ufl-slug="louisville"] { --ufl-bar: #97d700; }
+.ufl-count-row[data-ufl-slug="colorado"] { --ufl-bar: #9e4f1d; }
+html[data-theme="dark"] .ufl-count-row[data-ufl-slug="colorado"] { --ufl-bar: #c96f32; }
+.ufl-count-row[data-ufl-slug="columbus"] { --ufl-bar: #0c2340; }
+html[data-theme="dark"] .ufl-count-row[data-ufl-slug="columbus"] { --ufl-bar: #4f86d6; }
+.ufl-count-row[data-ufl-slug="st-louis"] { --ufl-bar: #002677; }
+html[data-theme="dark"] .ufl-count-row[data-ufl-slug="st-louis"] { --ufl-bar: #5a9eff; }
+.ufl-counts-foot {
+  margin-top: 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.ufl-counts-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ufl-counts-refresh.is-primary {
+  background: #00529B;
+  border-color: #00529B;
+  color: #fff;
+}
+.ufl-counts-refresh.is-primary:hover { background: #003e75; border-color: #003e75; color: #fff; }
+html[data-theme="dark"] .ufl-counts-refresh.is-primary { background: #5a9eff; border-color: #5a9eff; color: #0c1420; }
+.ufl-count-meta {
+  font-size: 0.71rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ufl-ov-tag {
+  font-weight: 700;
+  color: #9a5f00;
+}
+html[data-theme="dark"] .ufl-ov-tag { color: #f6c453; }
+.ufl-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+@media (max-width: 640px) {
+  .ufl-edit-grid { grid-template-columns: 1fr; }
+}
+.ufl-edit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card, transparent);
+}
+.ufl-edit-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+.ufl-edit-hint {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ufl-edit-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ufl-edit-num {
+  width: 64px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.ufl-edit-note {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+.ufl-edit-clear {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.ufl-edit-clear:hover { color: var(--ink); text-decoration: underline; }
+.ufl-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ufl-edit-msg {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-left: auto;
+}
+.ufl-edit-msg.is-err { color: #b51f37; }
+html[data-theme="dark"] .ufl-edit-msg.is-err { color: #ff7a8f; }
 </style>
 <link rel="stylesheet" href="css/nav.css?v=20261205e">
 </head>
@@ -602,6 +817,7 @@ html[data-theme="dark"] .pc-avatar.has-flag.is-fallback::after {
       <a href="others.html">Others</a>
       <a href="coaches.html">Coaches</a>
       <a href="former-players.html">Former Players</a>
+      <a href="almanac.html">Almanac</a>
       <a href="news.html">News</a>
       <a href="standings.html">Standings</a>
       <a class="current" href="rosters.html">Rosters</a>
@@ -1247,9 +1463,176 @@ function filterRosterGroups(team, rawGroups) {
   return groups;
 }
 
+function renderUflCountsInner(data, errMsg) {
+  if (errMsg && !data) {
+    return '<div class="ufl-counts-head">' +
+        '<h3 class="ufl-counts-title">UFL Camp Roster Counts</h3>' +
+        '<span class="ufl-counts-sub">64 camp spots per team</span>' +
+        '<button class="ufl-counts-refresh" type="button" data-ufl-counts-refresh="1">Retry</button>' +
+      '</div>' +
+      '<div class="ufl-counts-foot">Live counts temporarily unavailable.</div>';
+  }
+  if (!data || !Array.isArray(data.teams) || !data.teams.length) {
+    return '<div class="ufl-counts-head">' +
+        '<h3 class="ufl-counts-title">UFL Camp Roster Counts</h3>' +
+        '<span class="ufl-counts-sub">Each camp roster has 64 spots &middot; Loading live counts&hellip;</span>' +
+      '</div>';
+  }
+  var limit = data.limit || 64;
+  var editing = !!window._uflCountsEditing;
+  var hasOverrides = data.teams.some(function(t) { return t.isOverridden; });
+
+  if (editing) {
+    var editRows = data.teams.map(function(t) {
+      var live = typeof t.liveCount === 'number' ? t.liveCount : t.count;
+      var hint = 'live: ' + live;
+      if (t.isBattlehawks && typeof window._bhTableCount === 'number' && window._bhTableCount !== live) {
+        hint += ' · table: ' + window._bhTableCount;
+      }
+      var val = t.isOverridden ? String(t.overrideCount) : '';
+      var noteVal = t.isOverridden ? (t.overrideNote || '') : '';
+      return '<div class="ufl-edit-row" data-ufl-edit-team="' + esc(t.id) + '">' +
+        '<div class="ufl-edit-top">' +
+          '<span class="ufl-count-name">' + esc(t.shortName || t.name) + '</span>' +
+          '<span class="ufl-edit-hint">' + esc(hint) + '</span>' +
+        '</div>' +
+        '<div class="ufl-edit-inputs">' +
+          '<input class="ufl-edit-num" type="number" min="0" max="99" step="1" placeholder="' + esc(live) + '" value="' + esc(val) + '" aria-label="' + esc(t.name) + ' count override">' +
+          '<input class="ufl-edit-note" type="text" maxlength="80" placeholder="Note (e.g. 2 retired, 1 released)" value="' + esc(noteVal) + '" aria-label="' + esc(t.name) + ' note">' +
+          '<button class="ufl-edit-clear" type="button" data-ufl-clear-row="' + esc(t.id) + '" title="Use live count">Live</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="ufl-counts-head">' +
+        '<h3 class="ufl-counts-title">' + esc(data.season || '') + ' UFL Camp Overrides</h3>' +
+        '<span class="ufl-counts-sub">Leave blank to use live theufl.com count</span>' +
+      '</div>' +
+      '<div class="ufl-edit-grid">' + editRows + '</div>' +
+      '<div class="ufl-edit-bar">' +
+        '<button class="ufl-counts-refresh is-primary" type="button" data-ufl-save-all="1">Save overrides</button>' +
+        '<button class="ufl-counts-refresh" type="button" data-ufl-edit-toggle="0">Cancel</button>' +
+        (hasOverrides ? '<button class="ufl-counts-refresh" type="button" data-ufl-reset-all="1">Reset all to live</button>' : '') +
+        '<span class="ufl-edit-msg" id="uflEditMsg"></span>' +
+      '</div>';
+  }
+
+  var rowsHtml = data.teams.map(function(t) {
+    var pct = Math.min(100, Math.round((t.count / limit) * 100));
+    var slug = String(t.slug || '').toLowerCase();
+    var hasCssColor = /^(louisville|colorado|columbus|st-louis)$/.test(slug);
+    var fillColor = t.color || '#00529B';
+    var metaHtml = '';
+    if (t.isOverridden) {
+      metaHtml = '<div class="ufl-count-meta">' +
+        '<span class="ufl-ov-tag">Manual</span>' +
+        '<span>live: ' + esc(t.liveCount) + '</span>' +
+        (t.overrideNote ? '<span>&middot; ' + esc(t.overrideNote) + '</span>' : '') +
+      '</div>';
+    }
+    return '<div class="ufl-count-row' + (t.isBattlehawks ? ' is-bh' : '') + '" data-ufl-slug="' + esc(slug) + '">' +
+      '<div class="ufl-count-top">' +
+        '<span class="ufl-count-name">' + esc(t.shortName || t.name) + '</span>' +
+        '<span class="ufl-count-nums"><strong>' + esc(t.count) + '</strong> / ' + esc(limit) + ' &middot; ' + esc(t.available) + ' open</span>' +
+      '</div>' +
+      '<div class="ufl-count-track" aria-hidden="true">' +
+        '<div class="ufl-count-fill" style="width:' + pct + '%;' + (hasCssColor ? '' : ('background:' + esc(fillColor) + ';')) + '"></div>' +
+      '</div>' +
+      metaHtml +
+    '</div>';
+  }).join('');
+  var ts = '';
+  if (data.updated_at) {
+    var d = new Date(data.updated_at);
+    if (!isNaN(d.getTime())) {
+      ts = 'Updated ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+  }
+  var ovFoot = hasOverrides ? ' &middot; ' + data.teams.filter(function(t) { return t.isOverridden; }).length + ' manual override(s)' : '';
+  return '<div class="ufl-counts-head">' +
+      '<h3 class="ufl-counts-title">' + esc(data.season || '') + ' UFL Camp Roster Counts</h3>' +
+      '<span class="ufl-counts-sub">Each camp roster has ' + esc(limit) + ' spots</span>' +
+      '<div class="ufl-counts-actions">' +
+        '<button class="ufl-counts-refresh" type="button" data-ufl-edit-toggle="1">Edit counts</button>' +
+        '<button class="ufl-counts-refresh" type="button" data-ufl-counts-refresh="1">Refresh</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="ufl-counts-grid">' + rowsHtml + '</div>' +
+    '<div class="ufl-counts-foot">Live from ' + esc(data.source || 'theufl.com') + (ts ? ' &middot; ' + esc(ts) : '') + ovFoot + (data.stale ? ' (cached)' : '') + '</div>';
+}
+
+async function saveUflOverrides(overridesPayload) {
+  var msgEl = document.getElementById('uflEditMsg');
+  if (msgEl) { msgEl.className = 'ufl-edit-msg'; msgEl.textContent = 'Saving…'; }
+  try {
+    var resp = await fetch('/api/ufl-roster-counts/override', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ overrides: overridesPayload })
+    });
+    var json = await resp.json();
+    if (!resp.ok) throw new Error(json && json.error ? json.error : ('HTTP ' + resp.status));
+    window._uflCountsData = json;
+    window._uflCountsAt = Date.now();
+    window._uflCountsEditing = false;
+    var box = document.getElementById('uflCampCountsBox');
+    if (box) box.innerHTML = renderUflCountsInner(json);
+  } catch (e) {
+    if (msgEl) { msgEl.className = 'ufl-edit-msg is-err'; msgEl.textContent = e.message || 'Save failed'; }
+  }
+}
+
+async function resetAllUflOverrides() {
+  var msgEl = document.getElementById('uflEditMsg');
+  if (msgEl) { msgEl.className = 'ufl-edit-msg'; msgEl.textContent = 'Resetting…'; }
+  try {
+    var resp = await fetch('/api/ufl-roster-counts/overrides', { method: 'DELETE' });
+    var json = await resp.json();
+    if (!resp.ok) throw new Error(json && json.error ? json.error : ('HTTP ' + resp.status));
+    window._uflCountsData = json;
+    window._uflCountsAt = Date.now();
+    window._uflCountsEditing = false;
+    var box = document.getElementById('uflCampCountsBox');
+    if (box) box.innerHTML = renderUflCountsInner(json);
+  } catch (e) {
+    if (msgEl) { msgEl.className = 'ufl-edit-msg is-err'; msgEl.textContent = e.message || 'Reset failed'; }
+  }
+}
+
+async function loadUflCampCounts(force) {
+  var box = document.getElementById('uflCampCountsBox');
+  if (window._uflCountsInflight) return;
+  if (!force && window._uflCountsData && (Date.now() - (window._uflCountsAt || 0) < 5 * 60 * 1000)) {
+    if (box) box.innerHTML = renderUflCountsInner(window._uflCountsData);
+    return;
+  }
+  window._uflCountsInflight = true;
+  if (box && force) {
+    var btn = box.querySelector('[data-ufl-counts-refresh]');
+    if (btn) btn.textContent = 'Refreshing…';
+  }
+  try {
+    var resp = await fetch('/api/ufl-roster-counts' + (force ? '?refresh=1' : ''), { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var json = await resp.json();
+    window._uflCountsData = json;
+    window._uflCountsAt = Date.now();
+    var curBox = document.getElementById('uflCampCountsBox');
+    if (curBox && !window._uflCountsEditing) curBox.innerHTML = renderUflCountsInner(json);
+  } catch (e) {
+    var errBox = document.getElementById('uflCampCountsBox');
+    if (errBox && !window._uflCountsEditing) errBox.innerHTML = renderUflCountsInner(window._uflCountsData || null, e.message || 'error');
+  } finally {
+    window._uflCountsInflight = false;
+  }
+}
+
 function renderRosterSectionInner(team, groups) {
   var count = groups.reduce(function(n, g) { return n + g.items.length; }, 0);
+  if (team.type === 'ufl') window._bhTableCount = count;
   var isOpen = !!(window._rosterOpen && window._rosterOpen[team.id]);
+  var uflBox = team.type === 'ufl'
+    ? '<div class="ufl-counts-card" id="uflCampCountsBox">' + renderUflCountsInner(window._uflCountsData || null) + '</div>'
+    : '';
   return '<div class="section-header" style="border-bottom-color:' + esc(team.color) + ';">' +
     '<h2 style="color:' + esc(team.color) + ';">' + esc(team.name) + '</h2>' +
     '<span class="section-team">' + (team.type === 'ufl' ? 'theufl.com' : (team.type === 'masl' ? 'stlambush.com' : 'ESPN')) + ' &middot; ' + count + ' players</span>' +
@@ -1258,10 +1641,11 @@ function renderRosterSectionInner(team, groups) {
     '<button class="details-btn" type="button" data-roster="' + esc(team.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
       (isOpen ? '\u2013 close' : '+ details') +
     '</button>' +
-  '</div><div class="rbody">' + renderRoster(team, groups) + '</div>';
+  '</div><div class="rbody">' + uflBox + renderRoster(team, groups) + '</div>';
 }
 
 function applyRosterSection(team, groups) {
+  if (team.type === 'ufl' && window._uflCountsEditing) return;
   var sec = document.getElementById('rsec-' + team.id);
   if (!sec) return;
   sec.innerHTML = renderRosterSectionInner(team, groups);
@@ -1270,6 +1654,7 @@ function applyRosterSection(team, groups) {
   } else {
     sec.classList.remove('open');
   }
+  if (team.type === 'ufl') loadUflCampCounts(false);
 }
 
 /* =========================================================================
@@ -2178,6 +2563,61 @@ if (!window._rosterToggleWired) {
   window._rosterToggleWired = true;
   var rcEl = document.getElementById('rostersContent');
   rcEl.addEventListener('click', function(e) {
+    var uflRef = e.target && e.target.closest ? e.target.closest('[data-ufl-counts-refresh]') : null;
+    if (uflRef) {
+      loadUflCampCounts(true);
+      return;
+    }
+    var uflEditBtn = e.target && e.target.closest ? e.target.closest('[data-ufl-edit-toggle]') : null;
+    if (uflEditBtn) {
+      window._uflCountsEditing = uflEditBtn.getAttribute('data-ufl-edit-toggle') === '1';
+      var editBox = document.getElementById('uflCampCountsBox');
+      if (editBox) editBox.innerHTML = renderUflCountsInner(window._uflCountsData || null);
+      return;
+    }
+    var uflClrRow = e.target && e.target.closest ? e.target.closest('[data-ufl-clear-row]') : null;
+    if (uflClrRow) {
+      var erow = uflClrRow.closest('[data-ufl-edit-team]');
+      if (erow) {
+        var ni = erow.querySelector('.ufl-edit-num');
+        var ti = erow.querySelector('.ufl-edit-note');
+        if (ni) ni.value = '';
+        if (ti) ti.value = '';
+      }
+      return;
+    }
+    var uflSaveBtn = e.target && e.target.closest ? e.target.closest('[data-ufl-save-all]') : null;
+    if (uflSaveBtn) {
+      var payload = [];
+      var bad = false;
+      document.querySelectorAll('#uflCampCountsBox [data-ufl-edit-team]').forEach(function(row) {
+        var tid = row.getAttribute('data-ufl-edit-team');
+        var rawVal = (row.querySelector('.ufl-edit-num').value || '').trim();
+        var note = (row.querySelector('.ufl-edit-note').value || '').trim();
+        if (rawVal === '') {
+          payload.push({ teamId: tid, count: null, note: '' });
+          return;
+        }
+        var n = Number(rawVal);
+        if (!Number.isInteger(n) || n < 0 || n > 99) {
+          bad = true;
+          return;
+        }
+        payload.push({ teamId: tid, count: n, note: note });
+      });
+      if (bad) {
+        var m = document.getElementById('uflEditMsg');
+        if (m) { m.className = 'ufl-edit-msg is-err'; m.textContent = 'Counts must be whole numbers 0–99.'; }
+        return;
+      }
+      saveUflOverrides(payload);
+      return;
+    }
+    var uflResetAll = e.target && e.target.closest ? e.target.closest('[data-ufl-reset-all]') : null;
+    if (uflResetAll) {
+      resetAllUflOverrides();
+      return;
+    }
     var btn = e.target && e.target.closest ? e.target.closest('[data-roster]') : null;
     if (btn) {
       var card = btn.closest('.roster-section');

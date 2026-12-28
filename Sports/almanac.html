@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4ecdd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="STL Ledger">
+<title>Almanac - St. Louis Sports</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
+<link rel="alternate icon" type="image/x-icon" href="../favicon.ico?v=2">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/theme.css?v=20261219a">
+<link rel="stylesheet" href="css/push.css?v=20261219a">
+<link rel="stylesheet" href="css/nav.css?v=20261205e">
+<style>
+#app { width: 100%; }
+
+.alm-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.alm-tabs {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--ink-rgb), 0.03);
+  flex-shrink: 0;
+}
+
+.alm-tab {
+  background: none;
+  border: none;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 6px 14px;
+  min-height: 36px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, transform 0.1s ease;
+}
+.alm-tab + .alm-tab { border-left: 1px solid var(--line); }
+.alm-tab:hover { color: var(--page-ink); background: rgba(var(--ink-rgb), 0.05); }
+.alm-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.alm-tab:active { transform: scale(0.96); }
+.alm-tab.active {
+  background: var(--page-ink);
+  color: var(--page-bg, var(--card));
+  font-weight: 700;
+}
+
+.alm-panel { display: none; }
+.alm-panel.active { display: block; }
+
+/* Summary KPI row */
+.alm-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.alm-kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--alm-team, var(--accent));
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.alm-kpi-label {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+}
+.alm-kpi-val {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--page-ink);
+  font-variant-numeric: tabular-nums;
+}
+.alm-kpi-sub {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Generic Almanac Card */
+.alm-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.alm-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.alm-card-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--alm-team, var(--page-ink));
+}
+.alm-card-sub {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--card-mute);
+}
+
+/* Tables */
+.alm-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.alm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.alm-table th {
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.alm-table th.num, .alm-table td.num { text-align: right; }
+.alm-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.07);
+  color: var(--page-ink);
+  vertical-align: middle;
+}
+.alm-table tr:last-child td { border-bottom: none; }
+.alm-table tr.is-total td {
+  font-weight: 800;
+  border-top: 1.5px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.03);
+}
+.alm-table tbody tr:hover td {
+  background: rgba(var(--ink-rgb), 0.025);
+}
+
+/* Tiny inline tags */
+.alm-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.alm-tag-po { background: rgba(18, 128, 72, 0.14); color: #128048; }
+.alm-tag-covid { background: rgba(185, 119, 14, 0.16); color: #9a5f00; }
+.alm-tag-miss { background: rgba(var(--ink-rgb), 0.08); color: var(--card-mute); }
+.alm-tag-out { background: rgba(196, 30, 58, 0.12); color: #b51f37; }
+html[data-theme="dark"] .alm-tag-po { background: rgba(61, 214, 134, 0.16); color: #4ce096; }
+html[data-theme="dark"] .alm-tag-covid { background: rgba(245, 183, 66, 0.18); color: #f6c453; }
+html[data-theme="dark"] .alm-tag-out { background: rgba(255, 107, 130, 0.16); color: #ff7a8f; }
+
+.alm-res {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.alm-res-W { background: rgba(18, 128, 72, 0.16); color: #128048; }
+.alm-res-L { background: rgba(196, 30, 58, 0.14); color: #b51f37; }
+.alm-res-D { background: rgba(var(--ink-rgb), 0.1); color: var(--page-ink); }
+.alm-res-T { background: rgba(232, 10, 77, 0.12); color: #d60a47; width: auto; padding: 0 7px; font-size: 0.64rem; }
+html[data-theme="dark"] .alm-res-W { background: rgba(61, 214, 134, 0.18); color: #4ce096; }
+html[data-theme="dark"] .alm-res-L { background: rgba(255, 107, 130, 0.18); color: #ff7a8f; }
+html[data-theme="dark"] .alm-res-T { background: rgba(255, 77, 130, 0.18); color: #ff6996; }
+
+/* QB Rooms grid */
+.alm-qb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.alm-qb-card {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: rgba(var(--ink-rgb), 0.018);
+}
+.alm-qb-year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--alm-team, var(--page-ink));
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+}
+.alm-qb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.alm-qb-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  color: var(--page-ink);
+}
+.alm-qb-slot {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--card-mute);
+  width: 12px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.alm-qb-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.alm-qb-row.is-qb1 .alm-qb-name { font-weight: 800; }
+.alm-qb-num {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kickers strip */
+.alm-kicker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.alm-kicker-cell {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  text-align: center;
+}
+.alm-kicker-yr {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--alm-team, var(--card-mute));
+  margin-bottom: 2px;
+}
+.alm-kicker-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--page-ink);
+  line-height: 1.25;
+}
+
+/* Team colors for Football toggle */
+.alm-fb-bh { --alm-team: #00529B; }
+html[data-theme="dark"] .alm-fb-bh { --alm-team: #5a9eff; }
+.alm-fb-rams { --alm-team: #8b7137; }
+html[data-theme="dark"] .alm-fb-rams { --alm-team: #d4b66a; }
+.alm-intl { --alm-team: #E80A4D; }
+html[data-theme="dark"] .alm-intl { --alm-team: #ff4d82; }
+
+/* International Soccer: Country Grid */
+.alm-country-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.alm-country-btn {
+  text-align: left;
+  background: rgba(var(--ink-rgb), 0.02);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.14s, background 0.14s, transform 0.08s;
+  color: var(--page-ink);
+}
+.alm-country-btn:hover { border-color: var(--alm-team); background: rgba(var(--ink-rgb), 0.045); }
+.alm-country-btn:active { transform: scale(0.98); }
+.alm-country-btn.active {
+  border-color: var(--alm-team);
+  background: rgba(232, 10, 77, 0.09);
+  box-shadow: inset 0 0 0 1px var(--alm-team);
+}
+html[data-theme="dark"] .alm-country-btn.active {
+  background: rgba(255, 77, 130, 0.14);
+}
+.alm-c-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.alm-c-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--card-mute);
+}
+.alm-gd-pos { color: #128048; font-weight: 700; }
+.alm-gd-neg { color: #b51f37; }
+html[data-theme="dark"] .alm-gd-pos { color: #4ce096; }
+html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
+
+.alm-flag-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  color: var(--card-mute);
+  vertical-align: middle;
+}
+
+/* Filters bar for matches */
+.alm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.alm-input, .alm-select {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--page-ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  min-height: 36px;
+}
+.alm-input { flex: 1; min-width: 170px; }
+.alm-clear-btn {
+  background: none;
+  border: 1px solid var(--alm-team);
+  color: var(--alm-team);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.alm-note {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--card-mute);
+  line-height: 1.5;
+}
+
+.alm-section-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 820px) {
+  .alm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alm-qb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alm-kicker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .alm-country-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .alm-qb-grid { grid-template-columns: 1fr; }
+  .alm-kicker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alm-card { padding: 14px; }
+  .alm-table { font-size: 0.78rem; }
+  .alm-table th, .alm-table td { padding: 7px 6px; }
+  .alm-hide-sm { display: none; }
+}
+</style>
+</head>
+<body class="themed">
+<script src="js/theme.js?v=20261222a"></script>
+
+<div class="shell">
+  <header class="masthead">
+    <a class="wordmark" href="dashboard.html">
+      <div class="wm-kicker">ST. LOUIS</div>
+      <div class="wm-title">Sports <em>Ledger</em></div>
+    </a>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitenav" onclick="document.getElementById('sitenav').classList.toggle('open')">&#9776;</button>
+  </header>
+
+  <nav class="stlnav">
+    <div class="nav-links" id="sitenav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="others.html">Others</a>
+      <a href="coaches.html">Coaches</a>
+      <a href="former-players.html">Former Players</a>
+      <a class="current" href="almanac.html">Almanac</a>
+      <a href="news.html">News</a>
+      <a href="standings.html">Standings</a>
+      <a href="rosters.html">Rosters</a>
+      <a href="stats.html">Stats</a>
+      <button class="nav-theme-btn" type="button" data-theme-toggle>Dark mode</button>
+    </div>
+  </nav>
+
+  <div id="app">
+    <div class="mini-hero alm-head">
+      <div>
+        <h1>Almanac</h1>
+        <div class="sub">ST. LOUIS ARCHIVE &middot; FOOTBALL LEDGER &amp; INTERNATIONAL SOCCER</div>
+      </div>
+      <div class="alm-tabs" id="almMainTabs" role="tablist" aria-label="Almanac section">
+        <button class="alm-tab active" type="button" data-alm-tab="football" role="tab" aria-selected="true">STL Football</button>
+        <button class="alm-tab" type="button" data-alm-tab="intl" role="tab" aria-selected="false">Intl. Soccer</button>
+      </div>
+    </div>
+
+    <!-- PANEL 1: STL FOOTBALL -->
+    <section class="alm-panel active alm-fb-bh" id="panelFootball" role="tabpanel">
+      <div class="divider" aria-hidden="true">
+        <svg width="34" height="14" viewBox="0 0 34 14">
+          <path d="M1,2 C10,2 12,6 17,6 C22,6 24,2 33,2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M1,12 C10,12 12,8 17,8 C22,8 24,12 33,12" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M17,6 L17,8" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span>STL FOOTBALL</span>
+      </div>
+
+      <div class="alm-section-controls">
+        <div class="alm-tabs" id="almFbTabs" role="tablist" aria-label="Football franchise">
+          <button class="alm-tab active" type="button" data-fb-team="battlehawks" role="tab" aria-selected="true">Battlehawks</button>
+          <button class="alm-tab" type="button" data-fb-team="rams" role="tab" aria-selected="false">Rams (2004&ndash;15)</button>
+        </div>
+        <span class="alm-card-sub" id="fbScopeNote">Spring Pro Football &middot; XFL / UFL</span>
+      </div>
+
+      <div id="fbContent"></div>
+    </section>
+
+    <!-- PANEL 2: INTERNATIONAL SOCCER -->
+    <section class="alm-panel alm-intl" id="panelIntl" role="tabpanel">
+      <div class="divider" aria-hidden="true">
+        <svg width="34" height="14" viewBox="0 0 34 14">
+          <path d="M1,2 C10,2 12,6 17,6 C22,6 24,2 33,2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M1,12 C10,12 12,8 17,8 C22,8 24,12 33,12" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M17,6 L17,8" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span>INTERNATIONAL SOCCER</span>
+      </div>
+
+      <div id="intlContent"></div>
+    </section>
+
+    <div class="page-foot">
+      <span>Personal archive &middot; All totals &amp; records computed live from match and season rows</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var TAB_KEY = 'stl_almanac_tab_v1';
+  var FB_KEY = 'stl_almanac_fb_v1';
+
+  var BATTLEHAWKS_SEASONS = [
+    { year: 2026, league: 'UFL', w: 6, l: 5, t: 0, pts: 232, playoffs: true,  covid: false, odds: '+650', oddsRank: '5th',   outcome: 'Eliminated 1st rd' },
+    { year: 2025, league: 'UFL', w: 8, l: 3, t: 0, pts: 249, playoffs: true,  covid: false, odds: '+350', oddsRank: '2nd',   outcome: 'Eliminated 1st rd' },
+    { year: 2024, league: 'UFL', w: 7, l: 4, t: 0, pts: 275, playoffs: true,  covid: false, odds: '+380', oddsRank: 't-2nd', outcome: 'Eliminated 1st rd' },
+    { year: 2023, league: 'XFL', w: 7, l: 3, t: 0, pts: 245, playoffs: false, covid: false, odds: '+500', oddsRank: '3rd',   outcome: 'Missed Playoffs' },
+    { year: 2020, league: 'XFL', w: 3, l: 2, t: 0, pts: 97,  playoffs: false, covid: true,  odds: '+900', oddsRank: 't-6th', outcome: 'COVID' }
+  ];
+
+  var BATTLEHAWKS_QB_ROOMS = [
+    { year: '2027', qbs: [['Devin Leary', ''], ['Dresser Winn', ''], ['EJ Warner', '']] },
+    { year: '2026', qbs: [['Luis Perez', '13'], ['Harrison Frost', '11'], ['Brandon Silvers', '12']] },
+    { year: '2025', qbs: [['Manny Wilkins', '5'], ['Max Duggan', '14'], ['Brandon Silvers', '18']] },
+    { year: '2024', qbs: [['AJ McCarron', '10'], ['Manny Wilkins', '5'], ['Brandon Silvers', '12']] },
+    { year: '2023', qbs: [['AJ McCarron', '10'], ['Nick Tiano', '14'], ['Manny Wilkins', '5']] },
+    { year: '2020', qbs: [["Jordan Ta'amu", '10'], ['Taylor Heinicke', '6'], ['Nick Fitzgerald', '4']] }
+  ];
+
+  var BATTLEHAWKS_KICKERS = [
+    { year: '2020', name: 'Taylor Russolino' },
+    { year: '2023', name: 'Donny Hageman' },
+    { year: '2024', name: 'Andre Szmyt' },
+    { year: '2025', name: 'Rodrigo Blankenship' },
+    { year: '2026', name: 'Tucker McCann / Ramiz Ahmed' }
+  ];
+
+  var RAMS_SEASONS = [
+    { year: 2015, w: 7, l: 9,  t: 0, pts: 280, playoffs: false },
+    { year: 2014, w: 6, l: 10, t: 0, pts: 324, playoffs: false },
+    { year: 2013, w: 7, l: 9,  t: 0, pts: 348, playoffs: false },
+    { year: 2012, w: 7, l: 8,  t: 1, pts: 299, playoffs: false },
+    { year: 2011, w: 2, l: 14, t: 0, pts: 193, playoffs: false },
+    { year: 2010, w: 7, l: 9,  t: 0, pts: 289, playoffs: false },
+    { year: 2009, w: 1, l: 15, t: 0, pts: 175, playoffs: false },
+    { year: 2008, w: 2, l: 14, t: 0, pts: 232, playoffs: false },
+    { year: 2007, w: 3, l: 13, t: 0, pts: 263, playoffs: false },
+    { year: 2006, w: 8, l: 8,  t: 0, pts: 367, playoffs: false },
+    { year: 2005, w: 6, l: 10, t: 0, pts: 363, playoffs: false },
+    { year: 2004, w: 8, l: 8,  t: 0, pts: 319, playoffs: true  }
+  ];
+
+  var RAMS_QB_ROOMS = [
+    { year: '2015', qbs: [['Nick Foles', '5'], ['Case Keenum', '17'], ['Sean Mannion', '14']] },
+    { year: '2014', qbs: [['Austin Davis', '9'], ['Shaun Hill', '14']] },
+    { year: '2013', qbs: [['Sam Bradford', '8'], ['Kellen Clemens', '10'], ['Austin Davis', '9']] },
+    { year: '2012', qbs: [['Sam Bradford', '8'], ['Kellen Clemens', '10'], ['Austin Davis', '9']] },
+    { year: '2011', qbs: [['Sam Bradford', '8'], ['Tom Brandstater', '12'], ['Kellen Clemens', '10'], ['AJ Feeley', '4']] },
+    { year: '2010', qbs: [['Sam Bradford', '8'], ['AJ Feeley', '4']] },
+    { year: '2009', qbs: [['Kyle Boller', '12'], ['Keith Null', '9'], ['Michael Reilly', '13']] },
+    { year: '2008', qbs: [['Brock Berlin', '13'], ['Marc Bulger', '10'], ['Trent Green', '12']] },
+    { year: '2007', qbs: [['Brock Berlin', '3'], ['Marc Bulger', '10'], ['Gus Frerotte', '12']] },
+    { year: '2006', qbs: [['Marc Bulger', '10'], ['Ryan Fitzpatrick', '12'], ['Gus Frerotte', '11']] },
+    { year: '2005', qbs: [['Ryan Fitzpatrick', '12'], ['Jamie Martin', '11'], ['Jeff Smoker', '15']] },
+    { year: '2004', qbs: [['Marc Bulger', '10'], ['Chris Chandler', '12'], ['Jamie Martin', '11'], ['Jeff Smoker', '9']] }
+  ];
+
+  // [date, sortKey, stlClub, opponent, country, flag, venue('H'|'A'), stlScore, oppScore, result]
+  var INTL_MATCHES = [
+    ['5/15/1926', 19260515, 'StL AllStars', 'Hakoah', 'Austria', '🇦🇹', 'H', 2, 4, 'L'],
+    ['5/8/1927',  19270508, 'StL AllStars', 'Club Nacional', 'Uruguay', '🇺🇾', 'H', 1, 4, 'L'],
+    ['9/30/1933', 19330930, 'Stix, Baer, & Fuller', 'Audax', 'Chile', '🇨🇱', 'H', 6, 4, 'W'],
+    ['10/1/1933', 19331001, 'Stix, Baer, & Fuller', 'Audax', 'Chile', '🇨🇱', 'H', 3, 2, 'W'],
+    ['9/5/1934',  19340905, 'StL AllStars', 'Kladno', 'Czechia', '🇨🇿', 'H', 1, 9, 'L'],
+    ['4/14/1936', 19360414, 'Shamrocks', 'Botafogo', 'Brazil', '🇧🇷', 'H', 0, 1, 'L'],
+    ['4/16/1936', 19360416, 'Shamrocks', 'Botafogo', 'Brazil', '🇧🇷', 'H', 3, 3, 'D'],
+    ['10/28/1936',19361028, 'Shamrocks', 'Tel Aviv', 'Palestine', '🇵🇸', 'H', 3, 2, 'W'],
+    ['5/28/1939', 19390528, 'StL AllStars', 'Scottish AllStars', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 2, 10, 'L'],
+    ['6/5/1940',  19400605, 'StL AllStars', 'Atalante', 'Mexico', '🇲🇽', 'H', 1, 6, 'L'],
+    ['12/13/1942',19421213, 'Raftery-Egan Painters', 'Royal Netherlands Air Corps', 'Netherlands', '🇳🇱', 'H', 2, 2, 'D'],
+    ['5/31/1946', 19460531, 'StL AllStars', 'Liverpool', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 1, 5, 'L'],
+    ['5/21/1947', 19470521, 'StL AllStars', 'Hapoel', 'Palestine', '🇵🇸', 'H', 2, 2, 'D'],
+    ['6/1/1948',  19480601, 'StL AllStars', 'Liverpool', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 2, 4, 'L'],
+    ['6/28/1948', 19480628, 'StL AllStars', 'Djurgarden', 'Sweden', '🇸🇪', 'H', 1, 6, 'L'],
+    ['5/25/1949', 19490525, 'StL AllStars', 'Scotland', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 0, 6, 'L'],
+    ['5/25/1950', 19500525, 'Simpkins', 'Manchester Utd', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 0, 5, 'L'],
+    ['6/18/1950', 19500618, 'StL AllStars', 'Jonkopping', 'Sweden', '🇸🇪', 'H', 5, 9, 'L'],
+    ['5/14/1951', 19510514, 'Zenthoefers', 'Eintracht Frankfurt', 'Germany', '🇩🇪', 'H', 2, 1, 'W'],
+    ['6/9/1953',  19530609, 'StL AllStars', 'Liverpool', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 1, 5, 'L'],
+    ['5/9/1954',  19540509, 'Simpkins', 'Plymouth Argyle', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 4, 8, 'L'],
+    ['5/5/1955',  19550505, 'Kutis', 'Nürnberg', 'Germany', '🇩🇪', 'H', 3, 2, 'W'],
+    ['6/8/1955',  19550608, 'CYC AllStars', 'Sochaux', 'France', '🇫🇷', 'H', 1, 6, 'L'],
+    ['5/5/1956',  19560505, 'Simpkins', 'Occidente', 'Mexico', '🇲🇽', 'H', 1, 1, 'D'],
+    ['5/18/1956', 19560518, 'Kutis', 'Schwaben Augsburg', 'Germany', '🇩🇪', 'H', 3, 0, 'W'],
+    ['5/18/1958', 19580518, 'Kutis', 'Kickers Offenbach', 'Germany', '🇩🇪', 'H', 1, 4, 'L'],
+    ['5/27/1958', 19580527, 'CYC AllStars', 'Manchester City', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 2, 6, 'L'],
+    ['5/26/1959', 19590526, 'CYC AllStars', 'Dundee', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 0, 7, 'L'],
+    ['5/25/1960', 19600525, 'CYC AllStars', 'Manchester Utd', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 0, 4, 'L'],
+    ['5/30/1960', 19600530, 'CYC AllStars', 'Third Lanark', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 0, 3, 'L'],
+    ['5/30/1961', 19610530, 'CYC AllStars', 'Third Lanark', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 0, 3, 'L'],
+    ['5/10/1962', 19620510, 'StL AllStars', 'North German Stars', 'Germany', '🇩🇪', 'H', 1, 3, 'L'],
+    ['5/23/1962', 19620523, 'CYC AllStars', 'Sheffield United', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 1, 4, 'L'],
+    ['6/8/1962',  19620608, 'CYC AllStars', 'Saarbrücken', 'Germany', '🇩🇪', 'H', 2, 7, 'L'],
+    ['6/22/1962', 19620622, 'Kutis', 'ASV Nürnberg', 'Germany', '🇩🇪', 'H', 3, 2, 'W'],
+    ['6/5/1963',  19630605, 'CYC AllStars', 'Wolverhampton', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 0, 6, 'L'],
+    ['5/13/1964', 19640513, 'CYC AllStars', 'Liverpool', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 1, 1, 'D'],
+    ['5/24/1964', 19640524, 'StL AllStars', 'Meiderich', 'Germany', '🇩🇪', 'H', 3, 5, 'L'],
+    ['5/26/1965', 19650526, 'CYC AllStars', 'Nottingham Forest', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 1, 6, 'L'],
+    ['5/29/1966', 19660529, 'CYC AllStars', 'Glasgow Celtic', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 1, 6, 'L'],
+    ['6/24/1966', 19660624, 'White Star', 'Bayern Münich', 'Germany', '🇩🇪', 'H', 2, 11, 'L'],
+    ['5/19/1967', 19670519, 'CYC AllStars', 'Dundee', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 0, 8, 'L'],
+    ['3/17/1968', 19680317, 'Stars', 'Atletico Indio', 'Honduras', '🇭🇳', 'A', 1, 1, 'D'],
+    ['3/20/1968', 19680320, 'Stars', 'Olympia', 'Honduras', '🇭🇳', 'A', 0, 2, 'L'],
+    ['3/22/1968', 19680322, 'Stars', 'Atletico Indio', 'Honduras', '🇭🇳', 'A', 0, 1, 'L'],
+    ['3/27/1968', 19680327, 'Stars', 'Communications Municipal', 'Guatemala', '🇬🇹', 'A', 1, 0, 'W'],
+    ['6/5/1968',  19680605, 'CYC AllStars', 'Borussia Dortmund', 'Germany', '🇩🇪', 'H', 1, 9, 'L'],
+    ['6/9/1968',  19680609, 'Stars', 'Dunfermline', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 1, 3, 'L'],
+    ['6/30/1968', 19680630, 'Stars', 'Santos', 'Brazil', '🇧🇷', 'H', 2, 3, 'L'],
+    ['5/27/1969', 19690527, 'Stars', 'Kilmarnock', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 0, 3, 'L'],
+    ['5/3/1970',  19700503, 'Stars', 'Coventry City', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 2, 1, 'W'],
+    ['5/20/1970', 19700520, 'Stars', 'Hertha Berlin', 'Germany', '🇩🇪', 'H', 2, 4, 'L'],
+    ['6/30/1970', 19700630, 'Stars', 'Hapoel Petah Tikvah', 'Israel', '🇮🇱', 'H', 2, 1, 'W'],
+    ['7/22/1970', 19700722, 'Stars', 'Sandt-Wein', 'Austria', '🇦🇹', 'H', 2, 2, 'D'],
+    ['7/23/1970', 19700723, 'Stars', 'Varzim', 'Portugal', '🇵🇹', 'H', 1, 2, 'L'],
+    ['5/10/1971', 19710510, 'Stars', 'Hearts', 'Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'H', 1, 2, 'L'],
+    ['6/8/1971',  19710608, 'Stars', 'Lanerossi Vicenza', 'Italy', '🇮🇹', 'H', 0, 4, 'L'],
+    ['7/6/1971',  19710706, 'Stars', 'Apollon', 'Greece', '🇬🇷', 'H', 3, 1, 'W'],
+    ['7/28/1971', 19710728, 'Stars', 'Bangu', 'Brazil', '🇧🇷', 'H', 1, 1, 'D'],
+    ['7/7/1973',  19730707, 'Stars', 'Vera Cruz', 'Mexico', '🇲🇽', 'H', 3, 1, 'W'],
+    ['7/22/1974', 19740722, 'Stars', 'Werder Bremen', 'Germany', '🇩🇪', 'H', 1, 0, 'W'],
+    ['7/7/1976',  19760707, 'Stars', 'Dynamo Kiev', 'USSR', '', 'H', 1, 4, 'L'],
+    ['7/26/1977', 19770726, 'Stars', 'Haiti All Stars', 'Haiti', '🇭🇹', 'A', 2, 1, 'W'],
+    ['7/28/1977', 19770728, 'Stars', 'Haiti All Stars', 'Haiti', '🇭🇹', 'A', 1, 3, 'L'],
+    ['5/19/1978', 19780519, 'StL AllStars', 'FC Stuttgart', 'Germany', '🇩🇪', 'H', 0, 3, 'L'],
+    ['4/16/1987', 19870416, 'Kutis', 'Monterrey', 'Mexico', '🇲🇽', 'H', 0, 1, 'L'],
+    ['4/21/1987', 19870421, 'Kutis', 'Monterrey', 'Mexico', '🇲🇽', 'A', 1, 3, 'L'],
+    ['11/16/2022',20221116, 'CITY2', 'Bayer Leverkusen', 'Germany', '🇩🇪', 'H', 0, 3, 'L'],
+    ['7/27/2023', 20230727, 'CITY', 'América', 'Mexico', '🇲🇽', 'H', 0, 4, 'L'],
+    ['8/4/2024',  20240804, 'CITY', 'Juárez', 'Mexico', '🇲🇽', 'H', 1, 1, 'D'],
+    ['8/13/2024', 20240813, 'CITY', 'América', 'Mexico', '🇲🇽', 'H', 2, 4, 'L'],
+    ['7/30/2025', 20250730, 'CITY', 'Aston Villa', 'England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'H', 1, 2, 'L']
+  ];
+
+  var INTL_UPCOMING = [
+    ['2/17/2027', 'CITY', 'FC Motagua', 'Honduras', '🇭🇳', 'A'],
+    ['2/24/2027', 'CITY', 'FC Motagua', 'Honduras', '🇭🇳', 'H'],
+    ['8/3/2027',  'CITY', 'León',       'Mexico',   '🇲🇽', 'H'],
+    ['8/6/2027',  'CITY', 'Pumas',      'Mexico',   '🇲🇽', 'H'],
+    ['8/10/2027', 'CITY', 'San Luis',   'Mexico',   '🇲🇽', 'H']
+  ];
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtSigned(n) {
+    return n > 0 ? '+' + n : String(n);
+  }
+
+  function fmtRec(w, l, t) {
+    return t > 0 ? w + '-' + l + '-' + t : w + '-' + l;
+  }
+
+  function readPref(key, allowed, fallback) {
+    try {
+      var v = localStorage.getItem(key);
+      if (v && allowed.indexOf(v) !== -1) return v;
+    } catch (e) {}
+    return fallback;
+  }
+
+  function writePref(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  var state = {
+    mainTab: readPref(TAB_KEY, ['football', 'intl'], 'football'),
+    fbTeam: readPref(FB_KEY, ['battlehawks', 'rams'], 'battlehawks'),
+    country: '',
+    club: '',
+    result: '',
+    search: '',
+    sort: 'desc'
+  };
+
+  function renderFootball() {
+    var panel = document.getElementById('panelFootball');
+    var noteEl = document.getElementById('fbScopeNote');
+    var container = document.getElementById('fbContent');
+    var isBh = state.fbTeam === 'battlehawks';
+
+    panel.classList.toggle('alm-fb-bh', isBh);
+    panel.classList.toggle('alm-fb-rams', !isBh);
+    noteEl.textContent = isBh
+      ? 'Spring Pro Football · XFL / UFL'
+      : 'St. Louis Era Snapshot · 2004–2015';
+
+    document.querySelectorAll('#almFbTabs .alm-tab').forEach(function(btn) {
+      var active = btn.getAttribute('data-fb-team') === state.fbTeam;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    var seasons = isBh ? BATTLEHAWKS_SEASONS : RAMS_SEASONS;
+    var rooms = isBh ? BATTLEHAWKS_QB_ROOMS : RAMS_QB_ROOMS;
+
+    var w = 0, l = 0, t = 0, pts = 0, poCount = 0;
+    seasons.forEach(function(s) {
+      w += s.w; l += s.l; t += s.t; pts += s.pts;
+      if (s.playoffs) poCount++;
+    });
+    var games = w + l + t;
+    var winPct = games ? ((w + t * 0.5) / games).toFixed(3).replace(/^0/, '') : '.000';
+    var ppg = games ? (pts / games).toFixed(1) : '0.0';
+    var span = isBh ? '2020–2026' : '2004–2015';
+
+    var kpisHtml = '<div class="alm-kpis">' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">All-Time Record</span>' +
+        '<span class="alm-kpi-val">' + fmtRec(w, l, t) + '</span>' +
+        '<span class="alm-kpi-sub">' + winPct + ' win pct &middot; ' + games + ' games</span>' +
+      '</div>' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Points Scored</span>' +
+        '<span class="alm-kpi-val">' + pts.toLocaleString() + '</span>' +
+        '<span class="alm-kpi-sub">' + ppg + ' pts / game</span>' +
+      '</div>' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Playoff Trips</span>' +
+        '<span class="alm-kpi-val">' + poCount + '</span>' +
+        '<span class="alm-kpi-sub">' + (isBh ? '2024, 2025, 2026' : '2004 Divisional') + '</span>' +
+      '</div>' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Seasons Logged</span>' +
+        '<span class="alm-kpi-val">' + seasons.length + '</span>' +
+        '<span class="alm-kpi-sub">' + span + '</span>' +
+      '</div>' +
+    '</div>';
+
+    var seasonRows = '';
+    if (isBh) {
+      seasonRows = seasons.map(function(s) {
+        var tags = '';
+        if (s.playoffs) tags += '<span class="alm-tag alm-tag-po">Playoffs</span> ';
+        if (s.covid) tags += '<span class="alm-tag alm-tag-covid">COVID</span> ';
+        var ocClass = s.outcome.indexOf('Eliminated') === 0 ? 'alm-tag-out'
+          : (s.outcome === 'COVID' ? 'alm-tag-covid' : 'alm-tag-miss');
+        var gp = s.w + s.l + s.t;
+        return '<tr>' +
+          '<td><strong>' + s.year + '</strong></td>' +
+          '<td>' + esc(s.league) + '</td>' +
+          '<td><strong>' + fmtRec(s.w, s.l, s.t) + '</strong>' + (s.playoffs ? '**' : (s.covid ? '*' : '')) + '</td>' +
+          '<td class="num">' + s.pts + '</td>' +
+          '<td class="num alm-hide-sm">' + (s.pts / gp).toFixed(1) + '</td>' +
+          '<td class="num">' + esc(s.odds) + ' <span style="color:var(--card-mute);font-size:0.74rem;">(' + esc(s.oddsRank) + ')</span></td>' +
+          '<td><span class="alm-tag ' + ocClass + '">' + esc(s.outcome) + '</span></td>' +
+        '</tr>';
+      }).join('') +
+      '<tr class="is-total">' +
+        '<td>Total</td><td>&mdash;</td><td>' + fmtRec(w, l, t) + '</td>' +
+        '<td class="num">' + pts.toLocaleString() + '</td>' +
+        '<td class="num alm-hide-sm">' + ppg + '</td>' +
+        '<td colspan="2" style="color:var(--card-mute);font-weight:500;font-size:0.74rem;">* Covid Szn &middot; ** Playoffs (totals verified)</td>' +
+      '</tr>';
+    } else {
+      seasonRows = seasons.map(function(s) {
+        var gp = s.w + s.l + s.t;
+        return '<tr>' +
+          '<td><strong>' + s.year + '</strong></td>' +
+          '<td>NFL</td>' +
+          '<td><strong>' + fmtRec(s.w, s.l, s.t) + '</strong>' + (s.playoffs ? '**' : '') + '</td>' +
+          '<td class="num">' + s.pts + '</td>' +
+          '<td class="num">' + (s.pts / gp).toFixed(1) + '</td>' +
+          '<td>' + (s.playoffs ? '<span class="alm-tag alm-tag-po">Playoffs</span>' : '<span style="color:var(--card-mute);">&mdash;</span>') + '</td>' +
+        '</tr>';
+      }).join('') +
+      '<tr class="is-total">' +
+        '<td>Total</td><td>&mdash;</td><td>' + fmtRec(w, l, t) + '</td>' +
+        '<td class="num">' + pts.toLocaleString() + '</td>' +
+        '<td class="num">' + ppg + '</td>' +
+        '<td style="color:var(--card-mute);font-weight:500;font-size:0.74rem;">** Playoffs (totals verified)</td>' +
+      '</tr>';
+    }
+
+    var tableHtml = '<div class="alm-card">' +
+      '<div class="alm-card-head">' +
+        '<h2 class="alm-card-title">' + (isBh ? 'Battlehawks Seasons &amp; Title Odds' : 'Rams Seasons (2004&ndash;2015)') + '</h2>' +
+        '<span class="alm-card-sub">' + (isBh ? 'Preseason championship odds vs. finish' : 'Final 12 St. Louis seasons') + '</span>' +
+      '</div>' +
+      '<div class="alm-table-wrap"><table class="alm-table"><thead><tr>' +
+        '<th>Year</th><th>League</th><th>Record</th><th class="num">Pts</th>' +
+        (isBh
+          ? '<th class="num alm-hide-sm">PPG</th><th class="num">Title Odds</th><th>Finish</th>'
+          : '<th class="num">PPG</th><th>Notes</th>') +
+      '</tr></thead><tbody>' + seasonRows + '</tbody></table></div>' +
+    '</div>';
+
+    var qbCards = rooms.map(function(rm) {
+      var list = rm.qbs.map(function(q, i) {
+        return '<li class="alm-qb-row' + (i === 0 ? ' is-qb1' : '') + '">' +
+          '<span class="alm-qb-slot">' + (i + 1) + '</span>' +
+          '<span class="alm-qb-name">' + esc(q[0]) + '</span>' +
+          (q[1] ? '<span class="alm-qb-num">#' + esc(q[1]) + '</span>' : '') +
+        '</li>';
+      }).join('');
+      return '<div class="alm-qb-card">' +
+        '<div class="alm-qb-year"><span>' + esc(rm.year) + '</span><span style="font-weight:500;color:var(--card-mute);">' + rm.qbs.length + ' QBs</span></div>' +
+        '<ul class="alm-qb-list">' + list + '</ul>' +
+      '</div>';
+    }).join('');
+
+    var qbHtml = '<div class="alm-card">' +
+      '<div class="alm-card-head">' +
+        '<h2 class="alm-card-title">' + (isBh ? 'Battlehawks QB Rooms' : 'Rams QB Rooms') + '</h2>' +
+        '<span class="alm-card-sub">Depth chart order &middot; jersey #</span>' +
+      '</div>' +
+      '<div class="alm-qb-grid">' + qbCards + '</div>' +
+    '</div>';
+
+    var kickersHtml = '';
+    if (isBh) {
+      kickersHtml = '<div class="alm-card">' +
+        '<div class="alm-card-head">' +
+          '<h2 class="alm-card-title">Battlehawks Kickers</h2>' +
+          '<span class="alm-card-sub">2020 &ndash; 2026</span>' +
+        '</div>' +
+        '<div class="alm-kicker-grid">' +
+          BATTLEHAWKS_KICKERS.map(function(k) {
+            return '<div class="alm-kicker-cell">' +
+              '<div class="alm-kicker-yr">' + esc(k.year) + '</div>' +
+              '<div class="alm-kicker-name">' + esc(k.name) + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }
+
+    container.innerHTML = kpisHtml + tableHtml + qbHtml + kickersHtml;
+  }
+
+  function computeIntlStats() {
+    var w = 0, l = 0, d = 0, gf = 0, ga = 0;
+    var byCountry = {};
+    var clubs = {};
+    INTL_MATCHES.forEach(function(m) {
+      var club = m[2], country = m[4], flag = m[5], sFor = m[7], sAg = m[8], res = m[9];
+      clubs[club] = (clubs[club] || 0) + 1;
+      if (!byCountry[country]) byCountry[country] = { country: country, flag: flag, w: 0, l: 0, d: 0, gf: 0, ga: 0, n: 0 };
+      var c = byCountry[country];
+      c.n++; c.gf += sFor; c.ga += sAg;
+      gf += sFor; ga += sAg;
+      if (res === 'W') { w++; c.w++; }
+      else if (res === 'L') { l++; c.l++; }
+      else { d++; c.d++; }
+    });
+    var countries = Object.keys(byCountry).map(function(k) {
+      var c = byCountry[k];
+      c.gd = c.gf - c.ga;
+      return c;
+    }).sort(function(a, b) {
+      return b.w - a.w || a.l - b.l || b.gd - a.gd || a.country.localeCompare(b.country);
+    });
+    return {
+      w: w, l: l, d: d, gf: gf, ga: ga, gd: gf - ga, total: INTL_MATCHES.length,
+      countries: countries,
+      clubList: Object.keys(clubs).sort(function(a, b) { return clubs[b] - clubs[a] || a.localeCompare(b); })
+    };
+  }
+
+  function flagHtml(flag, country) {
+    if (flag) return '<span aria-hidden="true">' + flag + '</span>';
+    return '<span class="alm-flag-badge">' + esc(country) + '</span>';
+  }
+
+  function renderIntl() {
+    var container = document.getElementById('intlContent');
+    var stats = computeIntlStats();
+
+    var kpisHtml = '<div class="alm-kpis">' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Overall Record</span>' +
+        '<span class="alm-kpi-val">' + stats.w + '-' + stats.l + '-' + stats.d + '</span>' +
+        '<span class="alm-kpi-sub">' + stats.total + ' completed matches</span>' +
+      '</div>' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Goal Differential</span>' +
+        '<span class="alm-kpi-val">' + fmtSigned(stats.gd) + '</span>' +
+        '<span class="alm-kpi-sub">' + stats.gf + ' GF &middot; ' + stats.ga + ' GA</span>' +
+      '</div>' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Countries Faced</span>' +
+        '<span class="alm-kpi-val">' + stats.countries.length + '</span>' +
+        '<span class="alm-kpi-sub">1926&ndash;2025</span>' +
+      '</div>' +
+      '<div class="alm-kpi">' +
+        '<span class="alm-kpi-label">Upcoming 2027</span>' +
+        '<span class="alm-kpi-val">' + INTL_UPCOMING.length + '</span>' +
+        '<span class="alm-kpi-sub">St. Louis CITY SC</span>' +
+      '</div>' +
+    '</div>';
+
+    var upcomingHtml = '<div class="alm-card">' +
+      '<div class="alm-card-head">' +
+        '<h2 class="alm-card-title">Upcoming International Fixtures (2027)</h2>' +
+        '<span class="alm-card-sub">St. Louis CITY SC</span>' +
+      '</div>' +
+      '<div class="alm-table-wrap"><table class="alm-table"><thead><tr>' +
+        '<th>Date</th><th>Matchup</th><th>Country</th><th>Status</th>' +
+      '</tr></thead><tbody>' +
+        INTL_UPCOMING.map(function(u) {
+          var matchup = u[5] === 'A' ? (esc(u[1]) + ' at ' + esc(u[2])) : (esc(u[2]) + ' at ' + esc(u[1]));
+          return '<tr>' +
+            '<td><strong>' + esc(u[0]) + '</strong></td>' +
+            '<td>' + matchup + '</td>' +
+            '<td>' + flagHtml(u[4], u[3]) + ' ' + esc(u[3]) + '</td>' +
+            '<td><span class="alm-res alm-res-T">TBD</span></td>' +
+          '</tr>';
+        }).join('') +
+      '</tbody></table></div>' +
+    '</div>';
+
+    var countryGrid = '<div class="alm-card">' +
+      '<div class="alm-card-head">' +
+        '<h2 class="alm-card-title">Record by Country</h2>' +
+        '<span class="alm-card-sub">Tap a country to filter matches below</span>' +
+      '</div>' +
+      '<div class="alm-country-grid">' +
+        stats.countries.map(function(c) {
+          var gdCls = c.gd > 0 ? 'alm-gd-pos' : (c.gd < 0 ? 'alm-gd-neg' : '');
+          var active = state.country === c.country;
+          return '<button class="alm-country-btn' + (active ? ' active' : '') + '" type="button" data-country="' + esc(c.country) + '">' +
+            '<span class="alm-c-top">' + flagHtml(c.flag, c.country) + ' <span>' + esc(c.country) + '</span></span>' +
+            '<span class="alm-c-stats"><span>' + c.w + '-' + c.l + '-' + c.d + '</span><span class="' + gdCls + '">' + fmtSigned(c.gd) + ' GD</span></span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+
+    var filtered = INTL_MATCHES.filter(function(m) {
+      if (state.country && m[4] !== state.country) return false;
+      if (state.club && m[2] !== state.club) return false;
+      if (state.result && m[9] !== state.result) return false;
+      if (state.search) {
+        var q = state.search.toLowerCase();
+        var hay = (m[0] + ' ' + m[2] + ' ' + m[3] + ' ' + m[4]).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    }).slice().sort(function(a, b) {
+      return state.sort === 'asc' ? (a[1] - b[1]) : (b[1] - a[1]);
+    });
+
+    var clubOpts = '<option value="">All STL clubs</option>' + stats.clubList.map(function(cl) {
+      return '<option value="' + esc(cl) + '"' + (state.club === cl ? ' selected' : '') + '>' + esc(cl) + '</option>';
+    }).join('');
+
+    var hasFilter = !!(state.country || state.club || state.result || state.search);
+    var fw = 0, fl = 0, fd = 0, fgf = 0, fga = 0;
+    filtered.forEach(function(m) {
+      fgf += m[7]; fga += m[8];
+      if (m[9] === 'W') fw++; else if (m[9] === 'L') fl++; else fd++;
+    });
+
+    var rowsHtml = filtered.length
+      ? filtered.map(function(m) {
+          // Show score as STL–OPP unambiguously with venue cue
+          var stlOpp = m[7] + '\u2013' + m[8] + (m[6] === 'A' ? ' (A)' : '');
+          return '<tr>' +
+            '<td style="white-space:nowrap;">' + esc(m[0]) + '</td>' +
+            '<td><strong>' + esc(m[2]) + '</strong></td>' +
+            '<td>' + esc(m[3]) + '</td>' +
+            '<td style="white-space:nowrap;">' + flagHtml(m[5], m[4]) + ' <span class="alm-hide-sm">' + esc(m[4]) + '</span></td>' +
+            '<td class="num" style="white-space:nowrap;font-weight:700;">' + esc(stlOpp) + '</td>' +
+            '<td class="num"><span class="alm-res alm-res-' + m[9] + '">' + m[9] + '</span></td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" style="text-align:center;color:var(--card-mute);padding:20px;">No matches found for the current filters.</td></tr>';
+
+    var matchesHtml = '<div class="alm-card">' +
+      '<div class="alm-card-head">' +
+        '<h2 class="alm-card-title">Match Archive' + (state.country ? ' &middot; ' + esc(state.country) : '') + '</h2>' +
+        '<span class="alm-card-sub">' + filtered.length + ' matches &middot; ' + fw + '-' + fl + '-' + fd + ' (' + fmtSigned(fgf - fga) + ' GD)</span>' +
+      '</div>' +
+      '<div class="alm-controls">' +
+        '<input class="alm-input" id="intlSearch" type="search" placeholder="Search club, opponent, or year…" value="' + esc(state.search) + '">' +
+        '<select class="alm-select" id="intlClub" aria-label="Filter by St. Louis club">' + clubOpts + '</select>' +
+        '<select class="alm-select" id="intlResult" aria-label="Filter by result">' +
+          '<option value="">All results</option>' +
+          '<option value="W"' + (state.result === 'W' ? ' selected' : '') + '>Wins</option>' +
+          '<option value="L"' + (state.result === 'L' ? ' selected' : '') + '>Losses</option>' +
+          '<option value="D"' + (state.result === 'D' ? ' selected' : '') + '>Draws</option>' +
+        '</select>' +
+        '<select class="alm-select" id="intlSort" aria-label="Sort order">' +
+          '<option value="desc"' + (state.sort === 'desc' ? ' selected' : '') + '>Newest first</option>' +
+          '<option value="asc"' + (state.sort === 'asc' ? ' selected' : '') + '>Oldest first</option>' +
+        '</select>' +
+        (hasFilter ? '<button class="alm-clear-btn" type="button" id="intlClearBtn">Clear</button>' : '') +
+      '</div>' +
+      '<div class="alm-table-wrap"><table class="alm-table"><thead><tr>' +
+        '<th>Date</th><th>STL Club</th><th>Opponent</th><th>Country</th><th class="num">STL&ndash;Opp</th><th class="num">Res</th>' +
+      '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+      '<div class="alm-note">Score column shows St. Louis goals first (<code>(A)</code> = away match). Verified totals computed directly from all 72 matches: <strong>14-49-9 (-162 GD)</strong> &mdash; correcting 8&rarr;9 draws, England -48&rarr;-41 GD, Mexico -10&rarr;-12 GD, and total -167&rarr;-162 GD from the original summary notes.</div>' +
+    '</div>';
+
+    container.innerHTML = kpisHtml + upcomingHtml + countryGrid + matchesHtml;
+
+    // Wire filter controls inside rendered panel
+    var searchEl = document.getElementById('intlSearch');
+    if (searchEl) {
+      searchEl.addEventListener('input', function() {
+        var pos = searchEl.selectionStart;
+        state.search = searchEl.value;
+        renderIntl();
+        var next = document.getElementById('intlSearch');
+        if (next) {
+          next.focus();
+          try { next.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+    }
+    var clubEl = document.getElementById('intlClub');
+    if (clubEl) clubEl.addEventListener('change', function() { state.club = clubEl.value; renderIntl(); });
+    var resEl = document.getElementById('intlResult');
+    if (resEl) resEl.addEventListener('change', function() { state.result = resEl.value; renderIntl(); });
+    var sortEl = document.getElementById('intlSort');
+    if (sortEl) sortEl.addEventListener('change', function() { state.sort = sortEl.value; renderIntl(); });
+    var clrEl = document.getElementById('intlClearBtn');
+    if (clrEl) clrEl.addEventListener('click', function() {
+      state.country = ''; state.club = ''; state.result = ''; state.search = '';
+      renderIntl();
+    });
+  }
+
+  function applyMainTab() {
+    document.querySelectorAll('#almMainTabs .alm-tab').forEach(function(btn) {
+      var active = btn.getAttribute('data-alm-tab') === state.mainTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.getElementById('panelFootball').classList.toggle('active', state.mainTab === 'football');
+    document.getElementById('panelIntl').classList.toggle('active', state.mainTab === 'intl');
+    if (state.mainTab === 'football') renderFootball();
+    else renderIntl();
+  }
+
+  document.getElementById('almMainTabs').addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-alm-tab]') : null;
+    if (!btn) return;
+    state.mainTab = btn.getAttribute('data-alm-tab');
+    writePref(TAB_KEY, state.mainTab);
+    applyMainTab();
+  });
+
+  document.getElementById('almFbTabs').addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-fb-team]') : null;
+    if (!btn) return;
+    state.fbTeam = btn.getAttribute('data-fb-team');
+    writePref(FB_KEY, state.fbTeam);
+    renderFootball();
+  });
+
+  document.getElementById('intlContent').addEventListener('click', function(e) {
+    var cbtn = e.target && e.target.closest ? e.target.closest('[data-country]') : null;
+    if (!cbtn) return;
+    var c = cbtn.getAttribute('data-country');
+    state.country = state.country === c ? '' : c;
+    renderIntl();
+  });
+
+  applyMainTab();
+})();
+</script>
+<script src="js/push.js?v=20261219a"></script>
+</body>
+</html>
