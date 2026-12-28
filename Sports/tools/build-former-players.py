@@ -25,6 +25,7 @@ import sys
 import unicodedata
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 UA = {"User-Agent": "STLSportsLedger/1.0 (https://stljakeh.github.io)"}
@@ -917,6 +918,7 @@ def build_cardinals(now_year):
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         npb_rosters = list(ex.map(_fetch_npb_roster, npb_teams))
 
+    npb_added_count = 0
     for code, tname, abbr, roster_rows in npb_rosters:
         for npb_id, raw_name in roster_rows:
             if "," in raw_name:
@@ -930,6 +932,9 @@ def build_cardinals(now_year):
             pid, p = hit
             if pid in cur_stl or pid in asian_added_pids:
                 continue
+            # Do not clobber an active non-FA MLB 40-man player on name collision
+            if any(pl["id"] == ("mlb-%d" % pid) and not pl.get("freeAgent") for pl in players):
+                continue
             pos = (p.get("primaryPosition") or {}).get("abbreviation") or ""
             is_pitcher = pos in ("P", "SP", "RP", "TWP")
             jersey, stat_yr, stat_line, stat_score, prof_url = _parse_npb_player(npb_id, is_pitcher)
@@ -940,7 +945,10 @@ def build_cardinals(now_year):
                 "d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/%d/headshot/67/current"
                 % pid
             )
+            # Drop any stale MLB Free Agent row for the same player
+            players = [pl for pl in players if pl["id"] != ("mlb-%d" % pid)]
             asian_added_pids.add(pid)
+            npb_added_count += 1
             players.append(
                 {
                     "id": "npb-%d" % pid,
@@ -970,12 +978,154 @@ def build_cardinals(now_year):
                 }
             )
 
-    # Confirmed KBO alumni + NPB offseason signings not yet listed on npb.jp rosters
+    # Direct KBO English player directory auto-scanner (all 10 teams via ASP.NET PlayerSearch.aspx)
+    kbo_teams = [
+        ("SS", "Samsung Lions", "SAM"),
+        ("KT", "KT Wiz", "KT"),
+        ("HT", "Kia Tigers", "KIA"),
+        ("LG", "LG Twins", "LG"),
+        ("OB", "Doosan Bears", "DOO"),
+        ("SK", "SSG Landers", "SSG"),
+        ("LT", "Lotte Giants", "LOT"),
+        ("NC", "NC Dinos", "NC"),
+        ("HH", "Hanwha Eagles", "HAN"),
+        ("WO", "Kiwoom Heroes", "KIW"),
+    ]
+
+    def _scan_kbo_rosters():
+        search_url = "https://eng.koreabaseball.com/Teams/PlayerSearch.aspx"
+        try:
+            init_html = _http_text(search_url, timeout=18)
+        except Exception:
+            return []
+
+        def _extract_hidden(field_name):
+            m = re.search(
+                r'name="%s"[^>]*value="([^"]*)"' % re.escape(field_name),
+                init_html,
+            )
+            return html.unescape(m.group(1)) if m else ""
+
+        vs = _extract_hidden("__VIEWSTATE")
+        vsg = _extract_hidden("__VIEWSTATEGENERATOR")
+        ev = _extract_hidden("__EVENTVALIDATION")
+        if not vs or not ev:
+            return []
+
+        prefix = "ctl00$ctl00$ctl00$ctl00$cphContainer$cphContainer$cphContent$cphContent$"
+        row_pat = re.compile(
+            r"PlayerInfo(Hitter|Pitcher)/Summary\.aspx\?pcode=(\d+)[^>]*>([^<]+)<"
+        )
+
+        def _fetch_kbo_team(item):
+            code, tname, abbr = item
+            payload = urllib.parse.urlencode(
+                {
+                    "__EVENTTARGET": prefix + "lbtnSearch",
+                    "__EVENTARGUMENT": "",
+                    "__VIEWSTATE": vs,
+                    "__VIEWSTATEGENERATOR": vsg,
+                    "__EVENTVALIDATION": ev,
+                    prefix + "hfTeam": code,
+                    prefix + "hfPosition": "",
+                }
+            ).encode("utf-8")
+            hdrs = dict(UA)
+            hdrs.update(
+                {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Referer": search_url,
+                }
+            )
+            try:
+                req = urllib.request.Request(search_url, data=payload, headers=hdrs, method="POST")
+                with urllib.request.urlopen(req, timeout=18) as resp:
+                    body = resp.read().decode("utf-8", "ignore")
+                return code, tname, abbr, row_pat.findall(body)
+            except Exception:
+                return code, tname, abbr, []
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+            return list(ex.map(_fetch_kbo_team, kbo_teams))
+
+    kbo_added_count = 0
+    for code, tname, abbr, roster_rows in _scan_kbo_rosters():
+        for kind, pcode, raw_name in roster_rows:
+            cleaned = html.unescape(raw_name).strip()
+            parts = cleaned.split()
+            candidates = []
+            if len(parts) >= 2:
+                # KBO English directory lists names as "LAST First" (e.g., "DEAN Austin", "KIM Kwang Hyun")
+                candidates.append(" ".join(parts[1:] + [parts[0]]))
+                candidates.append(" ".join(parts[-1:] + parts[:-1]))
+            candidates.append(cleaned)
+            hit = None
+            full = cleaned
+            for cand in candidates:
+                h = stl_name_to_pid.get(norm_name(cand))
+                if h:
+                    hit = h
+                    full = cand
+                    break
+            if not hit:
+                continue
+            pid, p = hit
+            if pid in cur_stl or pid in asian_added_pids:
+                continue
+            # Do not clobber an active non-FA MLB 40-man player on name collision
+            if any(pl["id"] == ("mlb-%d" % pid) and not pl.get("freeAgent") for pl in players):
+                continue
+            is_kbo_pitcher = kind == "Pitcher"
+            pos = (p.get("primaryPosition") or {}).get("abbreviation") or ("P" if is_kbo_pitcher else "")
+            jersey, stat_yr, stat_line, stat_score, prof_url = _parse_kbo_player(pcode, is_kbo_pitcher)
+            stl_yrs = sorted(stl_hist.get(pid) or [])
+            age = p.get("currentAge") or calc_age(p.get("birthDate") or "")
+            headshot = (
+                "https://img.mlbstatic.com/mlb-photos/image/upload/"
+                "d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/%d/headshot/67/current"
+                % pid
+            )
+            # Drop any stale MLB Free Agent row for the same player
+            players = [pl for pl in players if pl["id"] != ("mlb-%d" % pid)]
+            asian_added_pids.add(pid)
+            kbo_added_count += 1
+            players.append(
+                {
+                    "id": "kbo-%d" % pid,
+                    "name": p.get("fullName") or full,
+                    "initials": initials_for(p.get("fullName") or full),
+                    "headshot": headshot,
+                    "formerTeamKey": "cardinals",
+                    "formerTeam": "St. Louis Cardinals",
+                    "formerTeamShort": "Cardinals",
+                    "formerLeague": "MLB",
+                    "teamClass": "team-cardinals",
+                    "stlTenure": fmt_year_span(stl_yrs),
+                    "stlLastYear": stl_yrs[-1] if stl_yrs else 0,
+                    "stlSeasons": len(stl_yrs),
+                    "currentTeam": tname,
+                    "currentTeamAbbr": abbr,
+                    "currentLeague": "KBO",
+                    "freeAgent": False,
+                    "lastClub": "",
+                    "position": pos,
+                    "jersey": jersey,
+                    "age": age,
+                    "statSeason": stat_yr,
+                    "statLine": stat_line,
+                    "profileUrl": prof_url,
+                    "sortScore": round(stat_score + 75.0 + len(stl_yrs) * 20, 1),
+                }
+            )
+
+    # Fallback overrides for offseason KBO/NPB signings not yet published on official league rosters
     asian_overrides = [
         {"pid": 664942, "league": "KBO", "team": "Kia Tigers", "abbr": "KIA", "kboId": "54640", "pos": "P"},
         {"pid": 621573, "league": "KBO", "team": "LG Twins", "abbr": "LG", "kboId": "53123", "pos": "LF"},
         {"pid": 547942, "league": "KBO", "team": "SSG Landers", "abbr": "SSG", "kboId": "77829", "pos": "P"},
+        {"pid": 663765, "league": "KBO", "team": "NC Dinos", "abbr": "NC", "pos": "P"},
         {"pid": 694363, "league": "NPB", "team": "Tokyo Yakult Swallows", "abbr": "YAK", "pos": "P"},
+        {"pid": 676369, "league": "NPB", "team": "Yokohama DeNA BayStars", "abbr": "DB", "pos": "LF"},
     ]
     for ov in asian_overrides:
         pid = ov["pid"]
@@ -998,7 +1148,7 @@ def build_cardinals(now_year):
         if ov["league"] == "KBO" and ov.get("kboId"):
             jersey, stat_yr, stat_line, stat_score, prof_url = _parse_kbo_player(ov["kboId"], is_pitcher)
         else:
-            # Offseason NPB signing not yet on npb.jp roster: keep latest MLB line
+            # Offseason NPB/KBO signing not yet on league roster: keep latest MLB line
             for st_grp in p.get("stats") or []:
                 grp_name = ((st_grp.get("group") or {}).get("displayName") or "").lower()
                 splits = st_grp.get("splits") or []
@@ -1044,7 +1194,153 @@ def build_cardinals(now_year):
             }
         )
 
-    print("  Cardinals active alumni: %d" % len(players))
+    # MLB Trade Rumors RSS matcher: auto-catch NPB/KBO signings & retirements for current Free Agents
+    mlbtr_club_aliases = [
+        # NPB (longest aliases first so full names match cleanly)
+        ("yokohama dena baystars", "NPB", "Yokohama DeNA BayStars", "DB"),
+        ("yokohama baystars", "NPB", "Yokohama DeNA BayStars", "DB"),
+        ("dena baystars", "NPB", "Yokohama DeNA BayStars", "DB"),
+        ("hanshin tigers", "NPB", "Hanshin Tigers", "HAN"),
+        ("yomiuri giants", "NPB", "Yomiuri Giants", "YOM"),
+        ("chunichi dragons", "NPB", "Chunichi Dragons", "CHU"),
+        ("hiroshima toyo carp", "NPB", "Hiroshima Carp", "CAR"),
+        ("hiroshima carp", "NPB", "Hiroshima Carp", "CAR"),
+        ("tokyo yakult swallows", "NPB", "Tokyo Yakult Swallows", "YAK"),
+        ("yakult swallows", "NPB", "Tokyo Yakult Swallows", "YAK"),
+        ("fukuoka softbank hawks", "NPB", "SoftBank Hawks", "SBH"),
+        ("softbank hawks", "NPB", "SoftBank Hawks", "SBH"),
+        ("hokkaido nippon-ham fighters", "NPB", "Nippon-Ham Fighters", "NHF"),
+        ("nippon-ham fighters", "NPB", "Nippon-Ham Fighters", "NHF"),
+        ("orix buffaloes", "NPB", "Orix Buffaloes", "ORX"),
+        ("saitama seibu lions", "NPB", "Seibu Lions", "SEI"),
+        ("seibu lions", "NPB", "Seibu Lions", "SEI"),
+        ("chiba lotte marines", "NPB", "Lotte Marines", "LOT"),
+        ("lotte marines", "NPB", "Lotte Marines", "LOT"),
+        ("tohoku rakuten golden eagles", "NPB", "Rakuten Eagles", "RAK"),
+        ("rakuten golden eagles", "NPB", "Rakuten Eagles", "RAK"),
+        ("rakuten eagles", "NPB", "Rakuten Eagles", "RAK"),
+        # KBO
+        ("samsung lions", "KBO", "Samsung Lions", "SAM"),
+        ("kt wiz", "KBO", "KT Wiz", "KT"),
+        ("kia tigers", "KBO", "Kia Tigers", "KIA"),
+        ("lg twins", "KBO", "LG Twins", "LG"),
+        ("doosan bears", "KBO", "Doosan Bears", "DOO"),
+        ("ssg landers", "KBO", "SSG Landers", "SSG"),
+        ("lotte giants", "KBO", "Lotte Giants", "LOT"),
+        ("nc dinos", "KBO", "NC Dinos", "NC"),
+        ("hanwha eagles", "KBO", "Hanwha Eagles", "HAN"),
+        ("kiwoom heroes", "KBO", "Kiwoom Heroes", "KIW"),
+    ]
+    speculative_pat = re.compile(
+        r"\b(?:reportedly interested|rumor|linked to|considering|in talks|eyeing|targeting|"
+        r"could sign|might sign|may sign|could retire|might retire|may retire|expected to consider)\b"
+    )
+    sign_verb_pat = (
+        r"(?:signs|re-signs|to sign|agrees to|finalizes|inks)"
+        r"(?:\s+(?:a\s+)?(?:one|two|three|four|1|2|3|4)-year|\s+(?:a\s+)?minor league|\s+(?:a\s+)?major league|\s+(?:a\s+)?free agent)?"
+        r"(?:\s+(?:deal|contract|terms))?"
+    )
+
+    def _apply_mlbtr_headlines(items, player_rows):
+        fa_by_norm = {}
+        for pl in player_rows:
+            if pl["id"].startswith("mlb-") and pl.get("freeAgent"):
+                nk = norm_name(pl.get("name"))
+                if nk:
+                    fa_by_norm[nk] = pl
+        if not fa_by_norm:
+            return player_rows, 0, 0
+
+        signed_ids = set()
+        retired_ids = set()
+        for title, pub_year in items:
+            nt = norm_name(html.unescape(title or ""))
+            if not nt or speculative_pat.search(nt):
+                continue
+
+            for nk, pl in fa_by_norm.items():
+                pid_key = pl["id"]
+                if pid_key in signed_ids or pid_key in retired_ids:
+                    continue
+                if pub_year and pub_year < int(pl.get("stlLastYear") or 0):
+                    continue
+                name_pat = r"(?<!\w)%s(?!\w)" % re.escape(nk)
+                if not re.search(name_pat, nt):
+                    continue
+
+                # 1. Unambiguous start-of-headline retirement
+                if re.match(
+                    r"^%s\s+(?:officially\s+)?(?:retires|announces retirement|to retire|is retiring|calling it a career)\b"
+                    % name_pat,
+                    nt,
+                ) and not re.search(r"\b(?:coach|manager|front office|broadcast)\b", nt):
+                    retired_ids.add(pid_key)
+                    continue
+
+                # 2. Unambiguous NPB/KBO signing ("Player signs with Club" or "Club signs Player")
+                for alias, league, canon_team, abbr in mlbtr_club_aliases:
+                    alias_pat = r"(?<!\w)%s(?!\w)" % re.escape(alias)
+                    if not re.search(alias_pat, nt):
+                        continue
+                    p_first = re.search(
+                        r"%s\s+%s(?:\s+with|\s+to)?\s+(?:the\s+|japan(?:'s|s)\s+|korea(?:'s|s)\s+|npb(?:'s|s)\s+|kbo(?:'s|s)\s+)?%s"
+                        % (name_pat, sign_verb_pat, alias_pat),
+                        nt,
+                    )
+                    c_first = re.search(
+                        r"%s\s+(?:sign|re-sign|to sign|agree to (?:a )?(?:deal|contract|terms) with|finalize (?:a )?(?:deal|contract) with|ink)\s+(?:free agent\s+|former\s+cardinals?\s+|rhp\s+|lhp\s+|of\s+|inf\s+|c\s+)?%s"
+                        % (alias_pat, name_pat),
+                        nt,
+                    )
+                    if p_first or c_first:
+                        pid_num = pid_key.split("-", 1)[1]
+                        pl["id"] = "%s-%s" % (league.lower(), pid_num)
+                        pl["currentLeague"] = league
+                        pl["currentTeam"] = canon_team
+                        pl["currentTeamAbbr"] = abbr
+                        pl["freeAgent"] = False
+                        pl["lastClub"] = ""
+                        pl["sortScore"] = round(max(0.0, float(pl.get("sortScore") or 0.0) - 15.0), 1)
+                        signed_ids.add(pid_key)
+                        break
+
+        if retired_ids:
+            player_rows = [pl for pl in player_rows if pl["id"] not in retired_ids]
+        return player_rows, len(signed_ids), len(retired_ids)
+
+    def _fetch_mlbtr_items():
+        feeds = [
+            "https://www.mlbtraderumors.com/feed",
+            "https://www.mlbtraderumors.com/st-louis-cardinals/feed",
+        ]
+        seen = set()
+        out = []
+        for url in feeds:
+            try:
+                raw_xml = _http_text(url, timeout=12)
+                root = ET.fromstring(raw_xml)
+                for item in root.findall(".//item"):
+                    title = (item.findtext("title") or "").strip()
+                    link = (item.findtext("link") or "").strip()
+                    pub = (item.findtext("pubDate") or "").strip()
+                    key = link or title
+                    if not title or key in seen:
+                        continue
+                    seen.add(key)
+                    ym = re.search(r"\b(20\d{2})\b", pub)
+                    pub_yr = int(ym.group(1)) if ym else 0
+                    out.append((title, pub_yr))
+            except Exception:
+                continue
+        return out
+
+    mlbtr_items = _fetch_mlbtr_items()
+    players, mlbtr_signed, mlbtr_retired = _apply_mlbtr_headlines(mlbtr_items, players)
+
+    print(
+        "  Cardinals active alumni: %d (auto-scan: NPB=%d, KBO=%d, MLBTR +%d signed / -%d retired)"
+        % (len(players), npb_added_count, kbo_added_count, mlbtr_signed, mlbtr_retired)
+    )
     return players
 
 

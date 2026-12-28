@@ -79,15 +79,26 @@ const FORMER_PLAYERS_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'former-
 const FORMER_PLAYERS_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-former-players.py');
 const FORMER_PLAYERS_CACHE_TTL_MS = 60 * 60 * 1000;
 const FORMER_PLAYERS_REFRESH_COOLDOWN_MS = 30 * 1000;
-let formerPlayersCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null };
+const FORMER_PLAYERS_REBUILD_TIMEOUT_MS = 240 * 1000;
+let formerPlayersCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, lastFailureAt: 0, payload: null, inflight: null };
 
 const FORMER_PLAYERS_CAL_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'former-players-calendar.json');
 const FORMER_PLAYERS_CAL_SCRIPT_PATH = path.join(__dirname, 'Sports', 'tools', 'build-former-players-calendar.py');
 const FORMER_PLAYERS_CAL_CACHE_TTL_MS = 10 * 60 * 1000;
 const FORMER_PLAYERS_CAL_REFRESH_COOLDOWN_MS = 20 * 1000;
-let formerPlayersCalCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, payload: null, inflight: null };
+const FORMER_PLAYERS_CAL_REBUILD_TIMEOUT_MS = 180 * 1000;
+let formerPlayersCalCache = { at: 0, mtimeMs: 0, lastRefreshAt: 0, lastFailureAt: 0, payload: null, inflight: null };
 
+const REBUILD_FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 const SUBPROCESS_MAX_BUFFER = 8 * 1024 * 1024;
+
+function formatExecError(err) {
+  if (!err) return 'unknown error';
+  if (err.killed) return `timed out${err.signal ? ` (${err.signal})` : ''}`;
+  const stderr = typeof err.stderr === 'string' ? err.stderr.trim().slice(-400) : '';
+  if (stderr) return `${err.message || 'Command failed'} | ${stderr}`;
+  return err.message || String(err);
+}
 
 function normalizeName(name) {
   return String(name || '')
@@ -1092,6 +1103,17 @@ async function getFormerPlayersPayload(forceRefresh) {
     formerPlayersCache.payload = diskPayload;
     return diskPayload;
   }
+  if (
+    !forceRefresh &&
+    diskPayload &&
+    !formerPlayersCache.inflight &&
+    formerPlayersCache.lastFailureAt &&
+    now - formerPlayersCache.lastFailureAt < REBUILD_FAILURE_BACKOFF_MS
+  ) {
+    formerPlayersCache.payload = diskPayload;
+    formerPlayersCache.mtimeMs = disk.mtimeMs;
+    return diskPayload;
+  }
   if (forceRefresh && diskPayload && !formerPlayersCache.inflight && now - formerPlayersCache.lastRefreshAt < FORMER_PLAYERS_REFRESH_COOLDOWN_MS) {
     return { ...diskPayload, refreshThrottled: true };
   }
@@ -1099,9 +1121,11 @@ async function getFormerPlayersPayload(forceRefresh) {
     if (forceRefresh) formerPlayersCache.lastRefreshAt = now;
     formerPlayersCache.inflight = (async () => {
       try {
-        await execFileAsync('python3', [FORMER_PLAYERS_SCRIPT_PATH], { timeout: 90000, maxBuffer: SUBPROCESS_MAX_BUFFER });
+        await execFileAsync('python3', [FORMER_PLAYERS_SCRIPT_PATH], { timeout: FORMER_PLAYERS_REBUILD_TIMEOUT_MS, maxBuffer: SUBPROCESS_MAX_BUFFER });
+        formerPlayersCache.lastFailureAt = 0;
       } catch (err) {
-        console.error('former-players rebuild failed:', err && err.message ? err.message : err);
+        formerPlayersCache.lastFailureAt = Date.now();
+        console.error('former-players rebuild failed:', formatExecError(err));
       }
       const fresh = readJsonWithMtime(FORMER_PLAYERS_DATA_PATH);
       if (!fresh || !fresh.data) throw new Error('Missing former-players data after rebuild');
@@ -1171,6 +1195,17 @@ async function getFormerPlayersCalendarPayload(forceRefresh) {
     formerPlayersCalCache.payload = diskPayload;
     return diskPayload;
   }
+  if (
+    !forceRefresh &&
+    diskPayload &&
+    !formerPlayersCalCache.inflight &&
+    formerPlayersCalCache.lastFailureAt &&
+    now - formerPlayersCalCache.lastFailureAt < REBUILD_FAILURE_BACKOFF_MS
+  ) {
+    formerPlayersCalCache.payload = diskPayload;
+    formerPlayersCalCache.mtimeMs = disk.mtimeMs;
+    return diskPayload;
+  }
   if (forceRefresh && diskPayload && !formerPlayersCalCache.inflight && now - formerPlayersCalCache.lastRefreshAt < FORMER_PLAYERS_CAL_REFRESH_COOLDOWN_MS) {
     return { ...diskPayload, refreshThrottled: true };
   }
@@ -1178,9 +1213,11 @@ async function getFormerPlayersCalendarPayload(forceRefresh) {
     if (forceRefresh) formerPlayersCalCache.lastRefreshAt = now;
     formerPlayersCalCache.inflight = (async () => {
       try {
-        await execFileAsync('python3', [FORMER_PLAYERS_CAL_SCRIPT_PATH], { timeout: 90000, maxBuffer: SUBPROCESS_MAX_BUFFER });
+        await execFileAsync('python3', [FORMER_PLAYERS_CAL_SCRIPT_PATH], { timeout: FORMER_PLAYERS_CAL_REBUILD_TIMEOUT_MS, maxBuffer: SUBPROCESS_MAX_BUFFER });
+        formerPlayersCalCache.lastFailureAt = 0;
       } catch (err) {
-        console.error('former-players-calendar rebuild failed:', err && err.message ? err.message : err);
+        formerPlayersCalCache.lastFailureAt = Date.now();
+        console.error('former-players-calendar rebuild failed:', formatExecError(err));
       }
       const fresh = readJsonWithMtime(FORMER_PLAYERS_CAL_DATA_PATH);
       if (!fresh || !fresh.data) throw new Error('Missing former-players-calendar data after rebuild');
