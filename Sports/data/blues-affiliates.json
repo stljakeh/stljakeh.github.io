@@ -1,67 +1,67 @@
 {
-  "generated_at": "2026-12-27T13:43:31.334580+00:00",
+  "generated_at": "2026-12-28T07:03:42.253348+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
-        "wins": 12,
+        "wins": 13,
         "losses": 10,
         "otl": 2,
         "sol": 4,
-        "points": 30,
-        "streak": "1-0-0-0"
+        "points": 32,
+        "streak": "2-0-0-0"
       },
       "prospects": [
         {
           "name": "T.J. Tynan",
           "pos": "C",
-          "line": "5 G / 16 A / 21 PTS \u00b7 28 GP"
+          "line": "5 G / 16 A / 21 PTS \u00b7 29 GP"
         },
         {
           "name": "Justin Carbonneau",
           "pos": "F",
-          "line": "8 G / 8 A / 16 PTS \u00b7 28 GP"
+          "line": "9 G / 9 A / 18 PTS \u00b7 29 GP"
         },
         {
           "name": "Oskar Sundqvist",
           "pos": "C",
-          "line": "5 G / 10 A / 15 PTS \u00b7 28 GP"
+          "line": "5 G / 11 A / 16 PTS \u00b7 29 GP"
         }
       ],
       "standing": "6th Atlantic Division",
-      "lastGame": "W 4-0 @ Charlotte \u00b7 Sun, Dec 20",
-      "nextGame": "vs Providence \u00b7 Sun, Dec 27 \u00b7 3:05 pm EST",
+      "lastGame": "W 5-0 vs Providence \u00b7 Sun, Dec 27",
+      "nextGame": "vs Hartford \u00b7 Wed, Dec 30 \u00b7 7:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-01"
     },
     "Worcester Railers": {
       "record": {
-        "wins": 13,
+        "wins": 14,
         "losses": 12,
         "otl": 0,
         "sol": 1,
-        "points": 27,
-        "streak": "0-1-0-0"
+        "points": 29,
+        "streak": "1-0-0-0"
       },
       "prospects": [
         {
-          "name": "Anthony Repaci",
-          "pos": "F",
-          "line": "6 G / 11 A / 17 PTS \u00b7 20 GP"
-        },
-        {
           "name": "Sam Stange",
           "pos": "F",
-          "line": "3 G / 14 A / 17 PTS \u00b7 24 GP"
+          "line": "4 G / 15 A / 19 PTS \u00b7 25 GP"
+        },
+        {
+          "name": "Anthony Repaci",
+          "pos": "F",
+          "line": "7 G / 11 A / 18 PTS \u00b7 21 GP"
         },
         {
           "name": "Declan McDonnell",
           "pos": "F",
-          "line": "9 G / 7 A / 16 PTS \u00b7 26 GP"
+          "line": "10 G / 7 A / 17 PTS \u00b7 27 GP"
         }
       ],
       "standing": "7th North",
-      "lastGame": "L 3-5 @ Trenton \u00b7 Dec. 26",
-      "nextGame": "vs Trenton \u00b7 Dec. 27 \u00b7 5:05 pm EST",
+      "lastGame": "W 4-3 vs Trenton \u00b7 Dec. 27",
+      "nextGame": "vs Adirondack \u00b7 Dec. 29 \u00b7 5:05 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
