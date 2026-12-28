@@ -31,6 +31,40 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.coaches-scope-tabs {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--ink-rgb), 0.03);
+  flex-shrink: 0;
+}
+
+.coaches-scope-tab {
+  background: none;
+  border: none;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--card-mute);
+  padding: 6px 13px;
+  min-height: 36px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, transform 0.1s ease;
+}
+.coaches-scope-tab + .coaches-scope-tab { border-left: 1px solid var(--line); }
+.coaches-scope-tab:hover { color: var(--page-ink); background: rgba(var(--ink-rgb), 0.05); }
+.coaches-scope-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.coaches-scope-tab:active { transform: scale(0.96); }
+.coaches-scope-tab.active {
+  background: var(--page-ink);
+  color: var(--page-bg, var(--card));
+  font-weight: 700;
 }
 
 .expand-all-btn {
@@ -301,11 +335,21 @@ html[data-theme="dark"] .coach-live-pill { color: var(--live-accent); }
 .team-steamers { --team: #d9531e; }
 .team-stars { --team: #1d4ed8; }
 .team-hawks { --team: #c8102e; }
+.team-stampede { --team: #5b21b6; }
+.team-rage { --team: #991b1b; }
+.team-attack { --team: #0f766e; }
+.team-raiders { --team: #334155; }
+.team-monsters { --team: #4d7c0f; }
 html[data-theme="dark"] .team-rams { --team: #7baaf7; }
 html[data-theme="dark"] .team-browns { --team: #e08b4c; }
 html[data-theme="dark"] .team-steamers { --team: #f97316; }
 html[data-theme="dark"] .team-stars { --team: #60a5fa; }
 html[data-theme="dark"] .team-hawks { --team: #f87171; }
+html[data-theme="dark"] .team-stampede { --team: #a78bfa; }
+html[data-theme="dark"] .team-rage { --team: #f87171; }
+html[data-theme="dark"] .team-attack { --team: #2dd4bf; }
+html[data-theme="dark"] .team-raiders { --team: #94a3b8; }
+html[data-theme="dark"] .team-monsters { --team: #a3e635; }
 
 .lb-card {
   background: var(--card);
@@ -542,6 +586,7 @@ html[data-theme="dark"] .lb-team-select option {
 
 @media (pointer: coarse) {
   .expand-all-btn { min-height: 44px; padding: 6px 14px; }
+  .coaches-scope-tab { min-height: 44px; padding: 6px 14px; }
   .lb-tab { min-height: 44px; padding: 6px 15px; }
   .lb-team-select { min-height: 44px; padding: 6px 30px 6px 13px; }
 }
@@ -602,6 +647,10 @@ html[data-theme="dark"] .lb-team-select option {
         <div class="sub" id="coachesSub">ST. LOUIS BENCH BOSSES &middot; AUTO-SYNCED</div>
       </div>
       <div class="coaches-head-actions">
+        <div class="coaches-scope-tabs" id="coachesScopeTabs" role="tablist" aria-label="Filter coaches by arena or non-arena sports">
+          <button class="coaches-scope-tab active" type="button" data-scope="non-arena" role="tab" aria-selected="true">Non-Arena</button>
+          <button class="coaches-scope-tab" type="button" data-scope="arena" role="tab" aria-selected="false">Arena</button>
+        </div>
         <button class="expand-all-btn" id="syncBtn" type="button">Sync</button>
         <button class="expand-all-btn" id="expandAllBtn" type="button">Expand all</button>
       </div>
@@ -644,6 +693,38 @@ html[data-theme="dark"] .lb-team-select option {
   var CACHE_TTL = 10 * 60 * 1000;
   var openState = {};
   var currentCoaches = [];
+  var SCOPE_STORAGE_KEY = 'stl_coaches_scope_v1';
+  var scopeFilter = 'non-arena';
+  try {
+    var savedScope = localStorage.getItem(SCOPE_STORAGE_KEY);
+    if (savedScope === 'arena' || savedScope === 'non-arena') {
+      scopeFilter = savedScope;
+    }
+  } catch (e) {}
+
+  var ARENA_TEAMS = {
+    'St. Louis Ambush': true,
+    'St. Louis Steamers': true,
+    'St. Louis Stampede': true,
+    'RiverCity Rage': true,
+    'Missouri Monsters': true,
+    'St. Louis Attack': true,
+    'River City Raiders': true
+  };
+
+  function isArenaEntry(r) {
+    if (!r) return false;
+    if (r.arena === true) return true;
+    if (r.sport === 'masl') return true;
+    if (ARENA_TEAMS[r.team]) return true;
+    return /^(MASL|MISL|WISL|NPSL|AFL|IFL|UIF|NIFL|IPFL|UIFL|AIF|APF|X-League)\b/i.test(String(r.league || '')) &&
+      !/^St\.\s*Louis\s*Stars$/i.test(String(r.team || ''));
+  }
+
+  function matchesScope(r) {
+    return scopeFilter === 'arena' ? isArenaEntry(r) : !isArenaEntry(r);
+  }
+
   var lbMode = 'all';
   var lbTeam = 'all';
 
@@ -658,7 +739,12 @@ html[data-theme="dark"] .lb-team-select option {
     'St. Louis Browns',
     'St. Louis Hawks',
     'St. Louis Stars',
-    'St. Louis Steamers'
+    'St. Louis Steamers',
+    'St. Louis Stampede',
+    'RiverCity Rage',
+    'St. Louis Attack',
+    'River City Raiders',
+    'Missouri Monsters'
   ];
 
   var HISTORICAL_TENURES = [
@@ -756,7 +842,17 @@ html[data-theme="dark"] .lb-team-select option {
     { name: 'Branch Rickey', team: 'St. Louis Browns', league: 'MLB', teamClass: 'team-browns', start: '1913-09-03', end: '1915-10-03', note: 'Sep 3, 1913 – Oct 1915' },
     { name: 'Hewerton Moreira', team: 'St. Louis Ambush', league: 'MASL', teamClass: 'team-ambush', start: '2017-08-28', end: '2021-01-13', note: 'Aug 28, 2017 – Jan 2021' },
     { name: 'Daryl Doran', team: 'St. Louis Ambush', league: 'MISL / MASL', teamClass: 'team-ambush', start: '2013-06-14', end: '2015-12-14', note: 'Jun 2013 – Dec 2015 (Modern Ambush)' },
-    { name: 'Tony Glavin', team: 'St. Louis Ambush', league: 'MASL', teamClass: 'team-ambush', start: '2015-12-14', end: '2017-05-01', note: 'Dec 14, 2015 – May 2017' }
+    { name: 'Tony Glavin', team: 'St. Louis Ambush', league: 'MASL', teamClass: 'team-ambush', start: '2015-12-14', end: '2017-05-01', note: 'Dec 14, 2015 – May 2017' },
+    { name: 'Earle Bruce', team: 'St. Louis Stampede', league: 'AFL', teamClass: 'team-stampede', start: '1994-09-01', end: '1996-05-20', note: 'Sep 1994 – May 1996 (Arena Football League)' },
+    { name: 'Dave Ewart', team: 'St. Louis Stampede', league: 'AFL', teamClass: 'team-stampede', start: '1996-05-20', end: '1996-08-10', note: 'May – Aug 10, 1996 (1996 AFL Playoffs)' },
+    { name: 'Patrick Pimmel', team: 'RiverCity Rage', league: 'IPFL / NIFL', teamClass: 'team-rage', start: '2001-04-01', end: '2006-07-01', note: '2001 – 2006 (Renegades / Believers / Rage)' },
+    { name: 'Michael Pimmel', team: 'RiverCity Rage', league: 'UIF / IFL', teamClass: 'team-rage', start: '2007-03-01', end: '2009-08-15', note: '2007 – Aug 2009 (2009 IFL United Bowl)' },
+    { name: 'John Parker', team: 'Missouri Monsters', league: 'UIFL', teamClass: 'team-monsters', start: '2013-02-01', end: '2013-03-26', note: 'Feb – Mar 26, 2013 (St. Charles indoor football)' },
+    { name: 'Martino Theus', team: 'Missouri Monsters', league: 'UIFL', teamClass: 'team-monsters', start: '2013-03-26', end: '2013-07-01', note: 'Mar 26 – Jul 2013 (Interim HC)' },
+    { name: 'Chris McKinney', team: 'St. Louis Attack', league: 'X-League', teamClass: 'team-attack', start: '2014-01-01', end: '2015-04-23', note: '2014 – Apr 23, 2015 (2014 X-League COY)' },
+    { name: 'Pat Pimmel', team: 'St. Louis Attack', league: 'X-League', teamClass: 'team-attack', start: '2015-04-23', end: '2015-06-30', note: 'Apr 23 – Jun 2015 (Interim HC)' },
+    { name: 'Corey Bethany', team: 'River City Raiders', league: 'AIF', teamClass: 'team-raiders', start: '2016-01-01', end: '2016-06-30', note: '2016 season (6–1 reg. season, AIF Playoffs)' },
+    { name: 'Greg Moore', team: 'River City Raiders', league: 'APF', teamClass: 'team-raiders', start: '2017-01-01', end: '2017-06-30', note: '2017 season (Arena Pro Football)' }
   ];
 
   function calcTenure(isoDate) {
@@ -930,8 +1026,31 @@ html[data-theme="dark"] .lb-team-select option {
   var lbEl = document.getElementById('tenureLeaderboard');
   var expandBtn = document.getElementById('expandAllBtn');
   var syncBtn = document.getElementById('syncBtn');
+  var scopeTabsEl = document.getElementById('coachesScopeTabs');
   var subEl = document.getElementById('coachesSub');
   var footNoteEl = document.getElementById('syncFootNote');
+
+  function syncScopeTabs() {
+    if (!scopeTabsEl) return;
+    var btns = scopeTabsEl.querySelectorAll('[data-scope]');
+    Array.prototype.forEach.call(btns, function(b) {
+      var active = b.getAttribute('data-scope') === scopeFilter;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  function renderBench() {
+    var visible = (currentCoaches || []).filter(matchesScope);
+    if (!visible.length) {
+      grid.innerHTML = currentCoaches.length
+        ? '<div class="loading">No active coaches in this filter.</div>'
+        : '<div class="loading">Loading coaches...</div>';
+    } else {
+      grid.innerHTML = visible.map(renderCoachCard).join('');
+    }
+    syncExpandBtn();
+  }
 
   function diffIsoDays(startIso, endIso) {
     var s = startIso.split('-').map(Number);
@@ -952,7 +1071,7 @@ html[data-theme="dark"] .lb-team-select option {
   function renderLeaderboard() {
     if (!lbEl) return;
     var activeFocusId = document.activeElement && document.activeElement.id;
-    var activeRows = (currentCoaches || []).map(function(c) {
+    var activeRows = (currentCoaches || []).filter(matchesScope).map(function(c) {
       var t = calcTenure(c.hiredDate);
       return {
         name: c.name,
@@ -969,7 +1088,7 @@ html[data-theme="dark"] .lb-team-select option {
     if (lbMode === 'active') {
       baseRows = activeRows;
     } else {
-      var histRows = HISTORICAL_TENURES.map(function(h) {
+      var histRows = HISTORICAL_TENURES.filter(matchesScope).map(function(h) {
         return {
           name: h.name,
           team: h.team,
@@ -1039,9 +1158,12 @@ html[data-theme="dark"] .lb-team-select option {
         return '<option value="' + esc(t.key) + '"' + (lbTeam === t.key ? ' selected' : '') + '>' + esc(t.label) + ' (' + t.count + ')</option>';
       }).join('');
 
-    var subPrefix = lbTeam !== 'all'
+    var scopeLabel = scopeFilter === 'arena'
+      ? 'Arena &amp; Indoor &middot; '
+      : (scopeFilter === 'non-arena' ? 'Non-Arena &middot; ' : '');
+    var subPrefix = scopeLabel + (lbTeam !== 'all'
       ? esc(teamMap[lbTeam].label) + ' (' + rows.length + ') &middot; '
-      : (lbMode === 'all' ? 'Top ' + LB_LIMIT + ' &middot; ' : '');
+      : (lbMode === 'all' ? 'Top ' + LB_LIMIT + ' &middot; ' : ''));
 
     lbEl.innerHTML =
       '<div class="lb-head">' +
@@ -1077,8 +1199,7 @@ html[data-theme="dark"] .lb-team-select option {
   function renderAll(payload) {
     currentCoaches = (payload && payload.coaches) || [];
     if (!currentCoaches.length) return;
-    grid.innerHTML = currentCoaches.map(renderCoachCard).join('');
-    syncExpandBtn();
+    renderBench();
     renderLeaderboard();
 
     var ts = payload.checked_at || payload.generated_at;
@@ -1545,6 +1666,22 @@ html[data-theme="dark"] .lb-team-select option {
     });
   }
 
+  if (scopeTabsEl) {
+    scopeTabsEl.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-scope]') : null;
+      if (!btn) return;
+      var nextScope = btn.getAttribute('data-scope');
+      if (nextScope && nextScope !== scopeFilter) {
+        scopeFilter = nextScope;
+        try { localStorage.setItem(SCOPE_STORAGE_KEY, scopeFilter); } catch (err) {}
+        syncScopeTabs();
+        renderBench();
+        renderLeaderboard();
+      }
+    });
+  }
+
+  syncScopeTabs();
   renderLeaderboard();
   loadCoaches(false);
 })();
