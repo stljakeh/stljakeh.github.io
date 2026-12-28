@@ -1560,6 +1560,27 @@ function renderUflCountsInner(data, errMsg) {
     '<div class="ufl-counts-foot">Live from ' + esc(data.source || 'theufl.com') + (ts ? ' &middot; ' + esc(ts) : '') + ovFoot + (data.stale ? ' (cached)' : '') + '</div>';
 }
 
+var UFL_COUNTS_CACHE_KEY = 'stl_ufl_counts_cache_v1';
+
+function readLocalUflCounts() {
+  try {
+    var raw = localStorage.getItem(UFL_COUNTS_CACHE_KEY);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    return parsed && Array.isArray(parsed.teams) && parsed.teams.length ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeLocalUflCounts(data) {
+  try {
+    if (data && Array.isArray(data.teams) && data.teams.length) {
+      localStorage.setItem(UFL_COUNTS_CACHE_KEY, JSON.stringify(data));
+    }
+  } catch (e) {}
+}
+
 async function saveUflOverrides(overridesPayload) {
   var msgEl = document.getElementById('uflEditMsg');
   if (msgEl) { msgEl.className = 'ufl-edit-msg'; msgEl.textContent = 'Saving…'; }
@@ -1573,6 +1594,7 @@ async function saveUflOverrides(overridesPayload) {
     if (!resp.ok) throw new Error(json && json.error ? json.error : ('HTTP ' + resp.status));
     window._uflCountsData = json;
     window._uflCountsAt = Date.now();
+    writeLocalUflCounts(json);
     window._uflCountsEditing = false;
     var box = document.getElementById('uflCampCountsBox');
     if (box) box.innerHTML = renderUflCountsInner(json);
@@ -1590,6 +1612,7 @@ async function resetAllUflOverrides() {
     if (!resp.ok) throw new Error(json && json.error ? json.error : ('HTTP ' + resp.status));
     window._uflCountsData = json;
     window._uflCountsAt = Date.now();
+    writeLocalUflCounts(json);
     window._uflCountsEditing = false;
     var box = document.getElementById('uflCampCountsBox');
     if (box) box.innerHTML = renderUflCountsInner(json);
@@ -1598,11 +1621,18 @@ async function resetAllUflOverrides() {
   }
 }
 
-async function loadUflCampCounts(force) {
+async function loadUflCampCounts(force, isRetry) {
   var box = document.getElementById('uflCampCountsBox');
+  if (!window._uflCountsData) {
+    var cached = readLocalUflCounts();
+    if (cached) {
+      window._uflCountsData = cached;
+      if (box && !window._uflCountsEditing) box.innerHTML = renderUflCountsInner(cached);
+    }
+  }
   if (window._uflCountsInflight) return;
-  if (!force && window._uflCountsData && (Date.now() - (window._uflCountsAt || 0) < 5 * 60 * 1000)) {
-    if (box) box.innerHTML = renderUflCountsInner(window._uflCountsData);
+  if (!force && window._uflCountsData && window._uflCountsAt && (Date.now() - window._uflCountsAt < 5 * 60 * 1000)) {
+    if (box && !window._uflCountsEditing) box.innerHTML = renderUflCountsInner(window._uflCountsData);
     return;
   }
   window._uflCountsInflight = true;
@@ -1616,11 +1646,19 @@ async function loadUflCampCounts(force) {
     var json = await resp.json();
     window._uflCountsData = json;
     window._uflCountsAt = Date.now();
+    writeLocalUflCounts(json);
     var curBox = document.getElementById('uflCampCountsBox');
     if (curBox && !window._uflCountsEditing) curBox.innerHTML = renderUflCountsInner(json);
   } catch (e) {
+    if (!isRetry && !window._uflCountsData) {
+      window._uflCountsInflight = false;
+      setTimeout(function() { loadUflCampCounts(false, true); }, 1500);
+      return;
+    }
     var errBox = document.getElementById('uflCampCountsBox');
-    if (errBox && !window._uflCountsEditing) errBox.innerHTML = renderUflCountsInner(window._uflCountsData || null, e.message || 'error');
+    if (errBox && !window._uflCountsEditing) {
+      errBox.innerHTML = renderUflCountsInner(window._uflCountsData || null, e.message || 'error');
+    }
   } finally {
     window._uflCountsInflight = false;
   }

@@ -61,6 +61,7 @@ const UFL_CAMP_LIMIT = 64;
 const UFL_COUNTS_TTL_MS = 15 * 60 * 1000;
 const UFL_COUNTS_REFRESH_COOLDOWN_MS = 15 * 1000;
 const UFL_OVERRIDES_PATH = path.join(__dirname, 'Sports', 'data', 'ufl-roster-overrides.json');
+const UFL_COUNTS_SNAPSHOT_PATH = path.join(__dirname, 'Sports', 'data', 'ufl-roster-counts.json');
 let uflCountsCache = { at: 0, lastRefreshAt: 0, payload: null, inflight: null };
 
 const NPB_DATA_PATH = path.join(__dirname, 'Sports', 'data', 'npb-lastgame.json');
@@ -948,7 +949,17 @@ async function fetchLiveUflRosterCounts() {
     }
   }
 
-  const rows = await Promise.all(
+  const prevDisk = readJsonWithMtime(UFL_COUNTS_SNAPSHOT_PATH);
+  const prevByTeam = new Map();
+  const prevList = (uflCountsCache.payload && uflCountsCache.payload.teams)
+    || (prevDisk && prevDisk.data && prevDisk.data.teams)
+    || [];
+  for (const pt of prevList) {
+    if (pt && pt.id != null) prevByTeam.set(String(pt.id), pt);
+  }
+
+  let partialFailure = false;
+  const settled = await Promise.allSettled(
     Array.from(activeTeams.values()).map(async (team) => {
       const r = latestByTeam.get(team.id);
       if (!r) return null;
@@ -982,17 +993,48 @@ async function fetchLiveUflRosterCounts() {
     })
   );
 
+  const activeArr = Array.from(activeTeams.values());
+  const rows = [];
+  for (let i = 0; i < settled.length; i++) {
+    const res = settled[i];
+    if (res.status === 'fulfilled' && res.value) {
+      rows.push(res.value);
+    } else if (res.status === 'rejected') {
+      partialFailure = true;
+      const fallback = prevByTeam.get(activeArr[i].id);
+      if (fallback) {
+        const lc = typeof fallback.liveCount === 'number' ? fallback.liveCount : fallback.count;
+        rows.push({
+          ...fallback,
+          count: lc,
+          liveCount: lc,
+          limit: UFL_CAMP_LIMIT,
+          available: Math.max(0, UFL_CAMP_LIMIT - lc)
+        });
+      }
+    }
+  }
+
+  if (!rows.length) throw new Error('No UFL roster counts could be loaded');
   const teams = rows
     .filter(Boolean)
     .sort((a, b) => b.count - a.count || a.shortName.localeCompare(b.shortName));
 
-  return {
+  const payload = {
     season: seasonYear,
     limit: UFL_CAMP_LIMIT,
     source: 'theufl.com',
     updated_at: new Date().toISOString(),
     teams
   };
+  if (!partialFailure) {
+    try {
+      writeJsonAtomic(UFL_COUNTS_SNAPSHOT_PATH, payload, 2);
+    } catch {}
+  } else {
+    payload.partial = true;
+  }
+  return payload;
 }
 
 function readUflOverrides() {
@@ -1048,6 +1090,17 @@ app.get('/api/ufl-roster-counts', async (req, res) => {
   if (!forceRefresh && uflCountsCache.payload && now - uflCountsCache.at < UFL_COUNTS_TTL_MS) {
     return res.json(applyUflOverrides(uflCountsCache.payload));
   }
+  if (!forceRefresh && !uflCountsCache.payload) {
+    const disk = readJsonWithMtime(UFL_COUNTS_SNAPSHOT_PATH);
+    if (disk && disk.data && Array.isArray(disk.data.teams) && disk.data.teams.length) {
+      const genMs = Date.parse(disk.data.updated_at || '');
+      uflCountsCache.payload = disk.data;
+      uflCountsCache.at = Number.isFinite(genMs) ? genMs : 0;
+      if (Number.isFinite(genMs) && now - genMs < UFL_COUNTS_TTL_MS) {
+        return res.json(applyUflOverrides(disk.data));
+      }
+    }
+  }
   if (
     forceRefresh &&
     uflCountsCache.payload &&
@@ -1075,6 +1128,10 @@ app.get('/api/ufl-roster-counts', async (req, res) => {
     console.error('ufl-roster-counts failed:', err && err.message ? err.message : err);
     if (uflCountsCache.payload) {
       return res.json({ ...applyUflOverrides(uflCountsCache.payload), stale: true });
+    }
+    const disk = readJsonWithMtime(UFL_COUNTS_SNAPSHOT_PATH);
+    if (disk && disk.data && Array.isArray(disk.data.teams) && disk.data.teams.length) {
+      return res.json({ ...applyUflOverrides(disk.data), stale: true });
     }
     return res.status(502).json({ error: 'Unable to load live UFL roster counts' });
   }

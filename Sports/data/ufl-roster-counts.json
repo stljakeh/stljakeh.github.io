@@ -1,0 +1,104 @@
+{
+  "season": 2027,
+  "limit": 64,
+  "source": "theufl.com",
+  "updated_at": "2026-12-28T08:37:16.702Z",
+  "teams": [
+    {
+      "id": "44",
+      "name": "Rhode Island Breakers",
+      "shortName": "Breakers",
+      "slug": "rhode-island",
+      "color": "#0061c8",
+      "isBattlehawks": false,
+      "count": 57,
+      "limit": 64,
+      "available": 7,
+      "rosterId": "92"
+    },
+    {
+      "id": "10",
+      "name": "Columbus Aviators",
+      "shortName": "Aviators",
+      "slug": "columbus",
+      "color": "#0c2340",
+      "isBattlehawks": false,
+      "count": 46,
+      "limit": 64,
+      "available": 18,
+      "rosterId": "96"
+    },
+    {
+      "id": "1",
+      "name": "St. Louis Battlehawks",
+      "shortName": "Battlehawks",
+      "slug": "st-louis",
+      "color": "#002677",
+      "isBattlehawks": true,
+      "count": 46,
+      "limit": 64,
+      "available": 18,
+      "rosterId": "98"
+    },
+    {
+      "id": "12",
+      "name": "Orlando Storm",
+      "shortName": "Storm",
+      "slug": "orlando",
+      "color": "#fe5000",
+      "isBattlehawks": false,
+      "count": 42,
+      "limit": 64,
+      "available": 22,
+      "rosterId": "99"
+    },
+    {
+      "id": "5",
+      "name": "Dallas Renegades",
+      "shortName": "Renegades",
+      "slug": "dallas",
+      "color": "#69b3e7",
+      "isBattlehawks": false,
+      "count": 38,
+      "limit": 64,
+      "available": 26,
+      "rosterId": "91"
+    },
+    {
+      "id": "3",
+      "name": "DC Defenders",
+      "shortName": "Defenders",
+      "slug": "dc",
+      "color": "#c8102e",
+      "isBattlehawks": false,
+      "count": 36,
+      "limit": 64,
+      "available": 28,
+      "rosterId": "89"
+    },
+    {
+      "id": "11",
+      "name": "Louisville Kings",
+      "shortName": "Kings",
+      "slug": "louisville",
+      "color": "#06190a",
+      "isBattlehawks": false,
+      "count": 34,
+      "limit": 64,
+      "available": 30,
+      "rosterId": "97"
+    },
+    {
+      "id": "43",
+      "name": "Colorado Stampede",
+      "shortName": "Stampede",
+      "slug": "colorado",
+      "color": "#240c00",
+      "isBattlehawks": false,
+      "count": 32,
+      "limit": 64,
+      "available": 32,
+      "rosterId": "94"
+    }
+  ]
+}
