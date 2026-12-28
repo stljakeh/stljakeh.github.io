@@ -1561,6 +1561,8 @@ function renderUflCountsInner(data, errMsg) {
 }
 
 var UFL_COUNTS_CACHE_KEY = 'stl_ufl_counts_cache_v1';
+var UFL_LOCAL_OV_KEY = 'stl_ufl_overrides_v1';
+var UFL_CAMP_LIMIT = 64;
 
 function readLocalUflCounts() {
   try {
@@ -1581,17 +1583,210 @@ function writeLocalUflCounts(data) {
   } catch (e) {}
 }
 
+function readLocalUflOverrides() {
+  try {
+    var raw = localStorage.getItem(UFL_LOCAL_OV_KEY);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeLocalUflOverrides(map) {
+  try {
+    localStorage.setItem(UFL_LOCAL_OV_KEY, JSON.stringify(map || {}));
+  } catch (e) {}
+}
+
+function applyClientUflOverrides(basePayload, overridesMap) {
+  var ovs = overridesMap || {};
+  var limit = basePayload.limit || UFL_CAMP_LIMIT;
+  var ovTotal = 0;
+  var teams = (basePayload.teams || []).map(function(t) {
+    var live = typeof t.liveCount === 'number' ? t.liveCount : t.count;
+    var ov = ovs[String(t.id)] || null;
+    var validOv = ov && typeof ov === 'object' && Number.isInteger(Number(ov.count)) && Number(ov.count) >= 0 && Number(ov.count) <= 99;
+    var isOv = !!validOv;
+    if (isOv) ovTotal++;
+    var eff = isOv ? Number(ov.count) : live;
+    return Object.assign({}, t, {
+      liveCount: live,
+      count: eff,
+      available: Math.max(0, limit - eff),
+      isOverridden: isOv,
+      overrideCount: isOv ? Number(ov.count) : null,
+      overrideNote: isOv && typeof ov.note === 'string' ? ov.note : '',
+      overrideUpdatedAt: isOv && typeof ov.updated_at === 'string' ? ov.updated_at : ''
+    });
+  }).sort(function(a, b) { return b.count - a.count || String(a.shortName).localeCompare(String(b.shortName)); });
+  return Object.assign({}, basePayload, { overrideTotal: ovTotal, teams: teams });
+}
+
+async function fetchStaticOverridesDefault() {
+  var local = readLocalUflOverrides();
+  if (local !== null) return local;
+  try {
+    var r = await fetch('data/ufl-roster-overrides.json', { cache: 'no-store' });
+    if (!r.ok) return {};
+    var j = await r.json();
+    return j && typeof j === 'object' && !Array.isArray(j) ? j : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+async function fetchDirectUflCounts() {
+  var teamsResp = await STL.shared.fetchWithTimeout('https://www.theufl.com/api/teams?per_page=50', 10000);
+  var rostersResp = await STL.shared.fetchWithTimeout('https://www.theufl.com/api/rosters?include=season&per_page=200', 10000);
+  if (!teamsResp.ok || !rostersResp.ok) throw new Error('theufl.com HTTP error');
+  var teamsJson = await teamsResp.json();
+  var rostersJson = await rostersResp.json();
+  var teamsRaw = Array.isArray(teamsJson.data) ? teamsJson.data : [];
+  var rostersRaw = Array.isArray(rostersJson.data) ? rostersJson.data : [];
+
+  var activeTeams = [];
+  var activeById = {};
+  teamsRaw.forEach(function(t) {
+    if (t && !t.hide_in_dropdown && t.id != null) {
+      var id = String(t.id);
+      var item = {
+        id: id,
+        name: String(t.name || '').trim(),
+        slug: String(t.slug || '').trim(),
+        color: /^#[0-9a-fA-F]{6}$/.test(t.color || '') ? t.color : '#00529B'
+      };
+      activeTeams.push(item);
+      activeById[id] = item;
+    }
+  });
+
+  var regRosters = rostersRaw.filter(function(r) {
+    var s = r && r.season;
+    if (!s || !activeById[String(r.team_id)]) return false;
+    var title = String(s.title || '').toLowerCase();
+    return s.year && title.indexOf('postseason') === -1 && s.sr_type !== 'PST';
+  });
+  var seasonYear = regRosters.reduce(function(mx, r) { return Math.max(mx, Number(r.season.year) || 0); }, 0);
+  if (!seasonYear) throw new Error('No active UFL season');
+
+  var latestByTeam = {};
+  regRosters.forEach(function(r) {
+    if (Number(r.season.year) !== seasonYear) return;
+    var tid = String(r.team_id);
+    if (!latestByTeam[tid] || Number(r.id) > Number(latestByTeam[tid].id)) latestByTeam[tid] = r;
+  });
+
+  var prevByTeam = {};
+  ((window._uflCountsData && window._uflCountsData.teams) || []).forEach(function(pt) {
+    if (pt && pt.id != null) prevByTeam[String(pt.id)] = pt;
+  });
+
+  var settled = await Promise.allSettled(activeTeams.map(async function(team) {
+    var r = latestByTeam[team.id];
+    if (!r) return null;
+    var resp = await STL.shared.fetchWithTimeout(
+      'https://www.theufl.com/api/rosters/' + encodeURIComponent(r.id) + '?include=visiblePlayerRosters.player',
+      10000
+    );
+    if (!resp.ok) throw new Error('roster ' + r.id + ' HTTP ' + resp.status);
+    var json = await resp.json();
+    var body = json && json.data ? json.data : json;
+    var players = Array.isArray(body.visible_player_rosters)
+      ? body.visible_player_rosters
+      : (Array.isArray(body.visiblePlayerRosters) ? body.visiblePlayerRosters : []);
+    var parts = team.name.split(/\s+/);
+    var shortName = parts.length > 1 ? parts[parts.length - 1] : team.name;
+    return {
+      id: team.id,
+      name: team.name,
+      shortName: shortName,
+      slug: team.slug,
+      color: team.color,
+      isBattlehawks: team.id === '1',
+      liveCount: players.length,
+      count: players.length,
+      limit: UFL_CAMP_LIMIT,
+      available: Math.max(0, UFL_CAMP_LIMIT - players.length),
+      rosterId: String(r.id)
+    };
+  }));
+
+  var rows = [];
+  settled.forEach(function(res, i) {
+    if (res.status === 'fulfilled' && res.value) {
+      rows.push(res.value);
+    } else {
+      var fb = prevByTeam[activeTeams[i].id];
+      if (fb) {
+        var lc = typeof fb.liveCount === 'number' ? fb.liveCount : fb.count;
+        rows.push(Object.assign({}, fb, {
+          liveCount: lc, count: lc, limit: UFL_CAMP_LIMIT, available: Math.max(0, UFL_CAMP_LIMIT - lc)
+        }));
+      }
+    }
+  });
+  if (!rows.length) throw new Error('No UFL team counts loaded');
+  return {
+    season: seasonYear,
+    limit: UFL_CAMP_LIMIT,
+    source: 'theufl.com',
+    updated_at: new Date().toISOString(),
+    teams: rows
+  };
+}
+
+async function fetchStaticUflSnapshot() {
+  var r = await fetch('data/ufl-roster-counts.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error('snapshot HTTP ' + r.status);
+  var j = await r.json();
+  if (!j || !Array.isArray(j.teams) || !j.teams.length) throw new Error('empty snapshot');
+  return Object.assign({}, j, { stale: true });
+}
+
 async function saveUflOverrides(overridesPayload) {
   var msgEl = document.getElementById('uflEditMsg');
   if (msgEl) { msgEl.className = 'ufl-edit-msg'; msgEl.textContent = 'Saving…'; }
   try {
-    var resp = await fetch('/api/ufl-roster-counts/override', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ overrides: overridesPayload })
-    });
-    var json = await resp.json();
-    if (!resp.ok) throw new Error(json && json.error ? json.error : ('HTTP ' + resp.status));
+    var json = null;
+    if (!window._uflStaticMode) {
+      try {
+        var resp = await fetch('/api/ufl-roster-counts/override', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ overrides: overridesPayload })
+        });
+        var ct = resp.headers.get('content-type') || '';
+        if (resp.ok && ct.indexOf('application/json') !== -1) {
+          json = await resp.json();
+        } else if (resp.status === 404 || resp.status === 405 || ct.indexOf('application/json') === -1) {
+          window._uflStaticMode = true;
+        } else {
+          var errJson = await resp.json();
+          throw new Error(errJson && errJson.error ? errJson.error : ('HTTP ' + resp.status));
+        }
+      } catch (apiErr) {
+        if (/^HTTP /.test(apiErr.message || '') || /Count must be|Invalid/.test(apiErr.message || '')) throw apiErr;
+        window._uflStaticMode = true;
+      }
+    }
+    if (window._uflStaticMode) {
+      var curOv = await fetchStaticOverridesDefault();
+      var nowIso = new Date().toISOString();
+      overridesPayload.forEach(function(item) {
+        var tid = String(item.teamId || '').trim();
+        if (!tid) return;
+        if (item.count === null || item.count === '' || item.count === undefined) {
+          delete curOv[tid];
+        } else {
+          curOv[tid] = { count: Number(item.count), note: String(item.note || '').trim().slice(0, 80), updated_at: nowIso };
+        }
+      });
+      writeLocalUflOverrides(curOv);
+      var base = window._uflCountsData || await fetchStaticUflSnapshot();
+      json = applyClientUflOverrides(base, curOv);
+    }
     window._uflCountsData = json;
     window._uflCountsAt = Date.now();
     writeLocalUflCounts(json);
@@ -1607,9 +1802,25 @@ async function resetAllUflOverrides() {
   var msgEl = document.getElementById('uflEditMsg');
   if (msgEl) { msgEl.className = 'ufl-edit-msg'; msgEl.textContent = 'Resetting…'; }
   try {
-    var resp = await fetch('/api/ufl-roster-counts/overrides', { method: 'DELETE' });
-    var json = await resp.json();
-    if (!resp.ok) throw new Error(json && json.error ? json.error : ('HTTP ' + resp.status));
+    var json = null;
+    if (!window._uflStaticMode) {
+      try {
+        var resp = await fetch('/api/ufl-roster-counts/overrides', { method: 'DELETE' });
+        var ct = resp.headers.get('content-type') || '';
+        if (resp.ok && ct.indexOf('application/json') !== -1) {
+          json = await resp.json();
+        } else {
+          window._uflStaticMode = true;
+        }
+      } catch (e) {
+        window._uflStaticMode = true;
+      }
+    }
+    if (window._uflStaticMode) {
+      writeLocalUflOverrides({});
+      var base = window._uflCountsData || await fetchStaticUflSnapshot();
+      json = applyClientUflOverrides(base, {});
+    }
     window._uflCountsData = json;
     window._uflCountsAt = Date.now();
     writeLocalUflCounts(json);
@@ -1641,9 +1852,30 @@ async function loadUflCampCounts(force, isRetry) {
     if (btn) btn.textContent = 'Refreshing…';
   }
   try {
-    var resp = await fetch('/api/ufl-roster-counts' + (force ? '?refresh=1' : ''), { cache: 'no-store' });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    var json = await resp.json();
+    var json = null;
+    if (!window._uflStaticMode) {
+      try {
+        var resp = await fetch('/api/ufl-roster-counts' + (force ? '?refresh=1' : ''), { cache: 'no-store' });
+        var ct = resp.headers.get('content-type') || '';
+        if (resp.ok && ct.indexOf('application/json') !== -1) {
+          json = await resp.json();
+        } else {
+          window._uflStaticMode = true;
+        }
+      } catch (e) {
+        window._uflStaticMode = true;
+      }
+    }
+    if (!json) {
+      var base;
+      try {
+        base = await fetchDirectUflCounts();
+      } catch (directErr) {
+        base = await fetchStaticUflSnapshot();
+      }
+      var ovs = await fetchStaticOverridesDefault();
+      json = applyClientUflOverrides(base, ovs);
+    }
     window._uflCountsData = json;
     window._uflCountsAt = Date.now();
     writeLocalUflCounts(json);
