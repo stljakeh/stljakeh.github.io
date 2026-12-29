@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T14:54:43.561372+00:00",
+  "generated_at": "2026-12-29T23:29:05.878114+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -531,23 +531,6 @@
         "shg": 0,
         "shots": 1,
         "bs": 0
-      },
-      {
-        "number": "41",
-        "name": "Brian Bement",
-        "pos": "F",
-        "gp": 2,
-        "g": 0,
-        "a": 0,
-        "pts": 0,
-        "ppga": "0.0",
-        "pim": 0,
-        "gwg": 0,
-        "sPct": ".000",
-        "ppg": 0,
-        "shg": 0,
-        "shots": 3,
-        "bs": 1
       },
       {
         "number": "21",
@@ -1368,19 +1351,6 @@
       "age": 32,
       "hometown": "Valencia, Venezuela",
       "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-3197755-andres-chalbaud-1764300489708575965-140.png"
-    },
-    {
-      "number": "41",
-      "name": "Brian Bement",
-      "pos": "F",
-      "height": "6' 1\"",
-      "htIn": 73,
-      "weight": "180 lbs",
-      "wtLb": 180,
-      "birthdate": "1993-07-02",
-      "age": 33,
-      "hometown": "Waterloo, IL",
-      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-1439419-brian-bement-1796405251023771893-140.png"
     },
     {
       "number": "70",
