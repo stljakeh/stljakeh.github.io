@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-28T18:09:51.733506+00:00",
-  "total": 256,
+  "generated_at": "2026-12-29T01:14:10.075178+00:00",
+  "total": 257,
   "counts": {
     "cardinals": 107,
     "blues": 66,
-    "city-sc": 38,
+    "city-sc": 39,
     "battlehawks": 28,
     "rams": 2,
     "ambush": 15
@@ -2918,9 +2918,9 @@
       "jersey": "49",
       "age": 31,
       "statSeason": "2026–27",
-      "statLine": "39 GP · 7 G · 18 A · 25 PTS",
+      "statLine": "40 GP · 7 G · 18 A · 25 PTS",
       "profileUrl": "https://www.nhl.com/player/8477964",
-      "sortScore": 405.0
+      "sortScore": 406.0
     },
     {
       "id": "nhl-8475158",
@@ -3594,9 +3594,9 @@
       "jersey": "27",
       "age": 41,
       "statSeason": "2026–27",
-      "statLine": "30 GP · 15 G · 24 A · 39 PTS",
+      "statLine": "31 GP · 15 G · 24 A · 39 PTS",
       "profileUrl": "https://www.nhl.com/player/8471490",
-      "sortScore": 190.2
+      "sortScore": 191.2
     },
     {
       "id": "nhl-8477952",
@@ -3677,32 +3677,6 @@
       "sortScore": 185.8
     },
     {
-      "id": "nhl-8476285",
-      "name": "Matthew Peca",
-      "initials": "MP",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476285.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2021–22",
-      "stlLastYear": 2022,
-      "stlSeasons": 1,
-      "currentTeam": "Rochester Americans",
-      "currentTeamAbbr": "AHL",
-      "currentLeague": "AHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "C",
-      "jersey": "53",
-      "age": 33,
-      "statSeason": "2026–27",
-      "statLine": "31 GP · 10 G · 21 A · 31 PTS",
-      "profileUrl": "https://www.nhl.com/player/8476285",
-      "sortScore": 180.2
-    },
-    {
       "id": "nhl-8481059",
       "name": "Scott Perunovich",
       "initials": "SP",
@@ -3727,6 +3701,32 @@
       "statLine": "31 GP · 2 G · 16 A · 18 PTS",
       "profileUrl": "https://www.nhl.com/player/8481059",
       "sortScore": 179.9
+    },
+    {
+      "id": "nhl-8476285",
+      "name": "Matthew Peca",
+      "initials": "MP",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476285.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2021–22",
+      "stlLastYear": 2022,
+      "stlSeasons": 1,
+      "currentTeam": "Rochester Americans",
+      "currentTeamAbbr": "AHL",
+      "currentLeague": "AHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "C",
+      "jersey": "53",
+      "age": 33,
+      "statSeason": "2026–27",
+      "statLine": "31 GP · 10 G · 20 A · 30 PTS",
+      "profileUrl": "https://www.nhl.com/player/8476285",
+      "sortScore": 177.8
     },
     {
       "id": "nhl-8481070",
@@ -3906,9 +3906,9 @@
       "jersey": "56",
       "age": 35,
       "statSeason": "2026–27",
-      "statLine": "23 GP · 1 G · 1 A · 2 PTS",
+      "statLine": "25 GP · 1 G · 1 A · 2 PTS",
       "profileUrl": "https://www.nhl.com/player/8475175",
-      "sortScore": 134.1
+      "sortScore": 136.1
     },
     {
       "id": "nhl-8475752",
@@ -4088,9 +4088,9 @@
       "jersey": "19",
       "age": 30,
       "statSeason": "2026–27",
-      "statLine": "24 GP · 6 G · 10 A · 16 PTS",
+      "statLine": "26 GP · 6 G · 10 A · 16 PTS",
       "profileUrl": "https://www.nhl.com/player/8477944",
-      "sortScore": 118.3
+      "sortScore": 120.3
     },
     {
       "id": "nhl-8481715",
@@ -4504,9 +4504,9 @@
       "jersey": "40",
       "age": 33,
       "statSeason": "2026–27",
-      "statLine": "10 GP · 2 G · 0 A · 2 PTS",
+      "statLine": "12 GP · 2 G · 0 A · 2 PTS",
       "profileUrl": "https://www.nhl.com/player/8476989",
-      "sortScore": 69.0
+      "sortScore": 71.0
     },
     {
       "id": "mls-189505",
@@ -5182,6 +5182,32 @@
       "statSeason": "2026",
       "statLine": "26 APP · 1 G · 3 A",
       "profileUrl": "https://www.espn.com/soccer/player/_/id/355389",
+      "sortScore": 45
+    },
+    {
+      "id": "soccer-203974",
+      "name": "Rafael Santos",
+      "initials": "RS",
+      "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/203974.png",
+      "formerTeamKey": "city-sc",
+      "formerTeam": "St. Louis CITY SC",
+      "formerTeamShort": "CITY SC",
+      "formerLeague": "MLS",
+      "teamClass": "team-city-sc",
+      "stlTenure": "2026",
+      "stlLastYear": 2026,
+      "stlSeasons": 1,
+      "currentTeam": "Vila Nova FC",
+      "currentTeamAbbr": "VIL",
+      "currentLeague": "Brazilian Série A",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "D",
+      "jersey": "",
+      "age": 28,
+      "statSeason": "2026",
+      "statLine": "19 APP · 1 G · 1 A",
+      "profileUrl": "https://www.espn.com/soccer/player/_/id/203974",
       "sortScore": 45
     },
     {

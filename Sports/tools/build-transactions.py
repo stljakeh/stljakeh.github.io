@@ -18,7 +18,7 @@ TEAMS = (
     ("21812", "CITY SC"),
     ("112651", "St. Louis Battlehawks"),
 )
-CUTOFF_DAYS = 7
+CUTOFF_DAYS = 30
 DATE_PUBLISHED_RE = re.compile(r'"datePublished"\s*:\s*"([^"]+)"', re.I)
 ROSTER_RE = re.compile(
     r"\b(?:sign(?:s|ed|ing)?|trade(?:s|d)?|draft(?:s|ed)?|roster|loan(?:s|ed)?|"

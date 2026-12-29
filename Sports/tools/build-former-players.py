@@ -106,6 +106,49 @@ def post_json(url, payload, timeout=12):
         return json.loads(resp.read().decode("utf-8", "ignore"))
 
 
+def get_text(url, timeout=16, headers=None):
+    hdrs = dict(UA)
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.status != 200:
+            raise RuntimeError("HTTP %d" % resp.status)
+        return resp.read().decode("utf-8", "ignore")
+
+
+def fetch_espn_retired_names(sport, slug, norm_fn=None):
+    """Scan recent ESPN league transactions for newly retired players."""
+    if norm_fn is None:
+        norm_fn = norm_name
+    retired = set()
+    try:
+        d = get_json(
+            "https://site.api.espn.com/apis/site/v2/sports/%s/%s/transactions?limit=500&page=1"
+            % (sport, slug),
+            timeout=14,
+        )
+        for row in d.get("transactions") or []:
+            desc = str(row.get("description") or "")
+            if not re.search(r"\b(?:retir(?:e|ed|es|ing|ement)|reserve/retired)\b", desc, re.I):
+                continue
+            for m in re.finditer(
+                r"\b(?:[A-Z]{1,4}\s+)?([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+){1,2})\s+(?:retired|announced\s+(?:his|her)\s+retirement|was\s+placed\s+on\s+the\s+reserve/retired)",
+                desc,
+            ):
+                k = norm_fn(m.group(1))
+                if k:
+                    retired.add(k)
+            ath = row.get("athlete") or {}
+            if isinstance(ath, dict) and ath.get("displayName"):
+                k = norm_fn(ath["displayName"])
+                if k:
+                    retired.add(k)
+    except Exception:
+        pass
+    return retired
+
+
 def wiki_batch_wikitext(titles):
     """Fetch wikitext for up to 50 Wikipedia pages in a single API request."""
     if not titles:
@@ -1411,6 +1454,11 @@ def build_blues():
             for pid, ab in rows:
                 nhl_roster_team[pid] = ab
 
+    # Auto-detect recently retired NHL players whose Web API landing may lag
+    nhl_retired_names = fetch_espn_retired_names("hockey", "nhl", norm_name)
+    if nhl_retired_names:
+        print("  NHL retirement transaction scan: %d recent name(s)" % len(nhl_retired_names))
+
     # Query player/{pid}/landing for every departed former Blue (catches NHL, IR, AHL, KHL, SHL, Liiga, NL, DEL, Czechia, ECHL!)
     cand_pids = sorted(pid for pid in stl_hist if pid not in cur_stl)
     season_label = "%d–%02d" % (cur_season // 10000, (cur_season % 10000) % 100)
@@ -1462,6 +1510,8 @@ def build_blues():
         ln = fix_mojibake((d.get("lastName") or {}).get("default") or "")
         name = (fn + " " + ln).strip()
         if not name:
+            return None
+        if norm_name(name) in nhl_retired_names:
             return None
 
         pos = d.get("position") or ""
@@ -1649,15 +1699,338 @@ def build_city_sc(now_year):
 
     cur_city = set()
     cur_city_names = set()
+    cur_city_id_by_name = {}
     try:
         d = get_json(
             "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/21812/roster"
         )
         for p in d.get("athletes") or []:
-            cur_city.add(str(p.get("id") or ""))
-            cur_city_names.add(norm_name(p.get("displayName")))
+            pid = str(p.get("id") or "")
+            nm = p.get("displayName") or ""
+            nk = norm_name(nm)
+            if pid:
+                cur_city.add(pid)
+            if nk:
+                cur_city_names.add(nk)
+                cur_city_id_by_name[nk] = pid
     except Exception:
         pass
+
+    def match_city_hist_id(raw_name):
+        """Match a player name from official CITY SC news to an ESPN athlete ID."""
+        nk = norm_name(raw_name)
+        if not nk:
+            return None
+        if nk in cur_city_id_by_name:
+            return cur_city_id_by_name[nk]
+        toks = frozenset(nk.split())
+        for pid, info in city_hist.items():
+            hk = norm_name(info.get("name"))
+            if hk == nk:
+                return pid
+        # Order-insensitive match handles e.g. 'Sangbin Jeong' vs 'Jeong Sang-Bin'
+        joined = "".join(sorted(nk.split()))
+        for pid, info in city_hist.items():
+            hk = norm_name(info.get("name"))
+            htoks = frozenset(hk.split())
+            if toks and htoks and (toks == htoks or "".join(sorted(hk.split())) == joined):
+                return pid
+            # Handle compressed Korean/compound given names (e.g. 'sangbin jeong' vs 'jeong sang bin')
+            if len(toks) >= 2 and len(htoks) >= 2 and nk.replace(" ", "") in (
+                hk.replace(" ", ""),
+                "".join(reversed(hk.split())),
+            ):
+                return pid
+        return None
+
+    def infer_soccer_league_from_text(text, club_name=""):
+        cl = (club_name or "").lower()
+        mls_clubs = (
+            "san jose earthquakes", "la galaxy", "lafc", "los angeles fc", "d.c. united",
+            "minnesota united", "charlotte fc", "philadelphia union", "sporting kansas city",
+            "austin fc", "columbus crew", "fc cincinnati", "seattle sounders", "portland timbers",
+            "real salt lake", "colorado rapids", "fc dallas", "houston dynamo", "nashville sc",
+            "atlanta united", "orlando city", "inter miami", "new york city", "red bull new york",
+            "new york red bulls", "new england revolution", "chicago fire", "toronto fc",
+            "cf montreal", "vancouver whitecaps", "san diego fc",
+        )
+        if any(mc in cl for mc in mls_clubs):
+            return "MLS"
+        tl = (text or "").lower()
+        league_patterns = [
+            (r"campeonato brasileiro s[eé]rie a|brazilian s[eé]rie a|brasileir[aã]o", "Brazilian Série A"),
+            (r"2\.\s*bundesliga", "2. Bundesliga"),
+            (r"\bbundesliga\b", "Bundesliga"),
+            (r"premier league", "Premier League"),
+            (r"efl championship|english championship", "EFL Championship"),
+            (r"laliga\s*2|segunda divisi[oó]n", "LALIGA 2"),
+            (r"\blaliga\b", "LALIGA"),
+            (r"ligue\s*1", "Ligue 1"),
+            (r"ligue\s*2", "Ligue 2"),
+            (r"serie a", "Serie A"),
+            (r"eredivisie", "Eredivisie"),
+            (r"allsvenskan", "Swedish Allsvenskan"),
+            (r"superligaen|danish superliga", "Danish Superliga"),
+            (r"eliteserien", "Eliteserien"),
+            (r"austrian bundesliga", "Austrian Bundesliga"),
+            (r"liga mx", "Liga MX"),
+            (r"usl championship", "USL Championship"),
+            (r"usl league one", "USL League One"),
+            (r"mls next pro", "MLS NEXT Pro"),
+            (r"major league soccer|\bmls\b", "MLS"),
+        ]
+        for pat, lbl in league_patterns:
+            if re.search(pat, tl):
+                return lbl
+        return "Pro Soccer"
+
+    def club_abbr_from_name(club_name):
+        words = [w for w in re.split(r"\s+", re.sub(r"\b(?:FC|SC|CF|AC|CD|FK|IS|SV|TSG|IF|BK|RB)\b", "", club_name or "", flags=re.I).strip()) if w]
+        if not words:
+            words = re.split(r"\s+", (club_name or "CLB").strip())
+        if len(words) == 1:
+            return words[0][:3].upper()
+        return "".join(w[0] for w in words[:3]).upper()
+
+    def parse_name_list_clause(clause):
+        cleaned = re.sub(r",\s*who\b.*$", "", clause or "", flags=re.I)
+        cleaned = re.sub(r"\([^)]*\)", "", cleaned)
+        parts = re.split(r",\s*|\s+and\s+", cleaned)
+        out = []
+        for p in parts:
+            nm = re.sub(r"^(?:the|defender|midfielder|forward|goalkeeper|winger|striker|left back|right back|center back|captain)\s+", "", p.strip(), flags=re.I)
+            nm = nm.strip(" .;,:'\"")
+            if nm and 2 <= len(nm.split()) <= 4 and re.match(r"^[A-Za-zÀ-ÿ' -]+$", nm):
+                out.append(nm)
+        return out
+
+    # Auto-scan official stlcitysc.com roster + transactions news!
+    official_roster_keys = set()
+    official_roster_lastnames = set()
+    try:
+        r_html = get_text("https://www.stlcitysc.com/roster", timeout=16)
+        for raw_json in re.findall(r'data-tracking-block-impression="(\{[^"]*?promo[^"]*?\})"', r_html):
+            jm = re.search(r'"name"\s*:\s*"([^"]+)"', html.unescape(raw_json))
+            if jm:
+                nm = re.sub(r"^#\d+\s*", "", jm.group(1)).strip()
+                nk = norm_name(nm)
+                if nk:
+                    official_roster_keys.add(nk)
+                    # Also index compressed token form for 'Jeong Sangbin' / 'Sang-Bin Jeong'
+                    official_roster_keys.add("".join(sorted(nk.split())))
+                    toks = nk.split()
+                    if toks:
+                        official_roster_lastnames.add(toks[-1])
+        if len(official_roster_keys) < 30:  # <15 players (2 keys each) -> ignore partial/changed markup
+            official_roster_keys = set()
+            official_roster_lastnames = set()
+        else:
+            print("  CITY SC official roster cross-check: %d active names" % (len(official_roster_keys) // 2))
+    except Exception:
+        pass
+
+    auto_city_transfers = {}   # pid -> {date, club, abbr, league, name}
+    auto_city_departed = {}    # pid -> {date, name}
+    auto_city_retired = {}     # pid -> date
+    auto_city_signed = {}      # pid -> date
+
+    def scan_city_transactions():
+        try:
+            idx_html = get_text("https://www.stlcitysc.com/matchday/media/transactions", timeout=16)
+        except Exception:
+            return
+        seen_urls = set()
+        links = []
+        for attrs, inner in re.findall(r"<a\b([^>]*)>(.*?)</a>", idx_html, re.I | re.S):
+            hm = re.search(r'href="([^"]+)"', attrs, re.I)
+            if not hm:
+                continue
+            href = hm.group(1)
+            if "/news/" not in href or href.endswith("/index"):
+                continue
+            url = href if href.startswith("http") else "https://www.stlcitysc.com" + href
+            key = url.rstrip("/")
+            if key in seen_urls:
+                continue
+            seen_urls.add(key)
+            tm = re.search(r'title="([^"]+)"', attrs, re.I)
+            title = html.unescape(tm.group(1)).strip() if tm else re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", inner))).strip()
+            if title:
+                links.append((url, title))
+        links = links[:25]
+
+        def fetch_art(pair):
+            url, title = pair
+            try:
+                ah = get_text(url, timeout=14)
+                dm = re.search(r'"datePublished"\s*:\s*"([^"]+)"', ah, re.I)
+                dt = dm.group(1)[:10] if dm else ""
+                ps = [
+                    re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", p))).strip()
+                    for p in re.findall(r"<p[^>]*>(.*?)</p>", ah, re.I | re.S)
+                ]
+                body = " ".join(p for p in ps if len(p) > 40 and "skip to main" not in p.lower() and "window.fbappid" not in p.lower())
+                return dt, title, body
+            except Exception:
+                return "", title, ""
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            articles = list(ex.map(fetch_art, links))
+
+        for dt, title, body in articles:
+            tl = title.lower()
+            # Skip CITY2-only or international roster slot moves
+            if "roster slot" in tl or "superdraft" in tl and "signs" not in tl:
+                continue
+            if re.search(r"\bst\.?\s*louis city2\b", tl) and "mls contract" not in tl:
+                continue
+
+            # 1) Permanent transfer or trade OUT to another club
+            tr_m = re.search(
+                r"St\.?\s*Louis\s+CITY\s+SC\s+(?:Transfers|Trades|Loans)\s+(?:(?:Brazilian|German|Danish|Swedish|Czech|South\s+African|Austrian|Canadian|American|English|French|Norwegian|Icelandic|Mexican|Argentine|Colombian|Venezuelan|MLS|U\.S\.|USMNT|International|Veteran|Young|Homegrown|Defender|Midfielder|Forward|Goalkeeper|Left Back|Right Back|Center Back|Winger|Striker)\s+)*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' .-]+?)\s+to\s+(?:(?:Brazilian|German|Danish|Swedish|Czech|English|French|Austrian|Mexican|MLS|USL|Championship|Side|Club|Team)\s+)*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ0-9' .&-]+?)(?:\s+in\s+Exchange|\s+on\s+Loan|\s+for\s+|\s*$)",
+                title,
+                re.I,
+            )
+            if tr_m:
+                p_name = tr_m.group(1).strip()
+                dest = tr_m.group(2).strip(" .,")
+                is_loan = "loan" in tl and "transfer" not in tl
+                if "city sc" not in dest.lower() and not is_loan and "international" not in p_name.lower():
+                    pid = match_city_hist_id(p_name)
+                    if pid:
+                        prev = auto_city_transfers.get(pid)
+                        if not prev or dt >= prev["date"]:
+                            # Refine club name + league from body opening sentence
+                            bm = re.search(
+                                r"transferred[^.]{0,120}\bto\s+([A-ZÀ-Ÿ][^.]{2,60}?)(?:\s+of\s+([^.,]+)|\s+for\s+|\.)",
+                                body,
+                                re.I,
+                            )
+                            club_clean = dest
+                            league_hint = body
+                            if bm:
+                                cand_club = bm.group(1).strip()
+                                if 2 <= len(cand_club) <= 42:
+                                    club_clean = cand_club
+                                if bm.group(2):
+                                    league_hint = bm.group(2) + " " + body
+                            auto_city_transfers[pid] = {
+                                "date": dt,
+                                "name": city_hist[pid]["name"],
+                                "club": club_clean,
+                                "abbr": club_abbr_from_name(club_clean),
+                                "league": infer_soccer_league_from_text(league_hint, club_clean),
+                            }
+                continue
+
+            # 2) Annual Roster Decisions (declined options, retirements, out-of-contract)
+            if "roster decisions" in tl:
+                for dm_opt in re.finditer(
+                    r"declined\s+the\s+20\d{2}(?:-\d{2})?\s+contract\s+options?\s+for\s+([^.]+)\.",
+                    body,
+                    re.I,
+                ):
+                    clause = dm_opt.group(1)
+                    # Check retirement mention inside same sentence
+                    ret_m = re.search(
+                        r"([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' -]+?),?\s+who\s+(?:recently\s+)?announced\s+(?:his|her)\s+retirement",
+                        clause,
+                        re.I,
+                    )
+                    if ret_m:
+                        rpid = match_city_hist_id(ret_m.group(1))
+                        if rpid and dt >= auto_city_retired.get(rpid, ""):
+                            auto_city_retired[rpid] = dt
+                    for nm in parse_name_list_clause(clause):
+                        pid = match_city_hist_id(nm)
+                        if pid and dt >= auto_city_departed.get(pid, {}).get("date", ""):
+                            auto_city_departed[pid] = {"date": dt, "name": city_hist[pid]["name"]}
+                for oc_m in re.finditer(
+                    r"(?:Forward|Midfielder|Defender|Goalkeeper)?\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' -]+?)\s+is\s+out\s+of\s+contract",
+                    body,
+                    re.I,
+                ):
+                    pid = match_city_hist_id(oc_m.group(1))
+                    if pid and dt >= auto_city_departed.get(pid, {}).get("date", ""):
+                        auto_city_departed[pid] = {"date": dt, "name": city_hist[pid]["name"]}
+                continue
+
+            # 3) Mutual contract termination / waiver / release
+            term_m = re.search(
+                r"St\.?\s*Louis\s+CITY\s+SC\s+(?:and\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' .-]+?)\s+Agree\s+to\s+Mutual\s+Contract\s+Termination|Waives\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' .-]+))",
+                title,
+                re.I,
+            )
+            if term_m:
+                p_name = (term_m.group(1) or term_m.group(2) or "").strip()
+                pid = match_city_hist_id(p_name)
+                if pid and dt >= auto_city_departed.get(pid, {}).get("date", ""):
+                    auto_city_departed[pid] = {"date": dt, "name": city_hist[pid]["name"]}
+                continue
+
+            # 4) Individual retirement announcement
+            if "retir" in tl:
+                ret_h = re.search(r"([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' -]+?)\s+Announces?\s+Retirement", title, re.I)
+                if ret_h:
+                    pid = match_city_hist_id(ret_h.group(1))
+                    if pid and dt >= auto_city_retired.get(pid, ""):
+                        auto_city_retired[pid] = dt
+                continue
+
+            # 5) Signings / re-signings / acquisitions (prevents older departure articles from re-marking current players)
+            sgn_m = re.search(
+                r"St\.?\s*Louis\s+CITY\s+SC\s+(?:Signs|Re-Signs|Permanently\s+Acquires|Acquires)\s+(?:(?:Defender|Midfielder|Forward|Goalkeeper|Winger|Striker|Veteran|Homegrown|CITY2|Proven|MLS|U\.S\.|Canadian|Brazilian|German)\s+)*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ' .-]+?)(?:\s+to\s+|\s+from\s+|\s+on\s+|$)",
+                title,
+                re.I,
+            )
+            if sgn_m:
+                pid = match_city_hist_id(sgn_m.group(1))
+                if pid and dt >= auto_city_signed.get(pid, ""):
+                    auto_city_signed[pid] = dt
+
+    scan_city_transactions()
+    if auto_city_transfers or auto_city_departed or auto_city_retired:
+        print(
+            "  CITY SC official tx scan: %d transfer(s), %d departure(s), %d retirement(s)"
+            % (len(auto_city_transfers), len(auto_city_departed), len(auto_city_retired))
+        )
+
+    # Known departed IDs that ESPN's stale 21812 roster may still list;
+    # removing them from cur_city lets mls_found / global_found immediately catch new clubs!
+    known_stale_city_ids = {
+        "319055", "289938", "338135", "288874", "385759", "297256", "422918", "392562", "203974",
+    }
+    for pid, tr in auto_city_transfers.items():
+        if tr["date"] >= auto_city_signed.get(pid, ""):
+            cur_city.discard(pid)
+    for pid, dep in auto_city_departed.items():
+        if dep["date"] >= auto_city_signed.get(pid, ""):
+            cur_city.discard(pid)
+    for pid, rdt in auto_city_retired.items():
+        if rdt >= auto_city_signed.get(pid, ""):
+            cur_city.discard(pid)
+    for pid in known_stale_city_ids:
+        cur_city.discard(pid)
+
+    # Any ESPN 21812 athlete absent from the live official stlcitysc.com/roster is also unblocked.
+    # Require the last name to be absent too so nicknames/middle names (Ben/Benjamin Lundt,
+    # Chris/Christopher Durkin, Mbacke/Mamadou Fall) never trigger false departures.
+    roster_auto_departed_ids = set()
+    if official_roster_keys:
+        for pid in list(cur_city):
+            info = city_hist.get(pid) or {}
+            nk = norm_name(info.get("name") or "")
+            if not nk:
+                continue
+            nk_sorted = "".join(sorted(nk.split()))
+            last_tok = nk.split()[-1]
+            if (
+                nk not in official_roster_keys
+                and nk_sorted not in official_roster_keys
+                and last_tok not in official_roster_lastnames
+            ):
+                cur_city.discard(pid)
+                roster_auto_departed_ids.add(pid)
 
     # Cross-check Wikipedia 2023-2026 CITY SC season pages for mid-season departures missed by ESPN season rosters (e.g. Isak Jensen)
     known_names = {norm_name(v["name"]) for v in city_hist.values()} | cur_city_names
@@ -1861,15 +2234,20 @@ def build_city_sc(now_year):
         return m.group(1).replace("-", "–") if m else str(default_yr)
 
     # Retired former CITY SC players whom ESPN may still list on prior clubs
+    # (automatically augmented by the official stlcitysc.com transactions scanner above)
     retired_city_ids = {
         "319063",  # Michael Creek
         "233046",  # Joshua Yaro
         "217009",  # Tim Parker
     }
+    for pid, rdt in auto_city_retired.items():
+        if rdt >= auto_city_signed.get(pid, ""):
+            retired_city_ids.add(pid)
 
     # Confirmed club transfers not yet reflected on ESPN's stale roster/profile.
-    # Once ESPN moves the player off their previous club in global_found, the live
-    # record automatically supersedes this override.
+    # Live official stlcitysc.com/matchday/media/transactions transfers are merged in
+    # automatically, and once ESPN moves the player off their previous club in
+    # mls_found / global_found, the live record automatically supersedes this override.
     city_club_overrides = {
         "150409": {
             "name": "João Klauss",
@@ -1882,7 +2260,37 @@ def build_city_sc(now_year):
             "prevTeamIds": {"187"},  # LA Galaxy
             "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/150409.png",
         },
+        "203974": {
+            "name": "Rafael Santos",
+            "pos": "D",
+            "jersey": "",
+            "currentTeam": "Vila Nova FC",
+            "currentTeamAbbr": "VIL",
+            "currentLeague": "Brazilian Série A",
+            "years": [2026],
+            "prevTeamIds": {"21812"},  # St. Louis CITY SC
+            "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/203974.png",
+        },
     }
+    for pid, tr in auto_city_transfers.items():
+        if pid in retired_city_ids or tr["date"] < auto_city_signed.get(pid, ""):
+            continue
+        # Live ESPN MLS roster/global club match supersedes auto-parsed news article
+        if pid in mls_found or pid in global_found:
+            continue
+        if pid not in city_club_overrides:
+            h = city_hist.get(pid) or {}
+            city_club_overrides[pid] = {
+                "name": tr["name"],
+                "pos": h.get("pos") or "",
+                "jersey": "",
+                "currentTeam": tr["club"],
+                "currentTeamAbbr": tr["abbr"],
+                "currentLeague": tr["league"],
+                "years": list(h.get("years") or [now_year]),
+                "prevTeamIds": {"21812"},
+                "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/%s.png" % pid,
+            }
 
     players = []
     for pid, (t, p) in mls_found.items():
@@ -1973,9 +2381,10 @@ def build_city_sc(now_year):
         )
 
     # Players officially departed from St. Louis CITY SC after the 2026 season
-    # whom ESPN still lists on team 21812 (stale offseason roster). Once ESPN
-    # moves a player to a new club (mls_found or global_found), the live club
-    # entry automatically supersedes this free-agent record.
+    # whom ESPN still lists on team 21812 (stale offseason roster). Automatically
+    # augmented by official stlcitysc.com roster decisions & live /roster diff.
+    # Once ESPN moves a player to a new club (mls_found or global_found), the live
+    # club entry automatically supersedes this free-agent record.
     departed_free_agents = {
         "319055": {"name": "Kyle Hiebert", "pos": "D", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/319055.png"},
         "289938": {"name": "Tomas Ostrak", "pos": "M", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/289938.png"},
@@ -1986,9 +2395,38 @@ def build_city_sc(now_year):
         "422918": {"name": "Colin Welsh", "pos": "G", "jersey": "34", "league": "MLS NEXT Pro", "years": [2026], "headshot": ""},
         "392562": {"name": "Riley Lynch", "pos": "F", "jersey": "48", "league": "MLS NEXT Pro", "years": [2026], "headshot": ""},
     }
+    for pid, dep in auto_city_departed.items():
+        if pid in retired_city_ids or pid in city_club_overrides:
+            continue
+        if dep["date"] < auto_city_signed.get(pid, ""):
+            continue
+        if pid not in departed_free_agents:
+            h = city_hist.get(pid) or {}
+            departed_free_agents[pid] = {
+                "name": dep["name"],
+                "pos": h.get("pos") or "",
+                "jersey": "",
+                "league": "MLS",
+                "years": list(h.get("years") or [now_year]),
+                "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/%s.png" % pid,
+            }
+    for pid in roster_auto_departed_ids:
+        if pid in retired_city_ids or pid in city_club_overrides or pid in departed_free_agents:
+            continue
+        h = city_hist.get(pid) or {}
+        if h.get("name"):
+            departed_free_agents[pid] = {
+                "name": h["name"],
+                "pos": h.get("pos") or "",
+                "jersey": "",
+                "league": "MLS",
+                "years": list(h.get("years") or [now_year]),
+                "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/%s.png" % pid,
+            }
     fa_ids = [
         pid for pid in departed_free_agents
-        if pid not in mls_found and pid not in global_found
+        if pid not in retired_city_ids and pid not in city_club_overrides
+        and pid not in mls_found and pid not in global_found
     ]
     fa_profiles = {}
     if fa_ids:
@@ -2236,10 +2674,15 @@ def build_football_alumni(now_year):
         for rows in ex.map(fetch_nfl_roster, nfl_teams):
             nfl_all.extend(rows)
 
+    # Auto-detect recently retired NFL players whose ESPN roster status may lag
+    nfl_retired_names = fetch_espn_retired_names("football", "nfl", norm_football_name)
+    if nfl_retired_names:
+        print("  NFL retirement transaction scan: %d recent name(s)" % len(nfl_retired_names))
+
     nfl_by_name = {}
     for t, p, gname in nfl_all:
         k = norm_football_name(p.get("displayName"))
-        if k:
+        if k and k not in nfl_retired_names:
             nfl_by_name.setdefault(k, []).append((t, p, gname))
 
     # Fetch all 9 CFL rosters in one batched Wikipedia API call
@@ -2891,6 +3334,74 @@ def build_football_alumni(now_year):
                 }
             )
 
+    # Also check St. Louis Rams 2010-2015 wiki alumni against active CFL rosters,
+    # verifying the player's EXACT Wikipedia article is in Category:St. Louis Rams players
+    # (prevents same-name collisions like BC Lions RB James Butler vs Rams S James Butler).
+    rams_seen_names = {norm_football_name(p["name"]) for p in rams_players}
+    rams_cfl_cands = []
+    for k, yrs_set in wiki_rams.items():
+        if k in rams_seen_names or k in nfl_retired_names or k not in cfl_by_name:
+            continue
+        for c in cfl_by_name[k]:
+            if c.get("wikiTitle"):
+                rams_cfl_cands.append((k, yrs_set, c))
+                break
+
+    if rams_cfl_cands:
+        verified_rams_titles = set()
+        try:
+            q_titles = "|".join(c["wikiTitle"] for _, _, c in rams_cfl_cands[:50])
+            cat_q = urllib.parse.urlencode(
+                {
+                    "action": "query",
+                    "prop": "categories",
+                    "clcategories": "Category:St. Louis Rams players",
+                    "titles": q_titles,
+                    "format": "json",
+                }
+            )
+            cat_d = get_json("https://en.wikipedia.org/w/api.php?" + cat_q, timeout=14)
+            for pg in ((cat_d.get("query") or {}).get("pages") or {}).values():
+                cats = pg.get("categories") or []
+                if any("st. louis rams players" in (ct.get("title") or "").lower() for ct in cats):
+                    verified_rams_titles.add(pg.get("title"))
+        except Exception:
+            pass
+
+        for k, yrs_set, c in rams_cfl_cands:
+            if c.get("wikiTitle") not in verified_rams_titles:
+                continue
+            rams_seen_names.add(k)
+            yrs = sorted(yrs_set)
+            rams_players.append(
+                {
+                    "id": "rams-cfl-%s" % re.sub(r"\W+", "-", k),
+                    "name": c["name"],
+                    "initials": initials_for(c["name"]),
+                    "headshot": "",
+                    "formerTeamKey": "rams",
+                    "formerTeam": "St. Louis Rams",
+                    "formerTeamShort": "Rams",
+                    "formerLeague": "NFL",
+                    "teamClass": "team-rams",
+                    "stlTenure": fmt_year_span(yrs),
+                    "stlLastYear": yrs[-1] if yrs else 2015,
+                    "stlSeasons": len(yrs),
+                    "currentTeam": c["team"],
+                    "currentTeamAbbr": c["abbr"],
+                    "currentLeague": "CFL",
+                    "freeAgent": False,
+                    "lastClub": "",
+                    "position": c["pos"],
+                    "jersey": c["jersey"],
+                    "age": None,
+                    "statSeason": str(now_year),
+                    "statLine": c["statusLabel"],
+                    "profileUrl": c["url"],
+                    "sortScore": round(65 + len(yrs) * 20, 1),
+                }
+            )
+
     print("  St. Louis Rams active alumni: %d" % len(rams_players))
     return battlehawks_players, rams_players
 
@@ -2977,14 +3488,36 @@ def build_ambush():
         return []
 
     other_masl_teams = []
+    seen_masl_tids = {680522}
     try:
         with open(AMBUSH_DATA_PATH, "r", encoding="utf-8") as f:
             amb_json = json.load(f)
         for st_row in amb_json.get("standings") or []:
             tid = st_row.get("teamId")
-            if tid and int(tid) != 680522:
+            if tid and int(tid) not in seen_masl_tids:
+                seen_masl_tids.add(int(tid))
                 other_masl_teams.append((int(tid), st_row.get("name") or "", st_row.get("abbr") or "MASL"))
     except Exception:
+        pass
+
+    # Live DigitalShift standings fallback/supplement so new or rebranded MASL teams
+    # are always discovered automatically even if ambush.json is stale or absent.
+    try:
+        cur_st_html = ds_get("partials/stats/standings/table?league_id=192&season_id=%s" % cur_sid).get("content") or ""
+        for tm_m in re.finditer(r'href="[^"]*/team/(\d+)[^"]*"[^>]*>(.*?)</a>', cur_st_html, re.I | re.S):
+            tid = int(tm_m.group(1))
+            if tid in seen_masl_tids:
+                continue
+            tname = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", tm_m.group(2)))).strip()
+            if not tname or len(tname) < 3 or tname.isdigit():
+                continue
+            seen_masl_tids.add(tid)
+            words = [w for w in re.split(r"\s+", tname) if w]
+            abbr = ("".join(w[0] for w in words[:3]) if len(words) >= 2 else tname[:3]).upper()
+            other_masl_teams.append((tid, tname, abbr))
+    except Exception:
+        pass
+    if not other_masl_teams:
         return []
 
     try:
