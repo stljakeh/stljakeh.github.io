@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T16:27:17.194491+00:00",
+  "generated_at": "2026-12-29T01:47:25.682345+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -1463,6 +1463,13 @@
   ],
   "news": [
     {
+      "headline": "AMBUSH CLOSE OUT 2026 WITH HOME-AND-HOME SERIES AGAINST RIVAL KANSAS CITY COMETS",
+      "link": "https://www.stlambush.com/news/ambush-close-out-2026-with-home-and-home-series-ag",
+      "published": "2026-12-29T00:39:00+00:00",
+      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-6318d192-1c70-4297-b88d-87469f106382/1798504929-list.png",
+      "description": "St. Charles, Missouri (December 28, 2026) – The St. Louis Ambush close out the calendar year with a two-game series against the cross-state rival Kansas City Comets. On Wednesday, December 30, the two teams square off at the Cable..."
+    },
+    {
       "headline": "AMBUSH COME FROM BEHIND TO WIN IN OVERTIME",
       "link": "https://www.stlambush.com/news/ambush-come-from-behind-to-win-in-overtime",
       "published": "2026-12-20T23:30:00+00:00",
@@ -1559,13 +1566,6 @@
       "published": "2026-11-17T17:00:00+00:00",
       "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-4934892f-f212-4c57-ba78-58eed5c87e48/1794940527-list.png",
       "description": "St. Charles, Missouri (November 17, 2026) – The St. Louis Ambush have announced the game dates for their team participating in the Major Arena Soccer League Women’s National Challenge Cup. The inaugural MASL Women’s Challenge Cup..."
-    },
-    {
-      "headline": "AMBUSH ANNOUNCE TRYOUTS FOR WOMEN’S NATIONAL CHALLENGE CUP",
-      "link": "https://www.stlambush.com/news/ambush-announce-tryouts-for-women-s-national-chall",
-      "published": "2026-11-12T17:00:00+00:00",
-      "img": "https://digitalshift-assets.sfo2.cdn.digitaloceanspaces.com/pw/f6f8a8f7-869b-457d-b9fb-14cc859f6e4d/p-e7b0b941-36aa-467a-aede-bd275e0c5019/1794341317-list.png",
-      "description": "St. Charles, Missouri (November 12, 2026) – The St. Louis Ambush have announced the tryout date for their entry into the Major Arena Soccer League Women’s National Challenge Cup. The inaugural MASL Women’s National Challenge Cup will..."
     }
   ]
 }
