@@ -214,7 +214,7 @@ html[data-theme="dark"] .alm-res-T { background: rgba(255, 77, 130, 0.18); color
 /* QB Rooms grid */
 .alm-qb-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .alm-qb-card {
@@ -264,18 +264,30 @@ html[data-theme="dark"] .alm-res-T { background: rgba(255, 77, 130, 0.18); color
   font-weight: 600;
 }
 .alm-qb-row.is-qb1 .alm-qb-name { font-weight: 800; }
+.alm-qb-stat {
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--card-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .alm-qb-num {
   font-family: var(--mono);
   font-size: 0.7rem;
   font-weight: 700;
   color: var(--card-mute);
   font-variant-numeric: tabular-nums;
+  min-width: 24px;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 /* Kickers strip */
 .alm-kicker-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
 .alm-kicker-cell {
@@ -528,13 +540,14 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
     { year: 2020, league: 'XFL', w: 3, l: 2, t: 0, pts: 97,  playoffs: false, covid: true,  odds: '+900', oddsRank: 't-6th', outcome: 'COVID' }
   ];
 
+  // [name, jersey, 'Yds / PTD / INT' (regular season)]
   var BATTLEHAWKS_QB_ROOMS = [
-    { year: '2027', qbs: [['Devin Leary', ''], ['Dresser Winn', ''], ['EJ Warner', '']] },
-    { year: '2026', qbs: [['Luis Perez', '13'], ['Harrison Frost', '11'], ['Brandon Silvers', '12']] },
-    { year: '2025', qbs: [['Manny Wilkins', '5'], ['Max Duggan', '14'], ['Brandon Silvers', '18']] },
-    { year: '2024', qbs: [['AJ McCarron', '10'], ['Manny Wilkins', '5'], ['Brandon Silvers', '12']] },
-    { year: '2023', qbs: [['AJ McCarron', '10'], ['Nick Tiano', '14'], ['Manny Wilkins', '5']] },
-    { year: '2020', qbs: [["Jordan Ta'amu", '10'], ['Taylor Heinicke', '6'], ['Nick Fitzgerald', '4']] }
+    { year: '2027', qbs: [['Devin Leary', '', ''], ['Dresser Winn', '', ''], ['EJ Warner', '', '']] },
+    { year: '2026', qbs: [['Luis Perez', '13', '1,018 / 4 / 6'], ['Harrison Frost', '11', '719 / 7 / 6'], ['Brandon Silvers', '12', '460 / 2 / 3']] },
+    { year: '2025', qbs: [['Manny Wilkins', '5', '498 / 1 / 3'], ['Max Duggan', '14', '696 / 4 / 4'], ['Brandon Silvers', '18', '205 / 1 / 0']] },
+    { year: '2024', qbs: [['AJ McCarron', '10', '1,582 / 15 / 4'], ['Manny Wilkins', '5', '305 / 1 / 3'], ['Brandon Silvers', '12', '0 / 0 / 0']] },
+    { year: '2023', qbs: [['AJ McCarron', '10', '2,150 / 24 / 6'], ['Nick Tiano', '14', '199 / 1 / 2'], ['Manny Wilkins', '5', '0 / 0 / 0']] },
+    { year: '2020', qbs: [["Jordan Ta'amu", '10', '1,050 / 5 / 2'], ['Taylor Heinicke', '6', '0 / 0 / 0'], ['Nick Fitzgerald', '4', '0 / 0 / 0']] }
   ];
 
   var BATTLEHAWKS_KICKERS = [
@@ -542,7 +555,8 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
     { year: '2023', name: 'Donny Hageman' },
     { year: '2024', name: 'Andre Szmyt' },
     { year: '2025', name: 'Rodrigo Blankenship' },
-    { year: '2026', name: 'Tucker McCann / Ramiz Ahmed' }
+    { year: '2026', name: 'Tucker McCann / Ramiz Ahmed' },
+    { year: '2027', name: 'Ramiz Ahmed' }
   ];
 
   var RAMS_SEASONS = [
@@ -561,18 +575,18 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
   ];
 
   var RAMS_QB_ROOMS = [
-    { year: '2015', qbs: [['Nick Foles', '5'], ['Case Keenum', '17'], ['Sean Mannion', '14']] },
-    { year: '2014', qbs: [['Austin Davis', '9'], ['Shaun Hill', '14']] },
-    { year: '2013', qbs: [['Sam Bradford', '8'], ['Kellen Clemens', '10'], ['Austin Davis', '9']] },
-    { year: '2012', qbs: [['Sam Bradford', '8'], ['Kellen Clemens', '10'], ['Austin Davis', '9']] },
-    { year: '2011', qbs: [['Sam Bradford', '8'], ['Tom Brandstater', '12'], ['Kellen Clemens', '10'], ['AJ Feeley', '4']] },
-    { year: '2010', qbs: [['Sam Bradford', '8'], ['AJ Feeley', '4']] },
-    { year: '2009', qbs: [['Kyle Boller', '12'], ['Keith Null', '9'], ['Michael Reilly', '13']] },
-    { year: '2008', qbs: [['Brock Berlin', '13'], ['Marc Bulger', '10'], ['Trent Green', '12']] },
-    { year: '2007', qbs: [['Brock Berlin', '3'], ['Marc Bulger', '10'], ['Gus Frerotte', '12']] },
-    { year: '2006', qbs: [['Marc Bulger', '10'], ['Ryan Fitzpatrick', '12'], ['Gus Frerotte', '11']] },
-    { year: '2005', qbs: [['Ryan Fitzpatrick', '12'], ['Jamie Martin', '11'], ['Jeff Smoker', '15']] },
-    { year: '2004', qbs: [['Marc Bulger', '10'], ['Chris Chandler', '12'], ['Jamie Martin', '11'], ['Jeff Smoker', '9']] }
+    { year: '2015', qbs: [['Nick Foles', '5', '2,052 / 7 / 10'], ['Case Keenum', '17', '828 / 4 / 1'], ['Sean Mannion', '14', '31 / 0 / 0']] },
+    { year: '2014', qbs: [['Austin Davis', '9', '2,001 / 12 / 9'], ['Shaun Hill', '14', '1,657 / 8 / 7']] },
+    { year: '2013', qbs: [['Sam Bradford', '8', '1,687 / 14 / 4'], ['Kellen Clemens', '10', '1,673 / 8 / 7'], ['Austin Davis', '9', '0 / 0 / 0']] },
+    { year: '2012', qbs: [['Sam Bradford', '8', '3,702 / 21 / 13'], ['Kellen Clemens', '10', '39 / 0 / 1'], ['Austin Davis', '9', '0 / 0 / 0']] },
+    { year: '2011', qbs: [['Sam Bradford', '8', '2,164 / 6 / 6'], ['Tom Brandstater', '12', '0 / 0 / 0'], ['Kellen Clemens', '10', '546 / 2 / 1'], ['AJ Feeley', '4', '548 / 1 / 2']] },
+    { year: '2010', qbs: [['Sam Bradford', '8', '3,512 / 18 / 15'], ['AJ Feeley', '4', '0 / 0 / 0']] },
+    { year: '2009', qbs: [['Kyle Boller', '12', '899 / 3 / 6'], ['Keith Null', '9', '566 / 3 / 9'], ['Michael Reilly', '13', '0 / 0 / 0']] },
+    { year: '2008', qbs: [['Brock Berlin', '13', '6 / 0 / 0'], ['Marc Bulger', '10', '2,720 / 11 / 13'], ['Trent Green', '12', '525 / 0 / 6']] },
+    { year: '2007', qbs: [['Brock Berlin', '3', '153 / 0 / 1'], ['Marc Bulger', '10', '2,392 / 11 / 15'], ['Gus Frerotte', '12', '1,014 / 7 / 12']] },
+    { year: '2006', qbs: [['Marc Bulger', '10', '4,301 / 24 / 8'], ['Ryan Fitzpatrick', '12', '20 / 0 / 0'], ['Gus Frerotte', '11', '27 / 0 / 0']] },
+    { year: '2005', qbs: [['Ryan Fitzpatrick', '12', '777 / 4 / 8'], ['Jamie Martin', '11', '1,277 / 5 / 7'], ['Jeff Smoker', '15', '0 / 0 / 0']] },
+    { year: '2004', qbs: [['Marc Bulger', '10', '3,964 / 21 / 14'], ['Chris Chandler', '12', '463 / 2 / 8'], ['Jamie Martin', '11', '188 / 0 / 0'], ['Jeff Smoker', '9', '0 / 0 / 0']] }
   ];
 
   // [date, sortKey, stlClub, opponent, country, flag, venue('H'|'A'), stlScore, oppScore, result]
@@ -814,6 +828,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
         return '<li class="alm-qb-row' + (i === 0 ? ' is-qb1' : '') + '">' +
           '<span class="alm-qb-slot">' + (i + 1) + '</span>' +
           '<span class="alm-qb-name">' + esc(q[0]) + '</span>' +
+          (q[2] ? '<span class="alm-qb-stat" title="Passing Yds / TDs / INTs (regular season)">' + esc(q[2]) + '</span>' : '') +
           (q[1] ? '<span class="alm-qb-num">#' + esc(q[1]) + '</span>' : '') +
         '</li>';
       }).join('');
@@ -826,7 +841,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
     var qbHtml = '<div class="alm-card">' +
       '<div class="alm-card-head">' +
         '<h2 class="alm-card-title">' + (isBh ? 'Battlehawks QB Rooms' : 'Rams QB Rooms') + '</h2>' +
-        '<span class="alm-card-sub">Depth chart order &middot; jersey #</span>' +
+        '<span class="alm-card-sub">Depth chart &middot; Yds / PTD / INT &middot; #</span>' +
       '</div>' +
       '<div class="alm-qb-grid">' + qbCards + '</div>' +
     '</div>';
@@ -836,7 +851,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
       kickersHtml = '<div class="alm-card">' +
         '<div class="alm-card-head">' +
           '<h2 class="alm-card-title">Battlehawks Kickers</h2>' +
-          '<span class="alm-card-sub">2020 &ndash; 2026</span>' +
+          '<span class="alm-card-sub">2020 &ndash; 2027</span>' +
         '</div>' +
         '<div class="alm-kicker-grid">' +
           BATTLEHAWKS_KICKERS.map(function(k) {
