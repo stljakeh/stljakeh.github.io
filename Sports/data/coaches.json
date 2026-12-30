@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T20:00:24.496917+00:00",
+  "generated_at": "2026-12-30T06:36:34.553778+00:00",
   "coaches": [
     {
       "id": "montgomery",
@@ -24,10 +24,10 @@
       "birthPlace": "Montreal, Quebec, Canada",
       "almaMater": "University of Maine (NCAA)",
       "contractNote": "5-year contract (through 2028–29)",
-      "headlineRecord": "93–66–23",
+      "headlineRecord": "93–67–23",
       "headlineLabel": "STL REG. SEASON",
-      "rateValue": ".574 PTS%",
-      "rateSub": "182 games coached",
+      "rateValue": ".571 PTS%",
+      "rateSub": "183 games coached",
       "postseasonValue": "3–4 Playoffs",
       "postseasonSub": "Jack Adams Winner ('23)",
       "highlightTag": "3rd Season in STL",
@@ -55,19 +55,19 @@
         },
         {
           "season": "2026–27",
-          "record": "21–15–4",
-          "rate": ".575",
-          "finish": "In progress (40 GP)",
+          "record": "21–16–4",
+          "rate": ".561",
+          "finish": "In progress (41 GP)",
           "live": true,
           "w": 21,
-          "l": 15,
+          "l": 16,
           "t": 4
         }
       ],
       "seasonTotal": {
-        "record": "93–66–23",
-        "rate": ".574",
-        "finish": "182 GP · 3–4 Postseason"
+        "record": "93–67–23",
+        "rate": ".571",
+        "finish": "183 GP · 3–4 Postseason"
       },
       "careerRows": [
         {
