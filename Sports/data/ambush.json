@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T14:09:11.535914+00:00",
+  "generated_at": "2026-12-30T23:32:01.528647+00:00",
   "teamId": 680522,
   "leagueId": 192,
   "seasonId": 10904,
@@ -485,6 +485,23 @@
         "number": "80",
         "name": "Dylan Perez Vanegas",
         "pos": "F",
+        "gp": 0,
+        "g": 0,
+        "a": 0,
+        "pts": 0,
+        "ppga": "0.0",
+        "pim": 0,
+        "gwg": 0,
+        "sPct": ".000",
+        "ppg": 0,
+        "shg": 0,
+        "shots": 0,
+        "bs": 0
+      },
+      {
+        "number": "44",
+        "name": "Edward Rose",
+        "pos": "D",
         "gp": 0,
         "g": 0,
         "a": 0,
@@ -1233,7 +1250,7 @@
       "birthdate": "2000-02-21",
       "age": 26,
       "hometown": "Milwaukee, WI",
-      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-1370619-cole-stephens-1795622829050868942-140.png"
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-1370619-cole-stephens-1798655748509227616-140.png"
     },
     {
       "number": "14",
@@ -1298,7 +1315,7 @@
       "birthdate": "1999-06-05",
       "age": 27,
       "hometown": "Medellín, Colombia",
-      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-2108932-juan-salazar-1796055704416028075-140.png"
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-2108932-juan-salazar-1798656144105349981-140.png"
     },
     {
       "number": "23",
@@ -1350,7 +1367,20 @@
       "birthdate": "1994-12-26",
       "age": 32,
       "hometown": "Valencia, Venezuela",
-      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-3197755-andres-chalbaud-1764300489708575965-140.png"
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-3197755-andres-chalbaud-1798656338243759917-140.png"
+    },
+    {
+      "number": "44",
+      "name": "Edward Rose",
+      "pos": "D",
+      "height": "6' 2\"",
+      "htIn": 74,
+      "weight": "190 lbs",
+      "wtLb": 190,
+      "birthdate": "1998-06-20",
+      "age": 28,
+      "hometown": "Wolverhampton, England",
+      "photo": "https://digitalshift-stats.us-lax-1.linodeobjects.com/bfbdcb2a-4f27-40fd-8e9d-0c31cbc1b1f6/person-photo_url-4215673-edward-rose-1796405416883169969-140.png"
     },
     {
       "number": "70",
