@@ -146,11 +146,19 @@ window.STL = window.STL || {};
       var dtRaw = comp.date || ev.date;
       var d = new Date(dtRaw);
       if (!isFinite(d)) continue;
-      var iso = toLocalIso(d);
       var st = (comp.status && comp.status.type) || {};
       var state = st.state || 'pre';
       var isFinal = st.completed === true || state === 'post';
       var isLive = state === 'in';
+      var rawDetail = String(st.shortDetail || st.detail || '').trim();
+      var isTbdTime = !isFinal && !isLive && (
+        /\bTB[AD]\b/i.test(rawDetail) ||
+        comp.timeValid === false ||
+        ev.timeValid === false
+      );
+      var iso = (isTbdTime && /^\d{4}-\d{2}-\d{2}/.test(String(dtRaw || '')))
+        ? String(dtRaw).slice(0, 10)
+        : toLocalIso(d);
       var isHome = ha.homeAway === 'home';
       var ourScore = scoreValue(ha.score);
       var oppScore = scoreValue(opp.score);
@@ -199,14 +207,14 @@ window.STL = window.STL || {};
         shortTag: SHORT_TAG[team.cardClass] || team.icon || teamLabelForTab(team).slice(0, 3).toUpperCase(),
         league: team.league,
         date: iso,
-        datetime: dtRaw,
-        hasTime: true,
+        datetime: isTbdTime ? '' : dtRaw,
+        hasTime: !isTbdTime,
         isHome: isHome,
         oppAbbr: oppShortFallback(opp.team),
         oppName: (opp.team && (opp.team.displayName || opp.team.shortDisplayName)) || oppShortFallback(opp.team),
         isFinal: isFinal,
         isLive: isLive,
-        statusDetail: st.shortDetail || st.detail || '',
+        statusDetail: isTbdTime ? 'Time TBA' : (st.shortDetail || st.detail || ''),
         ourScore: ourScore,
         oppScore: oppScore,
         result: result,
@@ -755,10 +763,26 @@ window.STL = window.STL || {};
     _filteredGames: function() {
       var sel = STL.calendar._selectedTeam;
       var out = [];
+      var nowMs = Date.now();
       STL.calendar._teams.forEach(function(t) {
         if (sel !== 'all' && t.cardClass !== sel) return;
         var list = STL.calendar._gamesByTeam[t.cardClass] || [];
         for (var i = 0; i < list.length; i++) out.push(list[i]);
+        if (t.nextGameFallback && t.nextGameFallback.date) {
+          var fbMs = Date.parse(t.nextGameFallback.date);
+          var hasFutureReal = list.some(function(g) {
+            if (!g || g.isFinal) return false;
+            var gMs = g.datetime ? Date.parse(g.datetime) : Date.parse(g.date + 'T23:59:59');
+            return isFinite(gMs) && gMs >= nowMs - 5 * 3600000;
+          });
+          if (!hasFutureReal && isFinite(fbMs) && fbMs > nowMs - 5 * 3600000) {
+            var fbGames = normalizeEspnEvents(t, [t.nextGameFallback]);
+            for (var j = 0; j < fbGames.length; j++) {
+              if (!fbGames[j].note) fbGames[j].note = 'Home Opener';
+              out.push(fbGames[j]);
+            }
+          }
+        }
       });
       out.sort(function(a, b) {
         var ka = a.datetime || (a.date + 'T23:59:59');

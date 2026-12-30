@@ -566,6 +566,12 @@ STL.render = {
         upcomingEvent = teamNextEvent;
       }
     }
+    if (!upcomingEvent && team.nextGameFallback && team.nextGameFallback.date) {
+      const fbMs = Date.parse(team.nextGameFallback.date);
+      if (isFinite(fbMs) && fbMs > Date.now() - 5 * 3600000) {
+        upcomingEvent = team.nextGameFallback;
+      }
+    }
 
     let streakStr = '', streakClass = '';
     if (streakVal !== null && streakVal !== undefined) {
@@ -593,7 +599,7 @@ STL.render = {
       }
     }
 
-    if (!(opts && opts.skipNetwork) && upcomingEvent && STL.utils.isGameDay(upcomingEvent)) {
+    if (!(opts && opts.skipNetwork) && upcomingEvent && !upcomingEvent.synthetic && STL.utils.isGameDay(upcomingEvent)) {
       await STL.api.fetchLineup(team, upcomingEvent);
     }
 

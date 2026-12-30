@@ -100,6 +100,26 @@ STL.config = {
       icon: 'STL',
       logo: 'https://a.espncdn.com/i/teamlogos/ufl/500/stl.png',
       standingOverride: '2nd in UFL',
+      nextGameFallback: {
+        id: 'ufl-2027-opener-tba',
+        synthetic: true,
+        date: '2027-03-27T18:00:00Z',
+        name: 'TBA at St. Louis Battlehawks',
+        shortName: 'TBA @ STL',
+        competitions: [{
+          date: '2027-03-27T18:00:00Z',
+          venue: { fullName: "The Dome at America's Center" },
+          broadcasts: [],
+          status: {
+            displayClock: '0:00',
+            type: { state: 'pre', completed: false, name: 'STATUS_SCHEDULED', detail: 'Sat, Mar 27 · 1:00 PM CT' }
+          },
+          competitors: [
+            { homeAway: 'home', team: { id: '112651', displayName: 'St. Louis Battlehawks', abbreviation: 'STL' } },
+            { homeAway: 'away', team: { id: 'tba', displayName: 'TBA', abbreviation: 'TBA' } }
+          ]
+        }]
+      },
       links: [
         { text: 'Official Site', href: 'https://www.theufl.com/teams/st-louis' },
         { text: 'Schedule', href: 'https://www.theufl.com/teams/st-louis/schedule' },
