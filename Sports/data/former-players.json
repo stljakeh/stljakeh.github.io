@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T15:57:31.283600+00:00",
+  "generated_at": "2026-12-30T15:33:38.031072+00:00",
   "total": 257,
   "counts": {
     "cardinals": 107,
@@ -1670,9 +1670,9 @@
       "jersey": "19",
       "age": 32,
       "statSeason": "2026",
-      "statLine": ".276 AVG · 6 HR · 17 RBI · .831 OPS",
+      "statLine": ".266 AVG · 6 HR · 17 RBI · .803 OPS",
       "profileUrl": "https://www.mlb.com/player/602104",
-      "sortScore": 92.0
+      "sortScore": 93.0
     },
     {
       "id": "mlb-702795",
@@ -2840,9 +2840,9 @@
       "jersey": "71",
       "age": 34,
       "statSeason": "2026–27",
-      "statLine": "37 GP · 9 G · 9 A · 18 PTS",
+      "statLine": "38 GP · 9 G · 9 A · 18 PTS",
       "profileUrl": "https://www.nhl.com/player/8475768",
-      "sortScore": 438.0
+      "sortScore": 439.0
     },
     {
       "id": "nhl-8474102",
@@ -2866,9 +2866,9 @@
       "jersey": "16",
       "age": 38,
       "statSeason": "2026–27",
-      "statLine": "21 GP · 1 G · 1 A · 2 PTS",
+      "statLine": "22 GP · 1 G · 1 A · 2 PTS",
       "profileUrl": "https://www.nhl.com/player/8474102",
-      "sortScore": 421.5
+      "sortScore": 422.5
     },
     {
       "id": "nhl-8475765",
@@ -2892,9 +2892,9 @@
       "jersey": "91",
       "age": 35,
       "statSeason": "2026–27",
-      "statLine": "10 GP · 2 G · 3 A · 5 PTS",
+      "statLine": "11 GP · 4 G · 4 A · 8 PTS",
       "profileUrl": "https://www.nhl.com/player/8475765",
-      "sortScore": 407.9
+      "sortScore": 416.4
     },
     {
       "id": "nhl-8477964",
@@ -2918,9 +2918,9 @@
       "jersey": "49",
       "age": 31,
       "statSeason": "2026–27",
-      "statLine": "40 GP · 7 G · 18 A · 25 PTS",
+      "statLine": "41 GP · 7 G · 19 A · 26 PTS",
       "profileUrl": "https://www.nhl.com/player/8477964",
-      "sortScore": 406.0
+      "sortScore": 409.5
     },
     {
       "id": "nhl-8475158",
@@ -2944,9 +2944,9 @@
       "jersey": "90",
       "age": 35,
       "statSeason": "2026–27",
-      "statLine": "39 GP · 13 G · 24 A · 37 PTS",
+      "statLine": "40 GP · 13 G · 25 A · 38 PTS",
       "profileUrl": "https://www.nhl.com/player/8475158",
-      "sortScore": 405.9
+      "sortScore": 409.4
     },
     {
       "id": "nhl-8475753",
@@ -2970,9 +2970,9 @@
       "jersey": "72",
       "age": 34,
       "statSeason": "2026–27",
-      "statLine": "39 GP · 6 G · 9 A · 15 PTS",
+      "statLine": "40 GP · 7 G · 9 A · 16 PTS",
       "profileUrl": "https://www.nhl.com/player/8475753",
-      "sortScore": 405.2
+      "sortScore": 408.7
     },
     {
       "id": "nhl-8479385",
@@ -3048,9 +3048,9 @@
       "jersey": "29",
       "age": 30,
       "statSeason": "2026–27",
-      "statLine": "36 GP · 8 G · 13 A · 21 PTS",
+      "statLine": "37 GP · 8 G · 13 A · 21 PTS",
       "profileUrl": "https://www.nhl.com/player/8478407",
-      "sortScore": 341.9
+      "sortScore": 342.9
     },
     {
       "id": "nhl-8479420",
@@ -3230,9 +3230,9 @@
       "jersey": "76",
       "age": 23,
       "statSeason": "2026–27",
-      "statLine": "33 GP · 11 G · 4 A · 15 PTS",
+      "statLine": "34 GP · 11 G · 5 A · 16 PTS",
       "profileUrl": "https://www.nhl.com/player/8482737",
-      "sortScore": 264.4
+      "sortScore": 267.9
     },
     {
       "id": "nhl-8474013",
@@ -3256,9 +3256,9 @@
       "jersey": "28",
       "age": 37,
       "statSeason": "2026–27",
-      "statLine": "37 GP · 0 G · 2 A · 2 PTS",
+      "statLine": "38 GP · 0 G · 2 A · 2 PTS",
       "profileUrl": "https://www.nhl.com/player/8474013",
-      "sortScore": 260.4
+      "sortScore": 261.4
     },
     {
       "id": "nhl-8482516",
@@ -3339,6 +3339,58 @@
       "sortScore": 231.9
     },
     {
+      "id": "nhl-8480074",
+      "name": "Alexandre Texier",
+      "initials": "AT",
+      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8480074.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2024–2026",
+      "stlLastYear": 2026,
+      "stlSeasons": 2,
+      "currentTeam": "Montréal Canadiens",
+      "currentTeamAbbr": "MTL",
+      "currentLeague": "NHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "L",
+      "jersey": "85",
+      "age": 27,
+      "statSeason": "2026–27",
+      "statLine": "40 GP · 2 G · 5 A · 7 PTS",
+      "profileUrl": "https://www.nhl.com/player/8480074",
+      "sortScore": 231.2
+    },
+    {
+      "id": "nhl-8476436",
+      "name": "Dmitrij Jaskin",
+      "initials": "DJ",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476436.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2012–2018",
+      "stlLastYear": 2018,
+      "stlSeasons": 6,
+      "currentTeam": "Shanghai Dragons",
+      "currentTeamAbbr": "KHL",
+      "currentLeague": "KHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "R",
+      "jersey": "93",
+      "age": 33,
+      "statSeason": "2026–27",
+      "statLine": "38 GP · 15 G · 9 A · 24 PTS",
+      "profileUrl": "https://www.nhl.com/player/8476436",
+      "sortScore": 231.1
+    },
+    {
       "id": "nhl-8478569",
       "name": "Noel Acciari",
       "initials": "NA",
@@ -3363,58 +3415,6 @@
       "statLine": "37 GP · 3 G · 3 A · 6 PTS",
       "profileUrl": "https://www.nhl.com/player/8478569",
       "sortScore": 230.9
-    },
-    {
-      "id": "nhl-8480074",
-      "name": "Alexandre Texier",
-      "initials": "AT",
-      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/MTL/8480074.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2024–2026",
-      "stlLastYear": 2026,
-      "stlSeasons": 2,
-      "currentTeam": "Montréal Canadiens",
-      "currentTeamAbbr": "MTL",
-      "currentLeague": "NHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "L",
-      "jersey": "85",
-      "age": 27,
-      "statSeason": "2026–27",
-      "statLine": "39 GP · 2 G · 5 A · 7 PTS",
-      "profileUrl": "https://www.nhl.com/player/8480074",
-      "sortScore": 230.2
-    },
-    {
-      "id": "nhl-8476436",
-      "name": "Dmitrij Jaskin",
-      "initials": "DJ",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476436.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2012–2018",
-      "stlLastYear": 2018,
-      "stlSeasons": 6,
-      "currentTeam": "Shanghai Dragons",
-      "currentTeamAbbr": "KHL",
-      "currentLeague": "KHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "R",
-      "jersey": "93",
-      "age": 33,
-      "statSeason": "2026–27",
-      "statLine": "37 GP · 15 G · 9 A · 24 PTS",
-      "profileUrl": "https://www.nhl.com/player/8476436",
-      "sortScore": 230.1
     },
     {
       "id": "nhl-8476889",
@@ -3516,9 +3516,9 @@
       "jersey": "81",
       "age": 30,
       "statSeason": "2026–27",
-      "statLine": "22 GP · 2 G · 2 A · 4 PTS",
+      "statLine": "23 GP · 2 G · 2 A · 4 PTS",
       "profileUrl": "https://www.nhl.com/player/8478057",
-      "sortScore": 206.7
+      "sortScore": 207.7
     },
     {
       "id": "nhl-8478013",
@@ -3568,9 +3568,35 @@
       "jersey": "81",
       "age": 30,
       "statSeason": "2026–27",
-      "statLine": "22 GP · 3 G · 2 A · 5 PTS",
+      "statLine": "23 GP · 3 G · 2 A · 5 PTS",
       "profileUrl": "https://www.nhl.com/player/8478874",
-      "sortScore": 195.2
+      "sortScore": 196.2
+    },
+    {
+      "id": "nhl-8477952",
+      "name": "Robby Fabbri",
+      "initials": "RF",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8477952.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2015–2017, 2018–2020, 2025–26",
+      "stlLastYear": 2026,
+      "stlSeasons": 5,
+      "currentTeam": "Hamilton Hammers",
+      "currentTeamAbbr": "AHL",
+      "currentLeague": "AHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "C",
+      "jersey": "21",
+      "age": 30,
+      "statSeason": "2026–27",
+      "statLine": "20 GP · 4 G · 12 A · 16 PTS",
+      "profileUrl": "https://www.nhl.com/player/8477952",
+      "sortScore": 192.7
     },
     {
       "id": "nhl-8471490",
@@ -3597,32 +3623,6 @@
       "statLine": "31 GP · 15 G · 24 A · 39 PTS",
       "profileUrl": "https://www.nhl.com/player/8471490",
       "sortScore": 191.2
-    },
-    {
-      "id": "nhl-8477952",
-      "name": "Robby Fabbri",
-      "initials": "RF",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8477952.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2015–2017, 2018–2020, 2025–26",
-      "stlLastYear": 2026,
-      "stlSeasons": 5,
-      "currentTeam": "Hamilton Hammers",
-      "currentTeamAbbr": "AHL",
-      "currentLeague": "AHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "C",
-      "jersey": "21",
-      "age": 30,
-      "statSeason": "2026–27",
-      "statLine": "19 GP · 4 G · 11 A · 15 PTS",
-      "profileUrl": "https://www.nhl.com/player/8477952",
-      "sortScore": 189.2
     },
     {
       "id": "nhl-8479292",
@@ -3672,9 +3672,35 @@
       "jersey": "17",
       "age": 33,
       "statSeason": "2026–27",
-      "statLine": "38 GP · 19 G · 17 A · 36 PTS",
+      "statLine": "39 GP · 19 G · 17 A · 36 PTS",
       "profileUrl": "https://www.nhl.com/player/8476410",
-      "sortScore": 185.8
+      "sortScore": 186.8
+    },
+    {
+      "id": "nhl-8476285",
+      "name": "Matthew Peca",
+      "initials": "MP",
+      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476285.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2021–22",
+      "stlLastYear": 2022,
+      "stlSeasons": 1,
+      "currentTeam": "Rochester Americans",
+      "currentTeamAbbr": "AHL",
+      "currentLeague": "AHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "C",
+      "jersey": "53",
+      "age": 33,
+      "statSeason": "2026–27",
+      "statLine": "32 GP · 10 G · 21 A · 31 PTS",
+      "profileUrl": "https://www.nhl.com/player/8476285",
+      "sortScore": 181.2
     },
     {
       "id": "nhl-8481059",
@@ -3701,32 +3727,6 @@
       "statLine": "31 GP · 2 G · 16 A · 18 PTS",
       "profileUrl": "https://www.nhl.com/player/8481059",
       "sortScore": 179.9
-    },
-    {
-      "id": "nhl-8476285",
-      "name": "Matthew Peca",
-      "initials": "MP",
-      "headshot": "https://assets.nhle.com/mugs/nhl/latest/8476285.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2021–22",
-      "stlLastYear": 2022,
-      "stlSeasons": 1,
-      "currentTeam": "Rochester Americans",
-      "currentTeamAbbr": "AHL",
-      "currentLeague": "AHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "C",
-      "jersey": "53",
-      "age": 33,
-      "statSeason": "2026–27",
-      "statLine": "31 GP · 10 G · 20 A · 30 PTS",
-      "profileUrl": "https://www.nhl.com/player/8476285",
-      "sortScore": 177.8
     },
     {
       "id": "nhl-8481070",
@@ -3854,9 +3854,9 @@
       "jersey": "27",
       "age": 30,
       "statSeason": "2026–27",
-      "statLine": "29 GP · 7 G · 11 A · 18 PTS",
+      "statLine": "30 GP · 7 G · 11 A · 18 PTS",
       "profileUrl": "https://www.nhl.com/player/8478040",
-      "sortScore": 146.1
+      "sortScore": 147.1
     },
     {
       "id": "nhl-8480058",
@@ -3932,9 +3932,9 @@
       "jersey": "19",
       "age": 35,
       "statSeason": "2026–27",
-      "statLine": "15 GP · 3 G · 8 A · 11 PTS",
+      "statLine": "16 GP · 3 G · 8 A · 11 PTS",
       "profileUrl": "https://www.nhl.com/player/8475752",
-      "sortScore": 133.8
+      "sortScore": 134.8
     },
     {
       "id": "nhl-8475760",
@@ -3984,9 +3984,9 @@
       "jersey": "25",
       "age": 29,
       "statSeason": "2026–27",
-      "statLine": "24 GP · 4 G · 8 A · 12 PTS",
+      "statLine": "25 GP · 5 G · 8 A · 13 PTS",
       "profileUrl": "https://www.nhl.com/player/8479644",
-      "sortScore": 125.8
+      "sortScore": 129.2
     },
     {
       "id": "nhl-8481461",
@@ -4119,32 +4119,6 @@
       "sortScore": 119.3
     },
     {
-      "id": "nhl-8477831",
-      "name": "Pheonix Copley",
-      "initials": "PC",
-      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/CBJ/8477831.png",
-      "formerTeamKey": "blues",
-      "formerTeam": "St. Louis Blues",
-      "formerTeamShort": "Blues",
-      "formerLeague": "NHL",
-      "teamClass": "team-blues",
-      "stlTenure": "2015–2017",
-      "stlLastYear": 2017,
-      "stlSeasons": 2,
-      "currentTeam": "Cleveland Monsters",
-      "currentTeamAbbr": "AHL",
-      "currentLeague": "AHL",
-      "freeAgent": false,
-      "lastClub": "",
-      "position": "G",
-      "jersey": "29",
-      "age": 34,
-      "statSeason": "2026–27",
-      "statLine": "15 GP · 5–8–2 · .864 SV% · 3.68 GAA",
-      "profileUrl": "https://www.nhl.com/player/8477831",
-      "sortScore": 115.7
-    },
-    {
       "id": "nhl-8480011",
       "name": "Klim Kostin",
       "initials": "KK",
@@ -4166,9 +4140,9 @@
       "jersey": "10",
       "age": 27,
       "statSeason": "2026–27",
-      "statLine": "31 GP · 3 G · 8 A · 11 PTS",
+      "statLine": "32 GP · 4 G · 8 A · 12 PTS",
       "profileUrl": "https://www.nhl.com/player/8480011",
-      "sortScore": 114.6
+      "sortScore": 118.1
     },
     {
       "id": "nhl-8478146",
@@ -4192,9 +4166,35 @@
       "jersey": "20",
       "age": 30,
       "statSeason": "2026–27",
-      "statLine": "21 GP · 4 G · 4 A · 8 PTS",
+      "statLine": "22 GP · 4 G · 6 A · 10 PTS",
       "profileUrl": "https://www.nhl.com/player/8478146",
-      "sortScore": 111.7
+      "sortScore": 117.7
+    },
+    {
+      "id": "nhl-8477831",
+      "name": "Pheonix Copley",
+      "initials": "PC",
+      "headshot": "https://assets.nhle.com/mugs/nhl/20262027/CBJ/8477831.png",
+      "formerTeamKey": "blues",
+      "formerTeam": "St. Louis Blues",
+      "formerTeamShort": "Blues",
+      "formerLeague": "NHL",
+      "teamClass": "team-blues",
+      "stlTenure": "2015–2017",
+      "stlLastYear": 2017,
+      "stlSeasons": 2,
+      "currentTeam": "Cleveland Monsters",
+      "currentTeamAbbr": "AHL",
+      "currentLeague": "AHL",
+      "freeAgent": false,
+      "lastClub": "",
+      "position": "G",
+      "jersey": "29",
+      "age": 34,
+      "statSeason": "2026–27",
+      "statLine": "16 GP · 5–9–2 · .859 SV% · 3.84 GAA",
+      "profileUrl": "https://www.nhl.com/player/8477831",
+      "sortScore": 117.7
     },
     {
       "id": "nhl-8479375",
@@ -4348,9 +4348,9 @@
       "jersey": "16",
       "age": 31,
       "statSeason": "2026–27",
-      "statLine": "21 GP · 0 G · 3 A · 3 PTS",
+      "statLine": "22 GP · 0 G · 3 A · 3 PTS",
       "profileUrl": "https://www.nhl.com/player/8477463",
-      "sortScore": 101.0
+      "sortScore": 102.0
     },
     {
       "id": "nhl-8476855",
@@ -4374,9 +4374,9 @@
       "jersey": "64",
       "age": 33,
       "statSeason": "2026–27",
-      "statLine": "24 GP · 4 G · 5 A · 9 PTS",
+      "statLine": "25 GP · 4 G · 5 A · 9 PTS",
       "profileUrl": "https://www.nhl.com/player/8476855",
-      "sortScore": 100.5
+      "sortScore": 101.5
     },
     {
       "id": "nhl-8480041",
@@ -4400,9 +4400,9 @@
       "jersey": "53",
       "age": 27,
       "statSeason": "2026–27",
-      "statLine": "34 GP · 1 G · 9 A · 10 PTS",
+      "statLine": "35 GP · 1 G · 9 A · 10 PTS",
       "profileUrl": "https://www.nhl.com/player/8480041",
-      "sortScore": 99.7
+      "sortScore": 100.7
     },
     {
       "id": "nhl-8480143",
@@ -4684,9 +4684,9 @@
       "lastClub": "",
       "position": "D",
       "jersey": "99",
-      "age": 18,
-      "statSeason": "2026–27",
-      "statLine": "",
+      "age": 25,
+      "statSeason": "2026",
+      "statLine": "22 APP · 0 G · 0 A",
       "profileUrl": "https://www.espn.com/soccer/player/_/id/303894",
       "sortScore": 110
     },
@@ -4943,7 +4943,7 @@
       "freeAgent": false,
       "lastClub": "",
       "position": "M",
-      "jersey": "",
+      "jersey": "16",
       "age": 25,
       "statSeason": "2026",
       "statLine": "10 APP · 1 G · 0 A",
