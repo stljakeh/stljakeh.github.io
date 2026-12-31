@@ -93,15 +93,93 @@ window.STL = window.STL || {};
     'South African Premiership': { label: 'SuperSport (no US stream)', url: '' }
   };
 
-  function youtubeUrlForLeague(lg) {
+  function ytChannel(handle) {
+    return {
+      label: 'YouTube (@' + handle + ')',
+      url: 'https://www.youtube.com/@' + encodeURIComponent(handle)
+    };
+  }
+
+  var TEAM_YOUTUBE = {
+    'LIDOM': {
+      'AGU': 'ÁguilasCibaeñasoficial',
+      'ESC': 'escogidotv',
+      'EST': 'EstrellasBaseballClub',
+      'GIG': 'GigantesCibao',
+      'LIC': 'TigresDelLicey1',
+      'TOR': 'torosdeleste'
+    },
+    'LMP': {
+      'CUL': 'TomaterosdeCuliacánOficial',
+      'GSV': 'algodonerosdeguasave872',
+      'HER': 'ClubNaranjeros',
+      'JAL': 'CharrosdeJaliscoBeisbol',
+      'MAZ': 'venadosdemazatlanoficial',
+      'MOC': 'CañerosDeLosMochis-e6n',
+      'MXC': 'aguilasdemxli',
+      'NAV': 'MayosdeNavojoaOficial',
+      'OBR': 'Yaquis-TV'
+    },
+    'MLB': {
+      'ATH': 'athletics', 'OAK': 'athletics',
+      'ATL': 'braves',
+      'AZ': 'dbacks', 'ARI': 'dbacks',
+      'BAL': 'orioles',
+      'BOS': 'redsox',
+      'CHC': 'cubs',
+      'CIN': 'cincinnatireds',
+      'CLE': 'clevelandguardians',
+      'COL': 'rockies',
+      'CWS': 'whitesox', 'CHW': 'whitesox',
+      'DET': 'tigers',
+      'HOU': 'astros',
+      'KC': 'kcroyals',
+      'LAA': 'angels',
+      'LAD': 'dodgers',
+      'MIA': 'marlins',
+      'MIL': 'brewers',
+      'MIN': 'Twins',
+      'NYM': 'mets',
+      'NYY': 'yankees',
+      'PHI': 'phillies',
+      'PIT': 'pirates',
+      'SD': 'padres',
+      'SEA': 'mariners',
+      'SF': 'sfgiants',
+      'STL': 'Cardinals',
+      'TB': 'Rays',
+      'TEX': 'texasrangers',
+      'TOR': 'bluejays',
+      'WSH': 'nationals', 'WAS': 'nationals'
+    }
+  };
+
+  function teamYoutubeStream(e) {
+    if (!e) return null;
+    var lg = String(e.lg || '').trim();
+    var map = TEAM_YOUTUBE[lg];
+    if (!map) return null;
+    var club = String(e.c || '').trim().toUpperCase();
+    var opp = String(e.o || '').trim().toUpperCase();
+    // Winter league broadcasts belong to the home club; MLB clubs carry their own games.
+    var code = ((lg === 'LIDOM' || lg === 'LMP') && e.h === 0 && opp) ? opp : club;
+    var handle = map[code];
+    if (handle) return ytChannel(handle);
+    return null;
+  }
+
+  function youtubeUrlForEntry(e) {
+    var teamSt = teamYoutubeStream(e);
+    if (teamSt) return teamSt.url;
+    var lg = String((e && e.lg) || '').trim();
     if (lg === 'LIDOM') return 'https://www.youtube.com/@LidomTV';
     if (lg === 'LMP') return 'https://www.youtube.com/@LMPBanamex';
     return 'https://www.youtube.com/mlb';
   }
 
-  function urlForBroadcast(brText, lg) {
+  function urlForBroadcast(brText, lg, e) {
     var s = String(brText || '').toLowerCase();
-    if (s.indexOf('mlb.tv') !== -1) return youtubeUrlForLeague(lg);
+    if (s.indexOf('mlb.tv') !== -1) return youtubeUrlForEntry(e || { lg: lg });
     if (s.indexOf('apple tv') !== -1) return 'https://tv.apple.com';
     if (s.indexOf('espn+') !== -1 || /\bespn\b|\babc\b/.test(s)) return 'https://www.espn.com/watch/';
     if (s.indexOf('prime video') !== -1) return 'https://www.amazon.com/gp/video/sports';
@@ -109,6 +187,8 @@ window.STL = window.STL || {};
     if (s.indexOf('paramount') !== -1 || /\bcbs\b/.test(s)) return 'https://www.paramountplus.com';
     if (s.indexOf('netflix') !== -1) return 'https://www.netflix.com';
     if (/\btnt\b|\btbs\b|\btrutv\b|\bmax\b/.test(s)) return 'https://www.max.com';
+    var teamSt = teamYoutubeStream(e);
+    if (teamSt) return teamSt.url;
     var info = STREAM_INFO[lg];
     return info ? info.url : '';
   }
@@ -116,9 +196,14 @@ window.STL = window.STL || {};
   function resolveStream(e) {
     var br = String((e && e.br) || '').trim();
     var lg = String((e && e.lg) || '').trim();
+    var teamSt = teamYoutubeStream(e);
     if (br) {
-      var brLabel = /\bmlb\.tv\b/i.test(br) ? br.replace(/\bMLB\.TV\b/gi, 'YouTube') : br;
-      return { label: brLabel, url: urlForBroadcast(br, lg) };
+      var ytLabel = teamSt ? teamSt.label : 'YouTube';
+      var brLabel = /\bmlb\.tv\b/i.test(br) ? br.replace(/\bMLB\.TV\b/gi, ytLabel) : br;
+      return { label: brLabel, url: urlForBroadcast(br, lg, e) };
+    }
+    if (teamSt) {
+      return teamSt;
     }
     if (STREAM_INFO[lg]) {
       var info = STREAM_INFO[lg];
@@ -784,7 +869,7 @@ window.STL = window.STL || {};
             '<span>' + legendParts.join(' &middot; ') + '</span>' +
           '</div>' +
           bodyHtml +
-          '<div class="fp-cal-foot">Includes completed game logs, upcoming schedules, and US streaming info across MLB (YouTube), Winter Leagues (LIDOM/LMP on YouTube, LVBP on BeisbolPlay), LMB (Jonr&oacute;n.TV), KBO (SOOP), NHL, MLS &amp; global soccer, and NFL.' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
+          '<div class="fp-cal-foot">Includes completed game logs, upcoming schedules, and US streaming info across MLB (team YouTube), Winter Leagues (LIDOM/LMP team YouTube, LVBP on BeisbolPlay), LMB (Jonr&oacute;n.TV), KBO (SOOP), NHL, MLS &amp; global soccer, and NFL.' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
         '</div>';
 
       STL.fpCalendar._wireAvatarFallbacks(root);
