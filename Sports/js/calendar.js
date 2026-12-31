@@ -113,7 +113,7 @@ window.STL = window.STL || {};
 
   function streamUrlFor(text, teamClass) {
     var s = String(text || '').toLowerCase();
-    if (s.indexOf('mlb.tv') !== -1) return 'https://www.mlb.com/live-stream-games';
+    if (s.indexOf('mlb.tv') !== -1) return 'https://www.youtube.com/mlb';
     if (s.indexOf('apple tv') !== -1) return 'https://tv.apple.com';
     if (s.indexOf('espn+') !== -1 || /\bespn\b|\babc\b/.test(s)) return 'https://www.espn.com/watch/';
     if (s.indexOf('prime video') !== -1) return 'https://www.amazon.com/gp/video/sports';
@@ -124,7 +124,7 @@ window.STL = window.STL || {};
     if (s.indexOf('soop') !== -1) return 'https://www.sooplive.com';
     if (s.indexOf('pacific league tv') !== -1) return 'https://tv.pacificleague.jp';
     if (s.indexOf('masl') !== -1 || teamClass === 'ambush') return 'https://www.maslsoccer.com';
-    if (teamClass === 'cardinals') return 'https://www.mlb.com/live-stream-games';
+    if (teamClass === 'cardinals') return 'https://www.youtube.com/mlb';
     return '';
   }
 
@@ -941,11 +941,14 @@ window.STL = window.STL || {};
       var subParts = [];
       if (g.venue) subParts.push(esc(g.venue));
       if (g.broadcasts) {
+        var bLabel = /^mlb\.tv$/i.test(String(g.broadcasts).trim())
+          ? 'YouTube'
+          : String(g.broadcasts).replace(/\bMLB\.TV\b/gi, 'YouTube');
         var sUrl = !g.isFinal ? streamUrlFor(g.broadcasts, g.teamClass) : '';
         if (sUrl) {
-          subParts.push('<a class="cal-stream-link" href="' + esc(sUrl) + '" target="_blank" rel="noopener">' + esc(g.broadcasts) + ' &#8599;</a>');
+          subParts.push('<a class="cal-stream-link" href="' + esc(sUrl) + '" target="_blank" rel="noopener">' + esc(bLabel) + ' &#8599;</a>');
         } else {
-          subParts.push(esc(g.broadcasts));
+          subParts.push(esc(bLabel));
         }
       }
       if (g.isLive && g.statusDetail) subParts.push(esc(g.statusDetail));

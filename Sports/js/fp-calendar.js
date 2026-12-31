@@ -71,12 +71,12 @@ window.STL = window.STL || {};
 
   // Verified US streaming options by league (official platforms only)
   var STREAM_INFO = {
-    'LIDOM': { label: 'MLB.TV', url: 'https://www.mlb.com/live-stream-games' },
-    'LMP': { label: 'MLB.TV', url: 'https://www.mlb.com/live-stream-games' },
+    'LIDOM': { label: 'YouTube (@LidomTV)', url: 'https://www.youtube.com/@LidomTV' },
+    'LMP': { label: 'YouTube (@LMPBanamex)', url: 'https://www.youtube.com/@LMPBanamex' },
     'LVBP': { label: 'BeisbolPlay', url: 'https://www.beisbolplay.com' },
     'LBPRC': { label: 'ViX', url: 'https://www.vix.com' },
     'LMB': { label: 'Jonr\u00F3n.TV', url: 'https://www.jonron.tv' },
-    'MLB': { label: 'MLB.TV', url: 'https://www.mlb.com/live-stream-games' },
+    'MLB': { label: 'YouTube', url: 'https://www.youtube.com/mlb' },
     'KBO': { label: 'SOOP (free)', url: 'https://www.sooplive.com' },
     'NPB': { label: 'Pacific League TV', url: 'https://tv.pacificleague.jp' },
     'NHL': { label: 'ESPN+ / RSN', url: 'https://www.espn.com/watch/' },
@@ -93,19 +93,15 @@ window.STL = window.STL || {};
     'South African Premiership': { label: 'SuperSport (no US stream)', url: '' }
   };
 
-  function mlbGamePkFromEntry(e) {
-    var m = String((e && e.u) || '').match(/\/gameday\/(\d+)/);
-    return m ? m[1] : '';
+  function youtubeUrlForLeague(lg) {
+    if (lg === 'LIDOM') return 'https://www.youtube.com/@LidomTV';
+    if (lg === 'LMP') return 'https://www.youtube.com/@LMPBanamex';
+    return 'https://www.youtube.com/mlb';
   }
 
-  function mlbTvUrl(e) {
-    var pk = mlbGamePkFromEntry(e);
-    return pk ? ('https://www.mlb.com/tv/g' + pk) : 'https://www.mlb.com/live-stream-games';
-  }
-
-  function urlForBroadcast(brText, lg, e) {
+  function urlForBroadcast(brText, lg) {
     var s = String(brText || '').toLowerCase();
-    if (s.indexOf('mlb.tv') !== -1) return mlbTvUrl(e);
+    if (s.indexOf('mlb.tv') !== -1) return youtubeUrlForLeague(lg);
     if (s.indexOf('apple tv') !== -1) return 'https://tv.apple.com';
     if (s.indexOf('espn+') !== -1 || /\bespn\b|\babc\b/.test(s)) return 'https://www.espn.com/watch/';
     if (s.indexOf('prime video') !== -1) return 'https://www.amazon.com/gp/video/sports';
@@ -114,22 +110,19 @@ window.STL = window.STL || {};
     if (s.indexOf('netflix') !== -1) return 'https://www.netflix.com';
     if (/\btnt\b|\btbs\b|\btrutv\b|\bmax\b/.test(s)) return 'https://www.max.com';
     var info = STREAM_INFO[lg];
-    if (info && info.url === 'https://www.mlb.com/live-stream-games') return mlbTvUrl(e);
     return info ? info.url : '';
   }
 
   function resolveStream(e) {
     var br = String((e && e.br) || '').trim();
-    if (br) {
-      return { label: br, url: urlForBroadcast(br, e && e.lg, e) };
-    }
     var lg = String((e && e.lg) || '').trim();
+    if (br) {
+      var brLabel = /\bmlb\.tv\b/i.test(br) ? br.replace(/\bMLB\.TV\b/gi, 'YouTube') : br;
+      return { label: brLabel, url: urlForBroadcast(br, lg) };
+    }
     if (STREAM_INFO[lg]) {
       var info = STREAM_INFO[lg];
-      return {
-        label: info.label,
-        url: info.url === 'https://www.mlb.com/live-stream-games' ? mlbTvUrl(e) : info.url
-      };
+      return { label: info.label, url: info.url };
     }
     return null;
   }
@@ -791,7 +784,7 @@ window.STL = window.STL || {};
             '<span>' + legendParts.join(' &middot; ') + '</span>' +
           '</div>' +
           bodyHtml +
-          '<div class="fp-cal-foot">Includes completed game logs, upcoming schedules, and US streaming info across MLB, Winter Leagues (LIDOM/LMP on MLB.TV, LVBP on BeisbolPlay), LMB (Jonr&oacute;n.TV), KBO (SOOP), NHL, MLS &amp; global soccer, and NFL.' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
+          '<div class="fp-cal-foot">Includes completed game logs, upcoming schedules, and US streaming info across MLB (YouTube), Winter Leagues (LIDOM/LMP on YouTube, LVBP on BeisbolPlay), LMB (Jonr&oacute;n.TV), KBO (SOOP), NHL, MLS &amp; global soccer, and NFL.' + (genStr ? ' &middot; ' + escHtml(genStr) : '') + '</div>' +
         '</div>';
 
       STL.fpCalendar._wireAvatarFallbacks(root);
