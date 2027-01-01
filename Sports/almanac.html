@@ -768,16 +768,13 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
     var seasonRows = '';
     if (isBh) {
       seasonRows = seasons.map(function(s) {
-        var tags = '';
-        if (s.playoffs) tags += '<span class="alm-tag alm-tag-po">Playoffs</span> ';
-        if (s.covid) tags += '<span class="alm-tag alm-tag-covid">COVID</span> ';
         var ocClass = s.outcome.indexOf('Eliminated') === 0 ? 'alm-tag-out'
           : (s.outcome === 'COVID' ? 'alm-tag-covid' : 'alm-tag-miss');
         var gp = s.w + s.l + s.t;
         return '<tr>' +
           '<td><strong>' + s.year + '</strong></td>' +
           '<td>' + esc(s.league) + '</td>' +
-          '<td><strong>' + fmtRec(s.w, s.l, s.t) + '</strong>' + (s.playoffs ? '**' : (s.covid ? '*' : '')) + '</td>' +
+          '<td><strong>' + fmtRec(s.w, s.l, s.t) + '</strong></td>' +
           '<td class="num">' + s.pts + '</td>' +
           '<td class="num alm-hide-sm">' + (s.pts / gp).toFixed(1) + '</td>' +
           '<td class="num">' + esc(s.odds) + ' <span style="color:var(--card-mute);font-size:0.74rem;">(' + esc(s.oddsRank) + ')</span></td>' +
@@ -788,7 +785,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
         '<td>Total</td><td>&mdash;</td><td>' + fmtRec(w, l, t) + '</td>' +
         '<td class="num">' + pts.toLocaleString() + '</td>' +
         '<td class="num alm-hide-sm">' + ppg + '</td>' +
-        '<td colspan="2" style="color:var(--card-mute);font-weight:500;font-size:0.74rem;">* Covid Szn &middot; ** Playoffs (totals verified)</td>' +
+        '<td colspan="2" style="color:var(--card-mute);">&mdash;</td>' +
       '</tr>';
     } else {
       seasonRows = seasons.map(function(s) {
@@ -796,7 +793,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
         return '<tr>' +
           '<td><strong>' + s.year + '</strong></td>' +
           '<td>NFL</td>' +
-          '<td><strong>' + fmtRec(s.w, s.l, s.t) + '</strong>' + (s.playoffs ? '**' : '') + '</td>' +
+          '<td><strong>' + fmtRec(s.w, s.l, s.t) + '</strong></td>' +
           '<td class="num">' + s.pts + '</td>' +
           '<td class="num">' + (s.pts / gp).toFixed(1) + '</td>' +
           '<td>' + (s.playoffs ? '<span class="alm-tag alm-tag-po">Playoffs</span>' : '<span style="color:var(--card-mute);">&mdash;</span>') + '</td>' +
@@ -806,7 +803,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
         '<td>Total</td><td>&mdash;</td><td>' + fmtRec(w, l, t) + '</td>' +
         '<td class="num">' + pts.toLocaleString() + '</td>' +
         '<td class="num">' + ppg + '</td>' +
-        '<td style="color:var(--card-mute);font-weight:500;font-size:0.74rem;">** Playoffs (totals verified)</td>' +
+        '<td style="color:var(--card-mute);">&mdash;</td>' +
       '</tr>';
     }
 
