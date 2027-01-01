@@ -145,6 +145,41 @@ def format_match(game, chunks, include_score=True):
     return f"{marker} {rival['name']} · {day_label}"
 
 
+def serialize_game(game, age, chunks, is_final=True):
+    game = resolve_ref(game, chunks)
+    if not isinstance(game, dict):
+        return None
+    rival = resolve_ref(game.get("rival"), chunks)
+    if not isinstance(rival, dict) or not rival.get("name"):
+        return None
+    dt = parse_day(game.get("day"))
+    if not dt:
+        return None
+    about = str(game.get("about") or "").replace("\xa0", " ").strip()
+    is_home = not about.lower().startswith("away")
+    comp = about.split(",", 1)[1].strip() if "," in about else ""
+    own, their = game.get("own"), game.get("their")
+    has_score = is_final and own is not None and their is not None
+    res = ""
+    if has_score:
+        res = str(game.get("how") or ("W" if own > their else "L" if own < their else "D"))
+    to_path = str(game.get("to") or "").strip()
+    url = f"https://www.footyaccess.com{to_path}" if to_path.startswith("/") else ""
+    return {
+        "id": str(game.get("id") or f"{age}-{dt.strftime('%Y-%m-%d')}-{rival['name']}"),
+        "date": dt.strftime("%Y-%m-%d"),
+        "age": age,
+        "isHome": is_home,
+        "opp": rival["name"],
+        "isFinal": has_score,
+        "ourScore": own if has_score else None,
+        "oppScore": their if has_score else None,
+        "result": res,
+        "comp": comp,
+        "url": url,
+    }
+
+
 def parse_page(html):
     chunks = next_flight_chunks(html)
     payload = None
@@ -172,7 +207,28 @@ def parse_page(html):
         played_games = [g for g in games if g.get("own") is not None and g.get("their") is not None]
         played_games.sort(key=lambda g: parse_day(g.get("day")) or datetime.min)
         last_game = format_match(played_games[-1], chunks, include_score=True) if played_games else None
-        next_game = format_match(next_map.get(age), chunks, include_score=False) if next_map.get(age) else None
+        next_raw = next_map.get(age)
+        next_game = format_match(next_raw, chunks, include_score=False) if next_raw else None
+
+        calendar_games = []
+        seen_ids = set()
+        for g in played_games:
+            item = serialize_game(g, age, chunks, is_final=True)
+            if item and item["id"] not in seen_ids:
+                seen_ids.add(item["id"])
+                calendar_games.append(item)
+        for g in games:
+            if g.get("own") is None or g.get("their") is None:
+                item = serialize_game(g, age, chunks, is_final=False)
+                if item and item["id"] not in seen_ids:
+                    seen_ids.add(item["id"])
+                    calendar_games.append(item)
+        if next_raw:
+            item = serialize_game(next_raw, age, chunks, is_final=False)
+            if item and item["id"] not in seen_ids:
+                seen_ids.add(item["id"])
+                calendar_games.append(item)
+        calendar_games.sort(key=lambda g: (g["date"], g["age"], g["id"]))
 
         teams[age] = {
             "record": {
@@ -186,10 +242,12 @@ def parse_page(html):
             "played": league.get("played"),
             "lastGame": last_game,
             "nextGame": next_game,
+            "games": calendar_games,
         }
         print(
             f"{age}: {wins}-{losses}-{draws} ({wins * 3 + draws} pts, "
-            f"{league.get('played')} games) | last {last_game} | next {next_game}"
+            f"{league.get('played')} games, {len(calendar_games)} scheduled) | "
+            f"last {last_game} | next {next_game}"
         )
 
     if not teams:
