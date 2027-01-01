@@ -430,11 +430,114 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
   margin-bottom: 14px;
 }
 
+/* MLS Coaching Carousel */
+.alm-mls { --alm-accent: #e80a4d; }
+html[data-theme="dark"] .alm-mls { --alm-accent: #ff5b86; }
+.alm-carousel-list {
+  display: flex;
+  flex-direction: column;
+}
+.alm-carousel-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 165px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--card-rule);
+}
+.alm-carousel-row:last-child { border-bottom: none; }
+.alm-carousel-club {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--card-ink);
+  min-width: 0;
+}
+.alm-carousel-club-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alm-carousel-move {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  min-width: 0;
+}
+.alm-carousel-out { color: var(--card-mute); font-weight: 500; }
+.alm-carousel-arrow {
+  color: var(--alm-accent);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.alm-carousel-in { color: var(--card-ink); font-weight: 700; }
+.alm-carousel-in.is-tbd {
+  color: var(--card-mute);
+  font-style: italic;
+  font-weight: 600;
+}
+.alm-carousel-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.alm-carousel-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.alm-club-logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+.alm-club-logo-sm {
+  width: 20px;
+  height: 20px;
+}
+.alm-logo-none {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed var(--card-rule);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--card-mute);
+  flex-shrink: 0;
+}
+.alm-carousel-from {
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  color: var(--card-mute);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 @media (max-width: 820px) {
   .alm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alm-qb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alm-kicker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .alm-country-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .alm-carousel-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+  }
+  .alm-carousel-move { grid-column: 1 / -1; }
+  .alm-carousel-right { grid-row: 1; grid-column: 2; }
 }
 @media (max-width: 520px) {
   .alm-qb-grid { grid-template-columns: 1fr; }
@@ -482,6 +585,7 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
       <div class="alm-tabs" id="almMainTabs" role="tablist" aria-label="Almanac section">
         <button class="alm-tab active" type="button" data-alm-tab="football" role="tab" aria-selected="true">STL Football</button>
         <button class="alm-tab" type="button" data-alm-tab="intl" role="tab" aria-selected="false">Intl. Soccer</button>
+        <button class="alm-tab" type="button" data-alm-tab="mls" role="tab" aria-selected="false">MLS Carousel</button>
       </div>
     </div>
 
@@ -519,6 +623,20 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
       </div>
 
       <div id="intlContent"></div>
+    </section>
+
+    <!-- PANEL 3: MLS COACHING CAROUSEL -->
+    <section class="alm-panel alm-mls" id="panelMls" role="tabpanel">
+      <div class="divider" aria-hidden="true">
+        <svg width="34" height="14" viewBox="0 0 34 14">
+          <path d="M1,2 C10,2 12,6 17,6 C22,6 24,2 33,2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M1,12 C10,12 12,8 17,8 C22,8 24,12 33,12" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M17,6 L17,8" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span>MLS COACHING CAROUSEL</span>
+      </div>
+
+      <div id="mlsCarouselContent"></div>
     </section>
 
     <div class="page-foot">
@@ -1057,7 +1175,249 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
     });
   }
 
+  var MLS_COACHING_CAROUSEL = [
+    {
+      club: 'Orlando',
+      newTeam: 'Orlando City SC',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/12011.png',
+      outCoach: 'Oscar Pareja',
+      inCoach: 'André Jardine',
+      prevTeam: 'Shabab Al Ahli',
+      prevLogo: 'https://upload.wikimedia.org/wikipedia/en/0/02/Shabab_Al_Ahli_logo.svg'
+    },
+    {
+      club: 'Montréal',
+      newTeam: 'CF Montréal',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/9720.png',
+      outCoach: 'Marco Donadel',
+      inCoach: 'Juan Guerra',
+      prevTeam: 'Houston Dynamo FC',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/6077.png'
+    },
+    {
+      club: 'Columbus',
+      newTeam: 'Columbus Crew',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/183.png',
+      outCoach: 'Henrik Rydström',
+      inCoach: 'TBD',
+      prevTeam: '',
+      prevLogo: '',
+      open: true
+    },
+    {
+      club: 'Philadelphia',
+      newTeam: 'Philadelphia Union',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/10739.png',
+      outCoach: 'Bradley Carnell',
+      inCoach: 'Ryan Richter',
+      prevTeam: 'Philadelphia Union II',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/18445.png'
+    },
+    {
+      club: 'Austin',
+      newTeam: 'Austin FC',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/20906.png',
+      outCoach: 'Nico Estévez',
+      inCoach: 'Jim Curtin',
+      prevTeam: 'Philadelphia Union',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/10739.png'
+    },
+    {
+      club: 'Miami',
+      newTeam: 'Inter Miami CF',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/20232.png',
+      outCoach: 'Javier Mascherano',
+      inCoach: 'Kily González',
+      prevTeam: 'Platense',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/7764.png'
+    },
+    {
+      club: 'Portland',
+      newTeam: 'Portland Timbers',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/9723.png',
+      outCoach: 'Phil Neville',
+      inCoach: 'Martí Cifuentes',
+      prevTeam: 'Leicester City',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/375.png'
+    },
+    {
+      club: 'Kansas',
+      newTeam: 'Sporting Kansas City',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/186.png',
+      outCoach: 'Raphael Wicky',
+      inCoach: 'Dick Schreuder',
+      prevTeam: 'NEC Nijmegen',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/147.png'
+    },
+    {
+      club: 'LAFC',
+      newTeam: 'LAFC',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/18966.png',
+      outCoach: 'Marc Dos Santos',
+      inCoach: 'Wilfried Nancy',
+      prevTeam: 'Celtic',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/256.png'
+    },
+    {
+      club: 'NYCFC',
+      newTeam: 'New York City FC',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/17606.png',
+      outCoach: 'Pascal Jansen',
+      inCoach: 'Lee Johnson',
+      prevTeam: 'Lommel SK',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/22269.png'
+    },
+    {
+      club: 'D.C.',
+      newTeam: 'D.C. United',
+      newLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/193.png',
+      outCoach: 'René Weiler',
+      inCoach: 'Oscar Pareja',
+      prevTeam: 'Orlando City SC',
+      prevLogo: 'https://a.espncdn.com/i/teamlogos/soccer/500/12011.png'
+    }
+  ];
+
+  var mlsCarouselState = {
+    moves: MLS_COACHING_CAROUSEL.slice(),
+    cycleLabel: 'MLS 2026–27 Coaching Carousel',
+    season: '2026–2027',
+    generatedAt: '',
+    loaded: false,
+    loading: false
+  };
+
+  function normMlsName(s) {
+    return String(s || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function formatMlsUpdated(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function loadMlsCarousel() {
+    if (mlsCarouselState.loaded || mlsCarouselState.loading) return;
+    mlsCarouselState.loading = true;
+    fetch('data/mls-coaching-carousel.json', { cache: 'no-store' })
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(data) {
+        if (data && Array.isArray(data.moves) && data.moves.length) {
+          mlsCarouselState.moves = data.moves;
+          mlsCarouselState.cycleLabel = data.cycle_label || mlsCarouselState.cycleLabel;
+          mlsCarouselState.season = data.season || mlsCarouselState.season;
+          mlsCarouselState.generatedAt = data.generated_at || '';
+        }
+        mlsCarouselState.loaded = true;
+        mlsCarouselState.loading = false;
+        if (state.mainTab === 'mls') renderMlsCarousel();
+      })
+      .catch(function() {
+        mlsCarouselState.loaded = true;
+        mlsCarouselState.loading = false;
+      });
+  }
+
+  function renderMlsCarousel() {
+    var container = document.getElementById('mlsCarouselContent');
+    if (!container) return;
+    loadMlsCarousel();
+
+    var moves = mlsCarouselState.moves;
+    var total = moves.length;
+    var openMoves = moves.filter(function(m) { return !!m.open; });
+    var openCount = openMoves.length;
+    var hiredCount = total - openCount;
+    var outClubs = {};
+    moves.forEach(function(m) {
+      var k = normMlsName(m.outCoach);
+      if (k) outClubs[k] = m.club || m.newTeam;
+    });
+    var intraMoves = moves.filter(function(m) {
+      var k = normMlsName(m.inCoach);
+      return !m.open && k && outClubs[k];
+    });
+    var intraCount = intraMoves.length;
+
+    var openSub = openCount === 0
+      ? 'All seats filled'
+      : openCount <= 2
+        ? openMoves.map(function(m) { return m.club; }).join(', ')
+        : (openCount + ' pending hires');
+    var intraSub = intraCount === 0
+      ? 'No direct swaps'
+      : intraCount === 1
+        ? (intraMoves[0].inCoach.split(' ').slice(-1)[0] + ': ' + outClubs[normMlsName(intraMoves[0].inCoach)] + ' \u2192 ' + intraMoves[0].club)
+        : (intraCount + ' intra-MLS moves');
+
+    var kpisHtml = '<div class="alm-kpis">' +
+      '<div class="alm-kpi"><div class="alm-kpi-l">Total Changes</div><div class="alm-kpi-v">' + total + '</div><div class="alm-kpi-s">MLS ' + esc(mlsCarouselState.season) + ' cycle</div></div>' +
+      '<div class="alm-kpi"><div class="alm-kpi-l">Hired</div><div class="alm-kpi-v">' + hiredCount + '</div><div class="alm-kpi-s">Confirmed replacements</div></div>' +
+      '<div class="alm-kpi"><div class="alm-kpi-l">Open Seats</div><div class="alm-kpi-v">' + openCount + '</div><div class="alm-kpi-s">' + esc(openSub) + '</div></div>' +
+      '<div class="alm-kpi"><div class="alm-kpi-l">Direct Swap</div><div class="alm-kpi-v">' + intraCount + '</div><div class="alm-kpi-s">' + esc(intraSub) + '</div></div>' +
+    '</div>';
+
+    var rowsHtml = moves.map(function(m) {
+      var prevLogoHtml = m.prevLogo
+        ? '<img class="alm-club-logo" src="' + esc(m.prevLogo) + '" alt="' + esc(m.prevTeam) + '" title="' + esc(m.prevTeam) + '" loading="lazy" referrerpolicy="no-referrer">'
+        : '<span class="alm-logo-none" title="' + esc(m.prevTeam || 'To be determined') + '">' + esc(m.prevTeam ? m.prevTeam.charAt(0).toUpperCase() : '?') + '</span>';
+      var newLogoHtml = m.newLogo
+        ? '<img class="alm-club-logo" src="' + esc(m.newLogo) + '" alt="' + esc(m.newTeam) + '" title="' + esc(m.newTeam) + '" loading="lazy" referrerpolicy="no-referrer">'
+        : '<span class="alm-logo-none" title="' + esc(m.newTeam) + '">' + esc(m.newTeam.charAt(0).toUpperCase()) + '</span>';
+      var newLogoSmHtml = m.newLogo
+        ? '<img class="alm-club-logo alm-club-logo-sm" src="' + esc(m.newLogo) + '" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">'
+        : '<span class="alm-logo-none alm-club-logo-sm" aria-hidden="true">' + esc(m.club.charAt(0).toUpperCase()) + '</span>';
+      var fromText = m.prevTeam ? ('from ' + m.prevTeam) : (m.open ? 'opening' : 'unattached');
+      return '<div class="alm-carousel-row">' +
+        '<div class="alm-carousel-club">' +
+          newLogoSmHtml +
+          '<span class="alm-carousel-club-name">' + esc(m.club) + '</span>' +
+        '</div>' +
+        '<div class="alm-carousel-move">' +
+          '<span class="alm-carousel-out">' + esc(m.outCoach) + '</span>' +
+          '<span class="alm-carousel-arrow" aria-hidden="true">&rarr;</span>' +
+          '<span class="alm-carousel-in' + (m.open ? ' is-tbd' : '') + '">' + esc(m.inCoach) + '</span>' +
+        '</div>' +
+        '<div class="alm-carousel-right">' +
+          '<div class="alm-carousel-logos" aria-label="' + esc((m.prevTeam || 'TBD') + ' to ' + m.newTeam) + '">' +
+            prevLogoHtml +
+            '<span class="alm-carousel-arrow" aria-hidden="true">&rarr;</span>' +
+            newLogoHtml +
+          '</div>' +
+          '<div class="alm-carousel-from">' + esc(fromText) + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    var updatedStr = formatMlsUpdated(mlsCarouselState.generatedAt);
+    var noteText = 'Logos on the right show the incoming coach\u2019s previous club \u2192 new MLS club.' +
+      (updatedStr ? (' Auto-updated ' + updatedStr + '.') : '');
+
+    container.innerHTML = kpisHtml +
+      '<div class="alm-card">' +
+        '<div class="alm-card-head">' +
+          '<h2 class="alm-card-title">' + esc(mlsCarouselState.cycleLabel) + '</h2>' +
+          '<span class="alm-card-sub">Outgoing &rarr; Incoming &middot; Previous &rarr; New Club</span>' +
+        '</div>' +
+        '<div class="alm-carousel-list">' + rowsHtml + '</div>' +
+        '<div class="alm-note">' + esc(noteText) + '</div>' +
+      '</div>';
+  }
+
   function applyMainTab() {
+    if (state.mainTab !== 'football' && state.mainTab !== 'intl' && state.mainTab !== 'mls') {
+      state.mainTab = 'football';
+    }
     document.querySelectorAll('#almMainTabs .alm-tab').forEach(function(btn) {
       var active = btn.getAttribute('data-alm-tab') === state.mainTab;
       btn.classList.toggle('active', active);
@@ -1065,8 +1425,10 @@ html[data-theme="dark"] .alm-gd-neg { color: #ff7a8f; }
     });
     document.getElementById('panelFootball').classList.toggle('active', state.mainTab === 'football');
     document.getElementById('panelIntl').classList.toggle('active', state.mainTab === 'intl');
+    document.getElementById('panelMls').classList.toggle('active', state.mainTab === 'mls');
     if (state.mainTab === 'football') renderFootball();
-    else renderIntl();
+    else if (state.mainTab === 'intl') renderIntl();
+    else renderMlsCarousel();
   }
 
   document.getElementById('almMainTabs').addEventListener('click', function(e) {

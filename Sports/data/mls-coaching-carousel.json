@@ -1,0 +1,140 @@
+{
+  "generated_at": "2027-01-01T23:41:47Z",
+  "season": "2026–2027",
+  "cycle_label": "MLS 2026–27 Coaching Carousel",
+  "source": "Wikipedia (2026 & 2027 Major League Soccer season)",
+  "moves": [
+    {
+      "club": "Columbus",
+      "newTeam": "Columbus Crew",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/183.png",
+      "outCoach": "Henrik Rydström",
+      "inCoach": "TBD",
+      "prevTeam": "",
+      "prevLogo": "",
+      "date": "May 17, 2026",
+      "open": true
+    },
+    {
+      "club": "Kansas",
+      "newTeam": "Sporting Kansas City",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/186.png",
+      "outCoach": "Raphaël Wicky",
+      "inCoach": "Dick Schreuder",
+      "prevTeam": "NEC Nijmegen",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/147.png",
+      "date": "December 29, 2026",
+      "open": false
+    },
+    {
+      "club": "NYCFC",
+      "newTeam": "New York City FC",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/17606.png",
+      "outCoach": "Pascal Jansen",
+      "inCoach": "Lee Johnson",
+      "prevTeam": "Lommel SK",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/22269.png",
+      "date": "December 18, 2026",
+      "open": false
+    },
+    {
+      "club": "Orlando",
+      "newTeam": "Orlando City SC",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/12011.png",
+      "outCoach": "Óscar Pareja",
+      "inCoach": "André Jardine",
+      "prevTeam": "Shabab Al Ahli",
+      "prevLogo": "https://upload.wikimedia.org/wikipedia/en/0/02/Shabab_Al_Ahli_logo.svg",
+      "date": "December 17, 2026",
+      "open": false
+    },
+    {
+      "club": "Toronto",
+      "newTeam": "Toronto FC",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/7318.png",
+      "outCoach": "Robin Fraser",
+      "inCoach": "Brian Priske",
+      "prevTeam": "Sparta Prague",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/433.png",
+      "date": "December 15, 2026",
+      "open": false
+    },
+    {
+      "club": "Philadelphia",
+      "newTeam": "Philadelphia Union",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/10739.png",
+      "outCoach": "Bradley Carnell",
+      "inCoach": "Ryan Richter",
+      "prevTeam": "Philadelphia Union II",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/18445.png",
+      "date": "December 9, 2026",
+      "open": false
+    },
+    {
+      "club": "LAFC",
+      "newTeam": "LAFC",
+      "newLogo": "",
+      "outCoach": "Marc Dos Santos",
+      "inCoach": "Wilfried Nancy",
+      "prevTeam": "Celtic",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/256.png",
+      "date": "December 4, 2026",
+      "open": false
+    },
+    {
+      "club": "Montréal",
+      "newTeam": "CF Montréal",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/9720.png",
+      "outCoach": "Marco Donadel",
+      "inCoach": "Juan Guerra",
+      "prevTeam": "Houston Dynamo FC",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/6077.png",
+      "date": "December 4, 2026",
+      "open": false
+    },
+    {
+      "club": "Austin",
+      "newTeam": "Austin FC",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/20906.png",
+      "outCoach": "Nico Estévez",
+      "inCoach": "Jim Curtin",
+      "prevTeam": "Philadelphia Union",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/10739.png",
+      "date": "December 1, 2026",
+      "open": false
+    },
+    {
+      "club": "D.C.",
+      "newTeam": "D.C. United",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/193.png",
+      "outCoach": "René Weiler",
+      "inCoach": "Óscar Pareja",
+      "prevTeam": "Orlando City SC",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/12011.png",
+      "date": "November 14, 2026",
+      "open": false
+    },
+    {
+      "club": "Miami",
+      "newTeam": "Inter Miami CF",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/20232.png",
+      "outCoach": "Javier Mascherano",
+      "inCoach": "Kily González",
+      "prevTeam": "Platense",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/7764.png",
+      "date": "September 15, 2026",
+      "open": false
+    },
+    {
+      "club": "Portland",
+      "newTeam": "Portland Timbers",
+      "newLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/9723.png",
+      "outCoach": "Phil Neville",
+      "inCoach": "Martí Cifuentes",
+      "prevTeam": "Leicester City",
+      "prevLogo": "https://a.espncdn.com/i/teamlogos/soccer/500/375.png",
+      "date": "August 11, 2026",
+      "open": false
+    }
+  ]
+}

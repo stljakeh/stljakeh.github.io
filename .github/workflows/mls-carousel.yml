@@ -1,0 +1,30 @@
+name: mls-carousel-data
+
+# Auto-refresh the MLS Coaching Carousel on the Almanac page from Wikipedia's
+# MLS season coaching changes tables and ESPN club crests. Writes
+# Sports/data/mls-coaching-carousel.json, which almanac.html fetches same-origin.
+# Staggered off the other refresh schedules.
+on:
+  schedule:
+    - cron: '18 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build MLS coaching carousel JSON
+        run: python3 Sports/tools/build-mls-carousel.py
+      - name: Commit if changed
+        run: |
+          git config user.name "mls-carousel-bot"
+          git config user.email "mls-carousel-bot@users.noreply.github.com"
+          git add Sports/data/mls-coaching-carousel.json
+          git diff --cached --quiet || (git commit -m "chore: refresh MLS coaching carousel" && git push)
