@@ -2462,7 +2462,7 @@ STL.api = {
   // MLS_SEASON_ID with the first team. Leaders come from the prefetched
   // city2-leaders.json (see attachCity2Leaders).
   fetchMlsnpAffiliate: async function(cardClass, aff) {
-    const cacheKey = 'mlsnp_aff_' + aff.name;
+    const cacheKey = 'mlsnp_aff_v2_' + aff.name;
     const ttlMs = 6 * 3600000;
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey));
@@ -2477,27 +2477,51 @@ STL.api = {
       }
     } catch (e) {}
     try {
-      const year = new Date().getFullYear();
-      const fetchComp = async function(comp) {
-        const url = 'https://stats-api.mlssoccer.com/matches/seasons/' + STL.config.MLS_SEASON_ID +
-          '?competition_id=' + comp +
-          '&match_date%5Bgte%5D=' + year + '-01-01&match_date%5Blte%5D=' + year + '-12-31' +
-          '&per_page=1000&sort=planned_kickoff_time%3Aasc';
-        const resp = await STL.api.fetchWithFallback(url);
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        return (data && data.schedule) || [];
-      };
-      const reg = await fetchComp('MLS-COM-000003');
-      const po = await fetchComp('MLS-COM-000004');
+      let candidates = [];
+      try {
+        const sResp = await STL.api.fetchWithFallback('https://stats-api.mlssoccer.com/competitions/MLS-COM-000003/seasons');
+        if (sResp.ok) {
+          const sData = await sResp.json();
+          const curYear = new Date().getFullYear();
+          candidates = ((sData && sData.seasons) || [])
+            .filter(function(s) { return s && s.season_id && s.season && s.season <= curYear; })
+            .sort(function(a, b) { return b.season - a.season; });
+        }
+      } catch (e) {}
+      if (!candidates.length) {
+        candidates = [{ season_id: STL.config.MLS_SEASON_ID, season: 2026 }];
+      }
+
       const isFinal = function(m) { return m.match_status === 'finalWhistle'; };
       const involves = function(m) {
         return String(m.home_team_three_letter_code) === 'STL' || String(m.away_team_three_letter_code) === 'STL';
       };
       const byDate = function(a, b) { return String(a.planned_kickoff_time).localeCompare(String(b.planned_kickoff_time)); };
+
+      let picked = null;
+      for (const s of candidates.slice(0, 3)) {
+        const fetchComp = async function(comp) {
+          const url = 'https://stats-api.mlssoccer.com/matches/seasons/' + s.season_id +
+            '?competition_id=' + comp +
+            '&match_date%5Bgte%5D=' + s.season + '-01-01&match_date%5Blte%5D=' + s.season + '-12-31' +
+            '&per_page=1000&sort=planned_kickoff_time%3Aasc';
+          const resp = await STL.api.fetchWithFallback(url);
+          if (!resp.ok) return [];
+          const data = await resp.json();
+          return (data && data.schedule) || [];
+        };
+        const reg = await fetchComp('MLS-COM-000003');
+        const stlReg = reg.filter(involves);
+        if (!stlReg.length) continue;
+        const po = await fetchComp('MLS-COM-000004').catch(function() { return []; });
+        picked = { season: s.season, reg: stlReg, po: po.filter(involves) };
+        break;
+      }
+      if (!picked) throw new Error('No CITY2 season data available');
+
       let wins = 0, losses = 0, ties = 0, points = 0;
-      for (const m of reg) {
-        if (!isFinal(m) || !involves(m)) continue;
+      for (const m of picked.reg) {
+        if (!isFinal(m)) continue;
         if (m.home_team_goals == null || m.away_team_goals == null) continue;
         const ours = m.home_team_three_letter_code === 'STL' ? m.home_team_goals : m.away_team_goals;
         const opps = m.home_team_three_letter_code === 'STL' ? m.away_team_goals : m.home_team_goals;
@@ -2515,8 +2539,9 @@ STL.api = {
         };
       };
       const fmtDate = function(m) { return STL.render.fmtSeasonStart(String(m.planned_kickoff_time).slice(0, 10)); };
+      const all = picked.reg.concat(picked.po);
       let lastGame = null;
-      const finals = reg.concat(po).filter(function(m) { return involves(m) && isFinal(m); }).sort(byDate);
+      const finals = all.filter(isFinal).sort(byDate);
       if (finals.length) {
         const m = finals[finals.length - 1];
         const s = fmtSide(m);
@@ -2524,7 +2549,7 @@ STL.api = {
         lastGame = res + ' ' + s.ours + '-' + s.opps + ' ' + (s.home ? 'vs' : '@') + ' ' + s.opp + ' · ' + fmtDate(m);
       }
       let nextGame = null;
-      const upcoming = reg.concat(po).filter(function(m) { return involves(m) && !isFinal(m); }).sort(byDate);
+      const upcoming = all.filter(function(m) { return !isFinal(m); }).sort(byDate);
       if (upcoming.length) {
         const m = upcoming[0];
         const s = fmtSide(m);
@@ -2532,7 +2557,13 @@ STL.api = {
         const tm = STL.utils.formatTimeStr(m.planned_kickoff_time);
         if (tm) nextGame += ' · ' + tm;
       }
-      const data = { record: { wins: wins, losses: losses, ties: ties, points: points }, lastGame: lastGame, nextGame: nextGame };
+      const data = {
+        record: { wins: wins, losses: losses, ties: ties, points: points },
+        lastGame: lastGame,
+        nextGame: nextGame,
+        season: String(picked.season),
+        isFinal: finals.length > 0 && upcoming.length === 0
+      };
       await STL.api.attachCity2Leaders(data);
       STL.api._affCache[aff.name] = data;
       try { localStorage.setItem(cacheKey, JSON.stringify({ data: data, expiry: Date.now() + ttlMs })); } catch (e) {}
