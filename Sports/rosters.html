@@ -1007,7 +1007,7 @@ var MANUAL_PLAYERS = {
   battlehawks: [
     { name: 'John Sullivan', pos: 'DT', jersey: null, htIn: 74, wtLb: 280,
       college: 'North Central College', hometown: '', age: 22 },
-    { name: 'Hakeem Butler', pos: 'WR', jersey: '88', htIn: 77, wtLb: 242,
+    { name: 'Hakeem Butler', id: 44, pos: 'WR', jersey: '88', htIn: 77, wtLb: 242,
       birthDate: '1996-05-16', college: 'Iowa State', hometown: 'Baltimore, MD' }
   ]
 };
@@ -1095,8 +1095,6 @@ var TEAM_BY_ID = {};
 TEAMS.forEach(function(t) { TEAM_BY_ID[t.id] = t; });
 var ROSTER_STORE = {};
 var AMBUSH_STATS_CACHE = null;
-var UFL_HIST_STATS_CACHE = null;
-var UFL_HIST_STATS_PROMISE = null;
 var PLAYER_STATS_CACHE = {};
 
 function rosterRow(player, jersey, pos, ht, wt, extra, showAge, cardMeta) {
@@ -1382,6 +1380,7 @@ async function fetchUfl() {
     if (mAge == null && m.age != null) mAge = m.age;
     byGroup[g].push({
       player: {
+        id: m.id || null,
         displayName: m.name,
         age: mAge,
         birthDate: m.birthDate || null,
@@ -2436,41 +2435,245 @@ function pcExtractUflStatPayload(seasonTitle, statsObj, gp, gs) {
   };
 }
 
-async function fetchUflHistoricalStatsMap() {
-  if (UFL_HIST_STATS_CACHE) return UFL_HIST_STATS_CACHE;
-  if (UFL_HIST_STATS_PROMISE) return UFL_HIST_STATS_PROMISE;
-  UFL_HIST_STATS_PROMISE = (async function() {
-    var map = {};
+var BATTLEHAWKS_CFB_IDS = {
+  'alphonso taylor': '4574862',
+  'devin leary': '4361653',
+  'dimitri stanley': '4360649',
+  'e.j. warner': '4916436',
+  'jordan bly': '4687373',
+  'justin waters': '5088197',
+  'thayer thomas': '4240121'
+};
+
+var BATTLEHAWKS_COLLEGE_FALLBACK = {
+  'shane watts': {
+    seasonLabel: 'Fort Hays State · College Stats',
+    kpis: [
+      { label: 'GP', value: 11 },
+      { label: 'CAR', value: 223 },
+      { label: 'YDS', value: '1,303' },
+      { label: 'TD', value: 13 },
+      { label: 'REC YD', value: 449 }
+    ],
+    headers: ['GP', 'CAR', 'YDS', 'TD', 'YPG', 'REC', 'REC YD', 'REC TD'],
+    rows: [
+      { label: '2024', values: ['11', '223', '1,303', '13', '118.5', '20', '449', '4'] }
+    ]
+  },
+  'john sullivan': {
+    seasonLabel: 'North Central · College Stats',
+    kpis: [
+      { label: 'GP', value: 15 },
+      { label: 'TOT', value: 73 },
+      { label: 'TFL', value: 22 },
+      { label: 'SACK', value: 8 },
+      { label: 'PD', value: 8 }
+    ],
+    headers: ['GP', 'GS', 'TOT', 'SOLO', 'AST', 'TFL', 'SACK', 'PD'],
+    rows: [
+      { label: '2025', values: ['15', '15', '73', '38', '35', '22', '8', '8'] }
+    ]
+  },
+  'trevor mayberry': {
+    seasonLabel: 'College Career · OL',
+    kpis: [
+      { label: 'GP', value: 41 },
+      { label: 'GS', value: 27 }
+    ],
+    headers: ['GP', 'GS', 'POS'],
+    rows: [
+      { label: 'Career (Total)', values: ['41', '27', 'OL'] },
+      { label: '2025 (Miss. St.)', values: ['12', '—', 'OL'] },
+      { label: '2023 (Stanford)', values: ['10', '—', 'OL'] }
+    ]
+  }
+};
+
+function pcUflTeamAbbr(name) {
+  var s = String(name || '').toLowerCase();
+  if (s.indexOf('battlehawks') !== -1 || s.indexOf('st. louis') !== -1) return 'STL';
+  if (s.indexOf('memphis') !== -1 || s.indexOf('showboats') !== -1) return 'MEM';
+  if (s.indexOf('birmingham') !== -1 || s.indexOf('stallions') !== -1) return 'BHAM';
+  if (s.indexOf('michigan') !== -1 || s.indexOf('panthers') !== -1) return 'MICH';
+  if (s.indexOf('san antonio') !== -1 || s.indexOf('brahmas') !== -1) return 'SA';
+  if (s.indexOf('dc') !== -1 || s.indexOf('defenders') !== -1) return 'DC';
+  if (s.indexOf('arlington') !== -1 || s.indexOf('dallas') !== -1 || s.indexOf('renegades') !== -1) return 'DAL';
+  if (s.indexOf('houston') !== -1 || s.indexOf('roughnecks') !== -1 || s.indexOf('gamblers') !== -1) return 'HOU';
+  return '';
+}
+
+async function fetchUflPlayerHistoryStats(playerId) {
+  if (!playerId) return null;
+  var url = 'https://www.theufl.com/api/player-rosters?filter[player_id]=' + encodeURIComponent(playerId) + '&include=roster.season,roster.team';
+  var resp = await STL.shared.fetchWithTimeout(url, 8000);
+  if (!resp.ok) return null;
+  var list = (await resp.json()).data || [];
+  var entries = list.filter(function(pr) {
+    var r = pr.roster || {};
+    var seasonTitle = (r.season && r.season.title) || '';
+    if (seasonTitle.indexOf('Postseason') !== -1) return false;
+    var st = pr.statistics || {};
+    var gp = Number(st.games_played || pr.games_played || 0);
+    return gp > 0;
+  }).sort(function(a, b) {
+    var ad = (a.roster && a.roster.season && a.roster.season.start_date) || '';
+    var bd = (b.roster && b.roster.season && b.roster.season.start_date) || '';
+    return new Date(bd) - new Date(ad);
+  });
+  if (!entries.length) return null;
+
+  var parsedList = [];
+  entries.forEach(function(pr) {
+    var r = pr.roster || {};
+    var yr = (r.season && r.season.title) || '';
+    var tName = (r.team && r.team.name) || '';
+    var abbr = pcUflTeamAbbr(tName);
+    var p = pcExtractUflStatPayload(yr, pr.statistics, pr.games_played, pr.games_started);
+    if (!p) return;
+    p._yr = yr;
+    p._teamName = tName;
+    p._rowLabel = abbr ? (yr + ' (' + abbr + ')') : yr;
+    parsedList.push(p);
+  });
+  if (!parsedList.length) return null;
+
+  var latest = parsedList[0];
+  var headers = [];
+  var seenH = {};
+  parsedList.forEach(function(pl) {
+    pl.headers.forEach(function(h) {
+      if (!seenH[h]) { seenH[h] = true; headers.push(h); }
+    });
+  });
+
+  var rows = parsedList.map(function(pl) {
+    var vMap = {};
+    pl.headers.forEach(function(h, i) { vMap[h] = pl.rows[0].values[i]; });
+    return {
+      label: pl._rowLabel,
+      values: headers.map(function(h) { return Object.prototype.hasOwnProperty.call(vMap, h) ? vMap[h] : '0'; })
+    };
+  });
+
+  var label = latest._teamName
+    ? (latest._yr + ' ' + latest._teamName + ' · UFL Stats')
+    : latest.seasonLabel;
+  if (parsedList.length > 1) {
+    var teams = [];
+    parsedList.forEach(function(pl) {
+      if (pl._teamName && teams.indexOf(pl._teamName) === -1) teams.push(pl._teamName);
+    });
+    label = (teams.length === 1 ? teams[0] : 'Career') + ' · UFL Stats';
+  }
+  return {
+    seasonLabel: label,
+    kpis: latest.kpis,
+    headers: headers,
+    rows: rows
+  };
+}
+
+function pcParseCollegeOverview(data, school) {
+  var st = data && data.statistics;
+  if (!st || !Array.isArray(st.labels) || !Array.isArray(st.splits) || !st.splits.length) return null;
+  var labels = st.labels;
+  var validSplits = st.splits.filter(function(sp) {
+    return sp && Array.isArray(sp.stats) && sp.stats.some(function(v) { return v !== '-' && v !== '' && v != null; });
+  });
+  if (!validSplits.length) return null;
+
+  var upper = labels.map(function(l) { return String(l).toUpperCase(); });
+  // Detect if defensive overview only has dashes for TOT/SOLO/AST (common for FCS players).
+  var isDef = upper.indexOf('TOT') !== -1;
+  if (isDef && validSplits.every(function(sp) { return sp.stats[upper.indexOf('TOT')] === '-'; })) {
+    return null;
+  }
+
+  var latest = validSplits[0];
+  var pref = [];
+  if (upper.indexOf('CMP') !== -1 && upper.indexOf('ATT') !== -1) pref = ['CMP', 'ATT', 'YDS', 'TD', 'INT'];
+  else if (upper.indexOf('REC') !== -1) pref = ['REC', 'YDS', 'AVG', 'TD', 'LNG'];
+  else if (upper.indexOf('CAR') !== -1) pref = ['CAR', 'YDS', 'AVG', 'TD', 'LNG'];
+  else if (isDef) pref = ['TOT', 'SOLO', 'SACK', 'FF', 'INT'];
+  var kpis = pcPickCols(labels, latest.stats, pref);
+  if (!kpis.length) return null;
+
+  var maxCols = Math.min(labels.length, 8);
+  return {
+    seasonLabel: (school ? school + ' · ' : '') + 'College Stats',
+    kpis: kpis.slice(0, 5),
+    headers: labels.slice(0, maxCols),
+    rows: validSplits.slice(0, 4).map(function(sp) {
+      return { label: sp.displayName || 'Season', values: sp.stats.slice(0, maxCols) };
+    })
+  };
+}
+
+function pcParseCollegeStatsEndpoint(data, school) {
+  var cats = (data && data.categories) || [];
+  var def = cats.find(function(c) { return c.name === 'defensive'; });
+  if (!def || !Array.isArray(def.names) || !Array.isArray(def.statistics) || !def.statistics.length) return null;
+  var names = def.names;
+  var idxOf = function(n) { return names.indexOf(n); };
+  var colDefs = [
+    ['TOT', 'totalTackles'],
+    ['SOLO', 'soloTackles'],
+    ['AST', 'assistTackles'],
+    ['SACK', 'sacks'],
+    ['FF', 'fumblesForced'],
+    ['INT', 'interceptions'],
+    ['PD', 'passesDefended']
+  ].filter(function(cd) { return idxOf(cd[1]) !== -1; });
+  if (!colDefs.length) return null;
+
+  var rows = def.statistics.slice(0, 4).map(function(s) {
+    var yr = (s.season && s.season.year) ? String(s.season.year) : (s.displayName || 'Season');
+    var vals = colDefs.map(function(cd) {
+      var v = s.stats && s.stats[idxOf(cd[1])];
+      return v != null ? String(v) : '0';
+    });
+    return { label: yr, values: vals };
+  });
+  var latestVals = rows[0].values;
+  var headers = colDefs.map(function(cd) { return cd[0]; });
+  var kpis = pcPickCols(headers, latestVals, ['TOT', 'SOLO', 'SACK', 'FF', 'INT']);
+  if (!kpis.length) return null;
+  return {
+    seasonLabel: (school ? school + ' · ' : '') + 'College Stats',
+    kpis: kpis.slice(0, 5),
+    headers: headers,
+    rows: rows
+  };
+}
+
+async function fetchBattlehawksCollegeStats(item) {
+  var p = item.player || {};
+  var key = pcNormName(p.displayName);
+  var school = item.college || '';
+  var cfbId = BATTLEHAWKS_CFB_IDS[key];
+  if (cfbId) {
     try {
-      var listResp = await STL.shared.fetchWithTimeout('https://www.theufl.com/api/rosters?filter[team_id]=1&include=season', 8000);
-      if (!listResp.ok) return map;
-      var list = (await listResp.json()).data || [];
-      var reg = list
-        .filter(function(r) { return String(r.team_id) === '1' && r.season && r.season.title && r.season.title.indexOf('Postseason') === -1; })
-        .sort(function(a, b) { return new Date(b.season.start_date) - new Date(a.season.start_date); });
-      // Fetch up to 2 most recent completed Battlehawks seasons (e.g. 2026 & 2025)
-      var past = reg.slice(1, 3);
-      for (var i = 0; i < past.length; i++) {
-        var r = past[i];
-        var yr = r.season ? r.season.title : '';
-        try {
-          var dResp = await STL.shared.fetchWithTimeout('https://www.theufl.com/api/rosters/' + r.id + '?include=visiblePlayerRosters.player', 8000);
-          if (!dResp.ok) continue;
-          var prs = ((await dResp.json()).data || {}).visible_player_rosters || [];
-          prs.forEach(function(pr) {
-            var p = pr.player || {};
-            var k = pcNormName(p.full_name);
-            if (!k || map[k]) return;
-            var parsed = pcExtractUflStatPayload(yr, pr.statistics, pr.games_played, pr.games_started);
-            if (parsed) map[k] = parsed;
-          });
-        } catch (e) {}
+      var ovResp = await STL.shared.fetchWithTimeout(
+        'https://site.web.api.espn.com/apis/common/v3/sports/football/college-football/athletes/' + encodeURIComponent(cfbId) + '/overview',
+        7000
+      );
+      if (ovResp.ok) {
+        var parsed = pcParseCollegeOverview(await ovResp.json(), school);
+        if (parsed) return parsed;
       }
     } catch (e) {}
-    UFL_HIST_STATS_CACHE = map;
-    return map;
-  })();
-  return UFL_HIST_STATS_PROMISE;
+    try {
+      var stResp = await STL.shared.fetchWithTimeout(
+        'https://site.web.api.espn.com/apis/common/v3/sports/football/college-football/athletes/' + encodeURIComponent(cfbId) + '/stats',
+        7000
+      );
+      if (stResp.ok) {
+        var parsedSt = pcParseCollegeStatsEndpoint(await stResp.json(), school);
+        if (parsedSt) return parsedSt;
+      }
+    } catch (e) {}
+  }
+  return BATTLEHAWKS_COLLEGE_FALLBACK[key] || null;
 }
 
 async function fetchAmbushPlayerStats(item) {
@@ -2553,9 +2756,11 @@ async function fetchPlayerCardStats(team, item) {
       }
     } else if (team.type === 'ufl') {
       result = pcExtractUflStatPayload(p.uflSeason, p.uflStats, p.uflGp, p.uflGs);
+      if (!result && p.id) {
+        result = await fetchUflPlayerHistoryStats(p.id);
+      }
       if (!result) {
-        var histMap = await fetchUflHistoricalStatsMap();
-        result = histMap[pcNormName(p.displayName)] || null;
+        result = await fetchBattlehawksCollegeStats(item);
       }
     } else if (team.type === 'masl') {
       result = await fetchAmbushPlayerStats(item);
