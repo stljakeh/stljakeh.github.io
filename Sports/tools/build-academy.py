@@ -1,239 +1,269 @@
 #!/usr/bin/env python3
-"""Prefetch St. Louis CITY academy data server-side (GitHub Action).
+"""Fetch St. Louis CITY SC Academy records, fixtures, and scoring leaders.
 
-FootyAccess (footyaccess.com) server-renders the team page with the current
-season's per-age-group aggregates AND every fixture, but sends no CORS
-headers — so browsers can't read it directly. This parses initialTeam
-(records) and initialMatches (last/next game per age group) out of the
-Next.js flight data, then pulls current-season player totals from
-FootyAccess's MLS NEXT goals feed for the prospects rows. Writes
-Sports/data/city-academy.json, which the dashboard reads same-origin.
+Reads FootyAccess's server-rendered team page (no CORS headers) to get each
+age group's record and latest/next match, then pulls top scorers for the
+current season from FootyAccess's MLS NEXT goals API. Writes
+Sports/data/city-academy.json.
 
-Page parse failure -> writes NOTHING and exits nonzero, so the last good
-data persists. API failure -> still writes records + fixtures, without
-prospects (exit 0).
-
-Stdlib only.
+Exit codes:
+  0  wrote Sports/data/city-academy.json (even if scorer leaders were unavailable)
+  1  could not fetch or parse the team page (leaves existing JSON untouched)
 """
+from datetime import datetime, timezone
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
 
-PAGE = ("https://www.footyaccess.com/leagues/mls-next/teams/"
-        "St.%20Louis%20City%20SC")
-API = "https://footy-access-dev.onrender.com/api"
 TEAM = "St. Louis City SC"
-UA = {"User-Agent": "stljakeh.github.io-academy/1.0"}
+PAGE_URL = "https://www.footyaccess.com/leagues/mls-next/teams/St.%20Louis%20City%20SC"
+API_BASE = "https://footy-access-dev.onrender.com/api"
 AGES = ("U14", "U16", "U17", "U19")
-MARKER = "self.__next_f.push([1,"
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
-          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+USER_AGENT = "stljakeh.github.io-academy/1.0"
+OUTPUT_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "data", "city-academy.json"
+)
 
 
-def get(url, timeout=30):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        if resp.status != 200:
-            raise RuntimeError("HTTP %d" % resp.status)
-        return resp.read().decode("utf-8", "ignore")
-
-
-def flight_strings(html):
-    dec = json.JSONDecoder()
-    for part in html.split(MARKER)[1:]:
+def fetch_text(url, timeout=30, retries=2):
+    last_err = None
+    for attempt in range(retries):
         try:
-            s, _ = dec.raw_decode(part.strip())
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if resp.status != 200:
+                    raise RuntimeError(f"HTTP {resp.status}")
+                return resp.read().decode("utf-8", "ignore")
+        except Exception as err:
+            last_err = err
+            if attempt + 1 < retries:
+                time.sleep(3)
+    raise RuntimeError(f"GET {url} failed: {last_err}")
+
+
+def extract_season(html):
+    """Return (season_label, api_year) from page metadata, e.g. ('2026–27', 2027)."""
+    match = re.search(r"MLS NEXT\s+(\d{4})[–-](\d{2})", html)
+    if match:
+        start_yr = int(match.group(1))
+        end_short = int(match.group(2))
+        end_yr = (start_yr // 100) * 100 + end_short
+        if end_yr < start_yr:
+            end_yr += 100
+        return f"{start_yr}–{end_short:02d}", end_yr
+    now = datetime.now(timezone.utc)
+    end_yr = now.year if now.month <= 7 else now.year + 1
+    return f"{end_yr - 1}–{end_yr % 100:02d}", end_yr
+
+
+def next_flight_chunks(html):
+    """Yield decoded Next.js flight payloads as Python dicts/lists."""
+    decoder = json.JSONDecoder()
+    chunks = {}
+    for part in html.split("self.__next_f.push([1,")[1:]:
+        try:
+            raw, _ = decoder.raw_decode(part.strip())
         except Exception:
             continue
-        if isinstance(s, str):
-            yield s
+        if not isinstance(raw, str) or ":" not in raw:
+            continue
+        slot, body = raw.split(":", 1)
+        try:
+            chunks[slot] = json.loads(body)
+        except Exception:
+            continue
+    return chunks
 
 
-def flight_value(s, key):
-    """Pull the JSON value that follows "key": out of a flight chunk."""
-    i = s.find('"' + key + '"')
-    if i < 0:
-        return None
-    j = i + len(key) + 2
-    while j < len(s) and s[j] not in "{[":
-        j += 1
-    try:
-        value, _ = json.JSONDecoder().raw_decode(s, j)
+def resolve_ref(value, chunks, depth=0):
+    """Resolve Next.js flight references like '$30:props:children:0:...'."""
+    if depth > 6 or not isinstance(value, str) or not value.startswith("$"):
         return value
-    except Exception:
+    parts = value[1:].split(":")
+    cur = chunks.get(parts[0])
+    for key in parts[1:]:
+        if isinstance(cur, dict) and key in cur:
+            cur = cur[key]
+        elif isinstance(cur, list) and key.isdigit() and int(key) < len(cur):
+            cur = cur[int(key)]
+        else:
+            return None
+    return resolve_ref(cur, chunks, depth + 1)
+
+
+def find_team_payload(obj):
+    """Recursively locate the props dict holding per-age-group teams & games."""
+    if isinstance(obj, dict):
+        teams = obj.get("teams")
+        if (
+            isinstance(teams, list)
+            and teams
+            and all(isinstance(t, dict) and "age" in t for t in teams)
+        ):
+            return obj
+        for val in obj.values():
+            found = find_team_payload(val)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for item in obj:
+            found = find_team_payload(item)
+            if found:
+                return found
+    return None
+
+
+def parse_day(day_str):
+    if not day_str:
         return None
+    for fmt in ("%b %d, %Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(str(day_str)[:12].strip(), fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def format_match(game, chunks, include_score=True):
+    game = resolve_ref(game, chunks)
+    if not isinstance(game, dict):
+        return None
+    rival = resolve_ref(game.get("rival"), chunks)
+    if not isinstance(rival, dict) or not rival.get("name"):
+        return None
+    about = str(game.get("about") or "").replace("\xa0", " ").lower()
+    marker = "@" if about.startswith("away") else "vs"
+    dt = parse_day(game.get("day"))
+    day_label = f"{dt.strftime('%b')} {dt.day}" if dt else str(game.get("day") or "")
+    own, their = game.get("own"), game.get("their")
+    if include_score and own is not None and their is not None:
+        res = str(game.get("how") or ("W" if own > their else "L" if own < their else "D"))
+        return f"{res} {own}-{their} {marker} {rival['name']} · {day_label}"
+    return f"{marker} {rival['name']} · {day_label}"
 
 
 def parse_page(html):
-    for s in flight_strings(html):
-        team = flight_value(s, "initialTeam")
-        if not team:
-            continue
-        return team, (flight_value(s, "initialMatches") or [])
-    raise RuntimeError("initialTeam not found")
+    chunks = next_flight_chunks(html)
+    payload = None
+    for root in chunks.values():
+        payload = find_team_payload(root)
+        if payload:
+            break
+    if not payload:
+        raise RuntimeError("Could not find FootyAccess age-group teams payload on page")
 
+    by_age = {t["age"]: t for t in payload.get("teams", []) if isinstance(t, dict) and t.get("age")}
+    next_map = payload.get("next") or {}
+    teams = {}
 
-def fmt_day(iso):
-    try:
-        return "%s %d" % (MONTHS[int(iso[5:7]) - 1], int(iso[8:10]))
-    except (ValueError, IndexError):
-        return iso
-
-
-def stl_side(match):
-    """(is_home, opponent, goals_for, goals_against) for a CITY match."""
-    home = match["teams"]["home"]["name"] == TEAM
-    them = match["teams"]["away" if home else "home"]["name"]
-    goals = match.get("goals") or {}
-    gf = goals.get("home" if home else "away")
-    ga = goals.get("away" if home else "home")
-    return home, them, gf, ga
-
-
-def last_next(matches, age):
-    ours = [m for m in matches if m.get("ageGroup") == age]
-    played, upcoming = [], []
-    for m in ours:
-        iso = ((m.get("fixture") or {}).get("date")) or ""
-        status = (((m.get("fixture") or {}).get("status")) or {}).get("short")
-        if not iso:
-            continue
-        (played if status == "FT" else upcoming).append((iso, m))
-    played.sort(key=lambda x: x[0])
-    upcoming.sort(key=lambda x: x[0])
-    out = {"lastGame": None, "nextGame": None}
-    if played:
-        iso, m = played[-1]
-        home, them, gf, ga = stl_side(m)
-        if gf is not None and ga is not None:
-            res = "W" if gf > ga else "L" if gf < ga else "D"
-            out["lastGame"] = "%s %d-%d %s %s · %s" % (
-                res, gf, ga, "vs" if home else "@", them, fmt_day(iso))
-        else:
-            out["lastGame"] = "%s %s · %s" % (
-                "vs" if home else "@", them, fmt_day(iso))
-    if upcoming:
-        iso, m = upcoming[0]
-        home, them, _, _ = stl_side(m)
-        out["nextGame"] = "%s %s · %s" % (
-            "vs" if home else "@", them, fmt_day(iso))
-    return out
-
-
-def fetch_season_leaders(season):
-    """Per-age-group season totals from FootyAccess's MLS NEXT goals feed.
-
-    The older /insights/player-stats-from-events feed is career totals and
-    silently ignores season params. This feed backs footyaccess.com's own
-    stats page and is scoped to one season. It has no working team filter, so
-    fetch a wide slice and filter on the exact team name.
-    """
-    out = {}
     for age in AGES:
-        url = API + "/mls-next/stats/players/goals?ageGroup=" + age + \
-            "&season=" + str(season) + "&limit=10000"
-        payload = None
-        last = None
-        for attempt in range(2):
-            try:
-                payload = json.loads(get(url, timeout=90))
-                break
-            except Exception as e:
-                last = e
-                if attempt == 0:
-                    time.sleep(3)
-        if payload is None:
-            print("%s leaders unavailable: %s" % (age, last), file=sys.stderr)
+        entry_raw = by_age.get(age)
+        league = (entry_raw or {}).get("league")
+        if not isinstance(league, dict):
+            print(f"{age}: no league record on page", file=sys.stderr)
             continue
-        players = ((payload or {}).get("data") or {}).get("scorers") or []
+        wins = int(league["won"])
+        draws = int(league["tied"])
+        losses = int(league["lost"])
+        games = [g for g in (entry_raw.get("games") or []) if isinstance(g, dict)]
+        played_games = [g for g in games if g.get("own") is not None and g.get("their") is not None]
+        played_games.sort(key=lambda g: parse_day(g.get("day")) or datetime.min)
+        last_game = format_match(played_games[-1], chunks, include_score=True) if played_games else None
+        next_game = format_match(next_map.get(age), chunks, include_score=False) if next_map.get(age) else None
+
+        teams[age] = {
+            "record": {
+                "wins": wins,
+                "losses": losses,
+                "ties": draws,
+                "points": wins * 3 + draws,
+            },
+            "goalsFor": league.get("scored"),
+            "goalsAgainst": league.get("conceded"),
+            "played": league.get("played"),
+            "lastGame": last_game,
+            "nextGame": next_game,
+        }
+        print(
+            f"{age}: {wins}-{losses}-{draws} ({wins * 3 + draws} pts, "
+            f"{league.get('played')} games) | last {last_game} | next {next_game}"
+        )
+
+    if not teams:
+        raise RuntimeError("No valid age-group records parsed from FootyAccess page")
+    return teams
+
+
+def fetch_season_leaders(api_year):
+    """Fetch top 3 current-season goal scorers for each age group."""
+    leaders = {}
+    for age in AGES:
+        url = f"{API_BASE}/mls-next/stats/players/goals?ageGroup={age}&season={api_year}&limit=10000"
+        try:
+            payload = json.loads(fetch_text(url, timeout=90))
+        except Exception as err:
+            print(f"{age} leaders unavailable: {err}", file=sys.stderr)
+            continue
+
         rows = []
-        for p in players:
-            if p.get("team") != TEAM:
+        for player in ((payload.get("data") or {}).get("scorers") or []):
+            if player.get("team") != TEAM:
                 continue
-            st = p.get("stats") or {}
-            goals = st.get("goals") or 0
-            if not goals:
+            stats = player.get("stats") or {}
+            goals = int(stats.get("goals") or 0)
+            if goals <= 0:
                 continue
-            apps = st.get("matchdaySelections") or 0
+            apps = int(stats.get("matchdaySelections") or 0)
             rows.append({
-                "pos": p.get("position") or "",
-                "name": p.get("name") or "",
-                "line": "%d G · %d apps" % (goals, apps),
-                "yellow": int(st.get("yellowCards") or 0),
-                "red": int(st.get("redCards") or 0),
-                "_goals": goals,
-                "_apps": apps
+                "pos": player.get("position") or "",
+                "name": player.get("name") or "",
+                "line": f"{goals} G · {apps} apps",
+                "yellow": int(stats.get("yellowCards") or 0),
+                "red": int(stats.get("redCards") or 0),
+                "_sort": (-goals, -apps, player.get("name") or ""),
             })
-        rows.sort(key=lambda r: (-r["_goals"], -r["_apps"], r["name"]))
-        out[age] = [{k: v for k, v in r.items() if not k.startswith("_")}
-                    for r in rows[:3]]
-    return out
+        rows.sort(key=lambda r: r["_sort"])
+        leaders[age] = [{k: v for k, v in r.items() if k != "_sort"} for r in rows[:3]]
+    return leaders
+
+
+def write_json_atomic(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp_path = f"{path}.{os.getpid()}.tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
 
 
 def main():
-    html = get(PAGE)
-    initial, matches = parse_page(html)
-    stats = (initial.get("stats") or {})
-    groups = stats.get("ageGroupStats") or {}
-    teams = {}
-    for age in AGES:
-        g = groups.get(age) or {}
-        try:
-            w, d, l = int(g["wins"]), int(g["draws"]), int(g["losses"])
-        except (TypeError, ValueError, KeyError) as e:
-            print("age %s: %s" % (age, e), file=sys.stderr)
-            continue
-        entry = {
-            "record": {"wins": w, "losses": l, "ties": d,
-                       "points": w * 3 + d},
-            "goalsFor": g.get("goalsFor"),
-            "goalsAgainst": g.get("goalsAgainst"),
-            "played": g.get("played"),
-        }
-        entry.update(last_next(matches, age))
-        teams[age] = entry
-        print("%s: %d-%d-%d (%d pts, %s games) | last %s | next %s" % (
-            age, w, l, d, w * 3 + d, g.get("played"),
-            entry["lastGame"], entry["nextGame"]))
-    if not teams:
-        print("no age groups parsed", file=sys.stderr)
-        return 1
+    html = fetch_text(PAGE_URL)
+    season_label, api_year = extract_season(html)
+    teams = parse_page(html)
 
-    season = (initial.get("filters") or {}).get("season")
-    try:
-        prospects = fetch_season_leaders(season) if season else {}
-    except Exception as e:
-        print("prospects unavailable: %s" % e, file=sys.stderr)
-        prospects = {}
-    for age, rows in prospects.items():
+    leaders = fetch_season_leaders(api_year)
+    for age, rows in leaders.items():
         if age in teams:
             teams[age]["prospects"] = rows
-        print("%s leaders: %s" % (age, ", ".join(
-            "%s (%s)" % (r["name"], r["line"]) for r in rows)))
+        print(f"{age} leaders: " + ", ".join(f"{r['name']} ({r['line']})" for r in rows))
 
-    from datetime import datetime, timezone
-    filters = initial.get("filters") or {}
-    out = {"generated_at": datetime.now(timezone.utc).isoformat(),
-           "team": "St. Louis CITY SC Academy",
-           "season": filters.get("seasonLabel"),
-           "prospectsNote": "season totals",
-           "teams": teams}
-    dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
-                        "city-academy.json")
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    tmp = dest + ".%d.tmp" % os.getpid()
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(out, f, indent=2, ensure_ascii=False)
-            f.write("\n")
-        os.replace(tmp, dest)
-    except Exception:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        raise
-    print("wrote", dest)
+    out = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "team": "St. Louis CITY SC Academy",
+        "season": season_label,
+        "prospectsNote": "season totals",
+        "teams": teams,
+    }
+    write_json_atomic(OUTPUT_PATH, out)
+    print(f"wrote {OUTPUT_PATH}")
     return 0
 
 
