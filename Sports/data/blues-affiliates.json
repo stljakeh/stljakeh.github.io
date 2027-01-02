@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T20:10:19.375973+00:00",
+  "generated_at": "2027-01-02T06:51:36.545476+00:00",
   "affiliates": {
     "Springfield Thunderbirds": {
       "record": {
@@ -35,14 +35,19 @@
     },
     "Worcester Railers": {
       "record": {
-        "wins": 14,
+        "wins": 15,
         "losses": 13,
         "otl": 0,
         "sol": 1,
-        "points": 29,
-        "streak": "0-1-0-0"
+        "points": 31,
+        "streak": "1-0-0-0"
       },
       "prospects": [
+        {
+          "name": "Declan McDonnell",
+          "pos": "F",
+          "line": "11 G / 8 A / 19 PTS \u00b7 29 GP"
+        },
         {
           "name": "Anthony Repaci",
           "pos": "F",
@@ -52,16 +57,11 @@
           "name": "Sam Stange",
           "pos": "F",
           "line": "4 G / 15 A / 19 PTS \u00b7 26 GP"
-        },
-        {
-          "name": "Declan McDonnell",
-          "pos": "F",
-          "line": "10 G / 8 A / 18 PTS \u00b7 28 GP"
         }
       ],
       "standing": "7th North",
-      "lastGame": "L 1-5 vs Adirondack \u00b7 Dec. 29",
-      "nextGame": "vs Trois-Rivi\u00e8res \u00b7 Jan. 1 \u00b7 5:05 pm EST",
+      "lastGame": "W 4-1 vs Trois-Rivi\u00e8res \u00b7 Jan. 1",
+      "nextGame": "@ Maine \u00b7 Jan. 2 \u00b7 6:00 pm EST",
       "seasonName": "2026-27 Regular Season",
       "seasonStart": "2026-10-15"
     }
