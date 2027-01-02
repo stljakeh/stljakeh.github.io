@@ -946,7 +946,9 @@ var MANUAL_MEASUREMENTS = {
   'citysc|carlo holse':        { pos: 'M' },
   'citysc|mykhi joyner':       { htIn: 70, wtLb: 150, pos: 'F' },
   'citysc|tyson pearce':       { htIn: 71, wtLb: 165 },
-  'citysc|zach zengue':        { htIn: 69, wtLb: 161 },
+  'citysc|zach zengue':        { jersey: '91', htIn: 69, wtLb: 161 },
+  'citysc|zack lillington':    { jersey: '66', htIn: 76, wtLb: 192, age: 22 },
+  'citysc|damion downs':       { jersey: '42' },
   'citysc|caden glover':       { wtLb: 176 },
   'battlehawks|alphonso taylor': { age: 27 },
   'battlehawks|justin waters':    { age: 24 },
@@ -997,7 +999,7 @@ var MANUAL_PLAYERS = {
     { name: 'Zach Zengue', pos: 'M', jersey: '91', htIn: 69, wtLb: 161,
       birthDate: '2004-01-30', citizenship: 'USA', hometown: 'North Oaks, MN, USA',
       profileUrl: 'https://www.stlcitysc.com/players/zachary-zengue/' },
-    { name: 'Zack Lillington', pos: 'D', jersey: '66', htIn: 76, wtLb: 191,
+    { name: 'Zack Lillington', pos: 'D', jersey: '66', htIn: 76, wtLb: 192, age: 22,
       birthDate: '2004-06-15', citizenship: 'USA', hometown: 'Fairfax, CA, USA',
       profileUrl: 'https://www.stlcitysc.com/players/zack-lillington/' },
     { name: 'Andrew Samuels', pos: 'G', jersey: null, htIn: 77, wtLb: 191,
@@ -1221,9 +1223,11 @@ function espnItem(team, p) {
     var longName = posLongMap[man.pos] || man.pos;
     p.position = { abbreviation: man.pos, displayName: longName, name: longName };
   }
+  var jersey = (p.jersey != null && p.jersey !== '') ? p.jersey : ((man && man.jersey != null) ? man.jersey : p.jersey);
+  if (jersey != null && jersey !== '') p.jersey = jersey;
   return {
     player: p,
-    jersey: p.jersey,
+    jersey: jersey,
     pos: pos,
     ht: htIn != null ? fmtHtIn(htIn) : '&mdash;',
     wt: wtLb != null ? String(Math.round(wtLb)) + ' lbs' : '&mdash;',
