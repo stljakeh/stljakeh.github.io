@@ -20,6 +20,8 @@
 <style>
 #app { width: 100%; }
 
+.team-city2 { --team: #13224A; }
+html[data-theme="dark"] .team-city2 { --team: #6b8fe6; }
 .team-rams { --team: #003594; }
 html[data-theme="dark"] .team-rams { --team: #7baaf7; }
 
@@ -587,13 +589,14 @@ html[data-theme="dark"] .team-blues .fp-mono { color: #171114; }
     { key: 'all',         label: 'All',         full: 'All St. Louis Teams',   league: '',          teamClass: '' },
     { key: 'cardinals',   label: 'Cardinals',   full: 'St. Louis Cardinals',   league: 'MLB',       teamClass: 'team-cardinals' },
     { key: 'blues',       label: 'Blues',       full: 'St. Louis Blues',       league: 'NHL',       teamClass: 'team-blues' },
-    { key: 'city-sc',     label: 'CITY SC',     full: 'St. Louis CITY SC',     league: 'MLS',       teamClass: 'team-city-sc' },
-    { key: 'battlehawks', label: 'Battlehawks', full: 'St. Louis Battlehawks', league: 'UFL / XFL', teamClass: 'team-battlehawks' },
-    { key: 'ambush',      label: 'Ambush',      full: 'St. Louis Ambush',      league: 'MASL',      teamClass: 'team-ambush' },
-    { key: 'rams',        label: 'Rams',        full: 'St. Louis Rams',        league: 'NFL',       teamClass: 'team-rams' }
+    { key: 'city-sc',     label: 'CITY SC',     full: 'St. Louis CITY SC',     league: 'MLS',          teamClass: 'team-city-sc' },
+    { key: 'city2',       label: 'CITY2',       full: 'St. Louis CITY2',       league: 'MLS NEXT Pro', teamClass: 'team-city2' },
+    { key: 'battlehawks', label: 'Battlehawks', full: 'St. Louis Battlehawks', league: 'UFL / XFL',    teamClass: 'team-battlehawks' },
+    { key: 'ambush',      label: 'Ambush',      full: 'St. Louis Ambush',      league: 'MASL',         teamClass: 'team-ambush' },
+    { key: 'rams',        label: 'Rams',        full: 'St. Louis Rams',        league: 'NFL',          teamClass: 'team-rams' }
   ];
 
-  var TEAM_ORDER = ['cardinals', 'blues', 'city-sc', 'battlehawks', 'ambush', 'rams'];
+  var TEAM_ORDER = ['cardinals', 'blues', 'city-sc', 'city2', 'battlehawks', 'ambush', 'rams'];
 
   var allPlayers = [];
   var metaGeneratedAt = '';

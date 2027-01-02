@@ -453,19 +453,33 @@ def build_cardinals(now_year):
             for row in rows:
                 found[row["pid"]] = row
 
-    # Tier 2: Verified active MLB Free Agents who played MLB in latest season
+    # Tier 2: Verified active MLB Free Agents who played MLB in latest completed/active season.
+    # Before Opening Day, MLB already returns a partial sports/1/players list for now_year
+    # (omitting ~400 free agents) even though now_year has zero game stats yet.
     latest_mlb_yr = now_year
     try:
-        all_season_players = get_json(
-            "https://statsapi.mlb.com/api/v1/sports/1/players?season=%d" % latest_mlb_yr
-        ).get("people") or []
-        if not all_season_players:
+        probe = get_json(
+            "https://statsapi.mlb.com/api/v1/stats?stats=season&group=hitting&season=%d&sportIds=1&limit=1"
+            % now_year
+        )
+        has_cur_stats = bool(((probe.get("stats") or [{}])[0]).get("splits"))
+        if not has_cur_stats:
             latest_mlb_yr = now_year - 1
-            all_season_players = get_json(
-                "https://statsapi.mlb.com/api/v1/sports/1/players?season=%d" % latest_mlb_yr
-            ).get("people") or []
     except Exception:
-        all_season_players = []
+        latest_mlb_yr = now_year - 1
+
+    all_season_map = {}
+    for q_yr in sorted({latest_mlb_yr, now_year}):
+        try:
+            ppl = get_json(
+                "https://statsapi.mlb.com/api/v1/sports/1/players?season=%d" % q_yr
+            ).get("people") or []
+            for p in ppl:
+                if p.get("id") and p["id"] not in all_season_map:
+                    all_season_map[p["id"]] = p
+        except Exception:
+            pass
+    all_season_players = list(all_season_map.values())
 
     fa_candidates = []
     for p in all_season_players:
@@ -479,7 +493,7 @@ def build_cardinals(now_year):
         try:
             tx = get_json(
                 "https://statsapi.mlb.com/api/v1/transactions?playerId=%d&startDate=%d-09-01&endDate=%d-12-31"
-                % (pid, latest_mlb_yr, latest_mlb_yr)
+                % (pid, latest_mlb_yr, now_year)
             ).get("transactions") or []
             tx_sorted = sorted(tx, key=lambda x: x.get("date") or "")
             if tx_sorted:
@@ -2015,10 +2029,22 @@ def build_city_sc(now_year):
     # Any ESPN 21812 athlete absent from the live official stlcitysc.com/roster is also unblocked.
     # Require the last name to be absent too so nicknames/middle names (Ben/Benjamin Lundt,
     # Chris/Christopher Durkin, Mbacke/Mamadou Fall) never trigger false departures.
+    # Current CITY SC signings not yet reflected on stlcitysc.com/roster (e.g. SuperDraft picks)
+    # must never be flagged as departed former players just because ESPN added them first.
+    known_active_city_ids = {
+        "231068",  # Andrew Samuels (2027 signing)
+        "351662",  # Zack Lillington (2027 signing)
+        "381750",  # Zach Zengue (permanently acquired Dec 2026)
+    }
     roster_auto_departed_ids = set()
     if official_roster_keys:
         for pid in list(cur_city):
+            if pid in known_active_city_ids:
+                continue
             info = city_hist.get(pid) or {}
+            yrs_info = info.get("years") or []
+            if yrs_info and min(yrs_info) >= now_year:
+                continue
             nk = norm_name(info.get("name") or "")
             if not nk:
                 continue
@@ -2132,8 +2158,9 @@ def build_city_sc(now_year):
             )
             a = d.get("athlete") or {}
             tm = a.get("team") or {}
-            if a.get("active") is not True:
-                return None
+            # Do NOT require a.get("active") is True: on Jan 1 ESPN flips many active
+            # global/MLS players to active=False during league rollover. Known retirees
+            # are excluded via retired_city_ids below.
             if not tm.get("displayName") or str(tm.get("id")) == "21812":
                 return None
             if "st. louis city" in str(tm.get("displayName") or "").lower():
@@ -2271,6 +2298,17 @@ def build_city_sc(now_year):
             "prevTeamIds": {"21812"},  # St. Louis CITY SC
             "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/203974.png",
         },
+        "289938": {
+            "name": "Tomáš Ostrák",
+            "pos": "M",
+            "jersey": "",
+            "currentTeam": "SK Sigma Olomouc",
+            "currentTeamAbbr": "OLO",
+            "currentLeague": "Czech First League",
+            "years": [2023, 2024, 2025, 2026],
+            "prevTeamIds": {"21812"},  # St. Louis CITY SC
+            "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/289938.png",
+        },
     }
     for pid, tr in auto_city_transfers.items():
         if pid in retired_city_ids or tr["date"] < auto_city_signed.get(pid, ""):
@@ -2294,7 +2332,7 @@ def build_city_sc(now_year):
 
     players = []
     for pid, (t, p) in mls_found.items():
-        if pid in retired_city_ids or pid in city_club_overrides:
+        if pid in retired_city_ids or pid in city_club_overrides or pid in known_active_city_ids:
             continue
         h = city_hist[pid]
         yrs = sorted(set(h["years"]))
@@ -2335,7 +2373,7 @@ def build_city_sc(now_year):
         )
 
     for pid, a in global_found.items():
-        if pid in retired_city_ids:
+        if pid in retired_city_ids or pid in known_active_city_ids:
             continue
         ov = city_club_overrides.get(pid)
         if ov and str((a.get("team") or {}).get("id") or "") in ov.get("prevTeamIds", set()):
@@ -2387,7 +2425,6 @@ def build_city_sc(now_year):
     # club entry automatically supersedes this free-agent record.
     departed_free_agents = {
         "319055": {"name": "Kyle Hiebert", "pos": "D", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/319055.png"},
-        "289938": {"name": "Tomas Ostrak", "pos": "M", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/289938.png"},
         "338135": {"name": "Célio Pompeu", "pos": "M", "jersey": "", "league": "MLS", "years": [2023, 2024, 2025, 2026], "headshot": "https://a.espncdn.com/i/headshots/soccer/players/full/338135.png"},
         "288874": {"name": "Christian Olivares", "pos": "G", "jersey": "", "league": "MLS", "years": [2024, 2025, 2026], "headshot": ""},
         "385759": {"name": "Brendan McSorley", "pos": "F", "jersey": "", "league": "MLS", "years": [2024, 2025, 2026], "headshot": ""},
@@ -2521,6 +2558,290 @@ def build_city_sc(now_year):
         )
 
     print("  CITY SC active alumni: %d" % len(players))
+    return players
+
+
+# ---------------------------------------------------------------------------
+# 3b. ST. LOUIS CITY2 (MLS NEXT Pro Stats API + ESPN Global Soccer)
+# ---------------------------------------------------------------------------
+def build_city2(now_year, existing_city_names=None):
+    print("Fetching CITY2 alumni via MLS NEXT Pro API + ESPN Soccer...")
+    comp = "MLS-COM-000003"
+    team_id = "MLS-CLU-00001G"
+    existing_city_names = set(existing_city_names or ())
+
+    mlsnp_club_names = {
+        "ATL": ("Atlanta United 2", "ATL2"),
+        "ATX": ("Austin FC II", "ATX2"),
+        "CAR": ("Carolina Core FC", "CCFC"),
+        "CHT": ("Chattanooga FC", "CFC"),
+        "CIN": ("FC Cincinnati 2", "CIN2"),
+        "CLB": ("Columbus Crew 2", "CLB2"),
+        "CLFC": ("Crown Legacy FC", "CLFC"),
+        "COL": ("Colorado Rapids 2", "COL2"),
+        "CT": ("Connecticut United FC", "CT"),
+        "DAL": ("North Texas SC", "NTX"),
+        "HOU": ("Houston Dynamo 2", "HOU2"),
+        "KC": ("Sporting KC II", "SKC2"),
+        "LA": ("Ventura County FC", "VCFC"),
+        "LAFC": ("LAFC 2", "LAFC2"),
+        "MIA": ("Inter Miami CF II", "MIA2"),
+        "MIN": ("MNUFC2", "MIN2"),
+        "NE": ("New England Revolution II", "NE2"),
+        "NYC": ("New York City FC II", "NYC2"),
+        "ORL": ("Orlando City B", "OCB"),
+        "PHI": ("Philadelphia Union II", "PHI2"),
+        "POR": ("Timbers2", "T2"),
+        "RBNY": ("New York Red Bulls II", "NYRB2"),
+        "SEA": ("Tacoma Defiance", "TAC"),
+        "SJ": ("The Town FC", "TTFC"),
+        "SLC": ("Real Monarchs", "RM"),
+        "TOR": ("Toronto FC II", "TFC2"),
+        "VAN": ("Whitecaps FC 2", "WFC2"),
+    }
+
+    # Folded clubs / known retirees to avoid stale ESPN matches
+    skip_names = {
+        "michael creek",
+        "joshua yaro",
+        "tim parker",
+        "zach zengue",
+        "zack lillington",
+        "andrew samuels",
+    }
+    folded_club_substrings = ("reno 1868",)
+
+    try:
+        seasons = get_json(
+            "https://stats-api.mlssoccer.com/competitions/%s/seasons" % comp
+        ).get("seasons") or []
+    except Exception as e:
+        print("  WARN CITY2 seasons failed: %s" % e, file=sys.stderr)
+        return []
+
+    all_city2 = {}
+    latest_mlsnp = {}
+    latest_yr = 0
+
+    for s in sorted(seasons, key=lambda x: x.get("season") or 0):
+        yr = int(s.get("season") or 0)
+        sid = s.get("season_id") or ""
+        if not yr or not sid:
+            continue
+        rows = []
+        token = None
+        for _ in range(40):
+            url = (
+                "https://stats-api.mlssoccer.com/statistics/players/competitions/%s/seasons/%s?per_page=2000"
+                % (comp, urllib.parse.quote(sid))
+            )
+            if token:
+                url += "&page_token=" + urllib.parse.quote(token)
+            try:
+                d = get_json(url)
+            except Exception:
+                break
+            batch = d.get("player_statistics") or []
+            rows.extend(batch)
+            token = d.get("next_page_token")
+            if not token:
+                break
+        if not rows:
+            continue
+        latest_yr = max(latest_yr, yr)
+        for r in rows:
+            pid = r.get("player_id")
+            if not pid:
+                continue
+            tid = r.get("team_id") or ""
+            nm = " ".join(
+                part for part in (r.get("player_first_name"), r.get("player_last_name")) if part
+            ).strip()
+            if tid == team_id:
+                e = all_city2.setdefault(
+                    pid,
+                    {
+                        "name": nm,
+                        "years": [],
+                        "apps": 0,
+                        "goals": 0,
+                        "assists": 0,
+                        "gk": bool(r.get("goal_keeper")),
+                    },
+                )
+                e["years"].append(yr)
+                e["apps"] += int(r.get("matches_played") or 0)
+                e["goals"] += int(r.get("goals") or 0)
+                e["assists"] += int(r.get("assists") or 0)
+            prev = latest_mlsnp.get(pid)
+            if not prev or yr >= prev[0]:
+                latest_mlsnp[pid] = (yr, tid, r.get("team_three_letter_code") or "", r)
+
+    if not all_city2 or not latest_yr:
+        return []
+
+    # Exclude current St. Louis CITY SC first-team players
+    cur_city_names = set()
+    try:
+        d = get_json(
+            "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams/21812/roster"
+        )
+        for p in d.get("athletes") or []:
+            nk = norm_name(p.get("displayName") or "")
+            if nk:
+                cur_city_names.add(nk)
+    except Exception:
+        pass
+
+    latest_city2_pids = {
+        pid for pid, (yr, tid, _, _) in latest_mlsnp.items()
+        if yr == latest_yr and tid == team_id
+    }
+
+    candidates = []
+    for pid, info in all_city2.items():
+        nk = norm_name(info["name"])
+        if not nk or pid in latest_city2_pids:
+            continue
+        if nk in cur_city_names or nk in existing_city_names or nk in skip_names:
+            continue
+        candidates.append((pid, info))
+
+    def resolve_city2_cand(item):
+        pid, info = item
+        yrs = sorted(set(info["years"]))
+        name = info["name"]
+        # Priority 1: Active on another MLS NEXT Pro club in latest_yr
+        ml = latest_mlsnp.get(pid)
+        if ml and ml[0] == latest_yr and ml[1] != team_id:
+            _, _, code, r = ml
+            club_name, club_abbr = mlsnp_club_names.get(
+                code, (r.get("team_short_name") or code, code)
+            )
+            apps = int(r.get("matches_played") or 0)
+            goals = int(r.get("goals") or 0)
+            assists = int(r.get("assists") or 0)
+            pos = "G" if bool(r.get("goal_keeper")) else ""
+            stat_line = "%d APP · %d G · %d A" % (apps, goals, assists) if apps else ""
+            return {
+                "id": "city2-mlsnp-%s" % pid,
+                "name": name,
+                "initials": initials_for(name),
+                "headshot": "",
+                "formerTeamKey": "city2",
+                "formerTeam": "St. Louis CITY2",
+                "formerTeamShort": "CITY2",
+                "formerLeague": "MLS NEXT Pro",
+                "teamClass": "team-city2",
+                "stlTenure": fmt_year_span(yrs),
+                "stlLastYear": yrs[-1] if yrs else 0,
+                "stlSeasons": len(yrs),
+                "currentTeam": club_name,
+                "currentTeamAbbr": club_abbr,
+                "currentLeague": "MLS NEXT Pro",
+                "freeAgent": False,
+                "lastClub": "",
+                "position": pos,
+                "jersey": "",
+                "age": None,
+                "statSeason": str(latest_yr),
+                "statLine": stat_line,
+                "profileUrl": "https://www.mlsnextpro.com/stats/players/",
+                "sortScore": round(len(yrs) * 35 + apps * 1.2 + goals * 3 + assists * 2, 1),
+            }
+
+        # Priority 2: ESPN Global Soccer search (USL, MLS, Europe, etc.)
+        try:
+            q = urllib.parse.urlencode(
+                {"query": name, "limit": 5, "type": "player", "sport": "soccer"}
+            )
+            res = get_json("https://site.web.api.espn.com/apis/common/v3/search?" + q)
+            espn_id = None
+            for it in res.get("items") or []:
+                if norm_name(it.get("displayName")) == norm_name(name) and it.get("id"):
+                    espn_id = str(it["id"])
+                    break
+            if not espn_id:
+                return None
+            a = (
+                get_json(
+                    "https://site.web.api.espn.com/apis/common/v3/sports/soccer/athletes/%s"
+                    % espn_id
+                ).get("athlete")
+                or {}
+            )
+            tm = a.get("team") or {}
+            club_name = (tm.get("displayName") or "").strip()
+            cl_low = club_name.lower()
+            if not club_name or "st. louis" in cl_low:
+                return None
+            if any(f in cl_low for f in folded_club_substrings):
+                return None
+            dn = str((a.get("statsSummary") or {}).get("displayName") or "").strip()
+            lg_clean = re.sub(r"^\d{4}(?:[-–]\d{2,4})?\s+", "", dn)
+            lg_clean = re.sub(r"\s+Stats$", "", lg_clean, flags=re.I).strip()
+            if not lg_clean or lg_clean.lower() in ("career", "season", "stats"):
+                lg_clean = "Pro Soccer"
+            s_season_m = re.match(r"(\d{4}(?:[-–]\d{2,4})?)", dn)
+            stat_season = s_season_m.group(1).replace("-", "–") if s_season_m else str(latest_yr)
+            pos = (a.get("position") or {}).get("abbreviation") or ("G" if info["gk"] else "")
+            headshot = (a.get("headshot") or {}).get("href") or ""
+            age = a.get("age") or calc_age(a.get("dateOfBirth"))
+            # Simple stat line from statsSummary
+            s_list = (a.get("statsSummary") or {}).get("statistics") or []
+            by_n = {(x.get("name") or "").lower(): x.get("displayValue") for x in s_list if x.get("displayValue") is not None}
+            bits = []
+            ss_val = by_n.get("starts-subins")
+            if ss_val:
+                mm = re.match(r"(\d+)\s*\((\d+)\)", str(ss_val))
+                if mm and (int(mm.group(1)) + int(mm.group(2))) > 0:
+                    bits.append("%d APP" % (int(mm.group(1)) + int(mm.group(2))))
+            elif by_n.get("appearances") and str(by_n["appearances"]).isdigit() and int(by_n["appearances"]) > 0:
+                bits.append("%s APP" % by_n["appearances"])
+            if bits:
+                if pos == "G" and by_n.get("saves") is not None:
+                    bits.append("%s SV" % by_n["saves"])
+                else:
+                    if by_n.get("totalgoals") is not None:
+                        bits.append("%s G" % by_n["totalgoals"])
+                    if by_n.get("goalassists") is not None:
+                        bits.append("%s A" % by_n["goalassists"])
+            return {
+                "id": "city2-soccer-%s" % espn_id,
+                "name": a.get("displayName") or name,
+                "initials": initials_for(a.get("displayName") or name),
+                "headshot": headshot,
+                "formerTeamKey": "city2",
+                "formerTeam": "St. Louis CITY2",
+                "formerTeamShort": "CITY2",
+                "formerLeague": "MLS NEXT Pro",
+                "teamClass": "team-city2",
+                "stlTenure": fmt_year_span(yrs),
+                "stlLastYear": yrs[-1] if yrs else 0,
+                "stlSeasons": len(yrs),
+                "currentTeam": club_name,
+                "currentTeamAbbr": tm.get("abbreviation") or "",
+                "currentLeague": lg_clean,
+                "freeAgent": False,
+                "lastClub": "",
+                "position": pos,
+                "jersey": str(a.get("jersey") or ""),
+                "age": age,
+                "statSeason": stat_season,
+                "statLine": " · ".join(bits),
+                "profileUrl": "https://www.espn.com/soccer/player/_/id/%s" % espn_id,
+                "sortScore": round(len(yrs) * 35 + 10, 1),
+            }
+        except Exception:
+            return None
+
+    players = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+        for res in ex.map(resolve_city2_cand, candidates):
+            if res:
+                players.append(res)
+
+    print("  CITY2 active alumni: %d" % len(players))
     return players
 
 
@@ -3632,6 +3953,15 @@ def main():
             counts[key] = 0
 
     try:
+        city_names = {norm_name(p.get("name") or "") for p in all_players if p.get("formerTeamKey") == "city-sc"}
+        c2 = build_city2(now_year, city_names)
+        all_players.extend(c2)
+        counts["city2"] = len(c2)
+    except Exception as e:
+        print("WARN city2 failed: %s" % e, file=sys.stderr)
+        counts["city2"] = 0
+
+    try:
         bh, rams = build_football_alumni(now_year)
         all_players.extend(bh)
         all_players.extend(rams)
@@ -3654,9 +3984,10 @@ def main():
         "cardinals": 0,
         "blues": 1,
         "city-sc": 2,
-        "battlehawks": 3,
-        "ambush": 4,
-        "rams": 5,
+        "city2": 3,
+        "battlehawks": 4,
+        "ambush": 5,
+        "rams": 6,
     }
     all_players.sort(
         key=lambda x: (
